@@ -232,6 +232,34 @@ class ThankYouTest extends TestCase {
   }
 
   /**
+   * Test that donor names are escaped in the html but not in the subject.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testRenderEscapesDonorName(): void {
+    // The staff form renders with only the contribution ID, so the name comes from the contact.
+    Contact::update(FALSE)->addWhere('id', '=', $this->ids['Contact']['default'])
+      ->addValue('first_name', '<b>XSS-MARKER</b>')->execute();
+    $result = ThankYou::render(FALSE)->setContributionID($this->getContributionID())
+      ->setLanguage('en_US')->setTemplateName('thank_you')->execute()->first();
+    $this->assertStringContainsString('Dear &lt;b&gt;XSS-MARKER&lt;/b&gt;,', $result['html']);
+    $this->assertStringNotContainsString('<b>XSS-MARKER</b>', $result['html']);
+    $this->assertStringEndsWith(', <b>XSS-MARKER</b>', $result['subject']);
+    $form = \CRM_Core_Smarty::singleton()->fetchWith('CRM/WmfThankyou/Form/WMFThankYou.tpl', [
+      'contact' => ['display_name' => 'X', 'email' => 'x@example.org'],
+      'language' => 'en_US',
+      'form' => [],
+      'subject' => $result['subject'],
+      'message' => $result['html'],
+    ]);
+    $this->assertStringNotContainsString('<b>XSS-MARKER</b>', $form);
+
+    $result = $this->renderMessage('en_US', ['first_name' => "Tom & Jo O'Brien"]);
+    $this->assertStringContainsString('Dear Tom &amp; Jo O&#039;Brien,', $result['html']);
+    $this->assertStringEndsWith(", Tom & Jo O'Brien", $result['subject']);
+  }
+
+  /**
    * Test that contribution tags are rendered into smarty variables.@options
    *
    * ie isRecurringRestarted and isDelayed.

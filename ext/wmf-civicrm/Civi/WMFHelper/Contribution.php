@@ -293,11 +293,11 @@ class Contribution {
         case 'gravy':
           $prefix = $isDev ? 'sandbox.' : '';
           return "https://{$prefix}wikimedia.gr4vy.app/merchants/default/transactions/" .
-            $transaction->gateway_txn_id . '/overview';
+            rawurlencode($transaction->gateway_txn_id) . '/overview';
         case 'adyen':
           $prefix = $isDev ? 'test' : 'live';
           return "https://ca-{$prefix}.adyen.com/ca/ca/accounts/showTx.shtml?pspReference=" .
-            $transaction->gateway_txn_id . "&txType=Payment";
+            rawurlencode($transaction->gateway_txn_id) . "&txType=Payment";
         case 'braintree':
           if (!isset(\Civi::$statics[__CLASS__]['braintree_merchant_id'])) {
             $ctx = \CRM_SmashPig_ContextWrapper::createContext('UrlHelper', 'braintree');
@@ -308,11 +308,11 @@ class Contribution {
           $merchantAccount = \Civi::$statics[__CLASS__]['braintree_merchant_id'];
           $prefix = $isDev ? 'sandbox' : 'www';
           return "https://{$prefix}.braintreegateway.com/merchants/$merchantAccount/transactions/" .
-            $transaction->gateway_txn_id;
+            rawurlencode($transaction->gateway_txn_id);
         case 'paypal':
         case 'paypal_ec':
           $prefix = $isDev ? 'sandbox' : 'www';
-          return "https://$prefix.paypal.com/unifiedtransactions/details/payment/" . $transaction->gateway_txn_id;
+          return "https://$prefix.paypal.com/unifiedtransactions/details/payment/" . rawurlencode($transaction->gateway_txn_id);
         // TODO: add templates for other gateways
         default:
           return NULL;

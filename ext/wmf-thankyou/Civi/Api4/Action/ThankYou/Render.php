@@ -97,7 +97,8 @@ class Render extends AbstractAction {
     $page_content = str_replace('<p></p>', '', $html);
     $result[] = [
       'html' => $page_content,
-      'subject' => trim($subject),
+      // The subject is plain text, so undo the html escaping of donor values.
+      'subject' => trim(html_entity_decode($subject, ENT_QUOTES, 'UTF-8')),
     ];
   }
 

@@ -24,6 +24,7 @@ class CRM_Omnimail_Page_MailingsView extends CRM_Core_Page {
     ])['values'];
 
     foreach ($mailings as $index => $mailing) {
+      $mailings[$index]['email'] = htmlspecialchars($mailing['email'] ?? '');
       $mailings[$index]['mailing_identifier'] = [
         'display' => (isset($mailing['mailing_identifier.id']) ? '<a href="' . CRM_Utils_System::url(
             'civicrm/mailing/view', 'reset=1&id=' . $mailing['mailing_identifier.id']

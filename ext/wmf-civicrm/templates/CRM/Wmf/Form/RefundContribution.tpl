@@ -3,17 +3,17 @@
 {else}
   {if $results}
     {foreach $results as $result}
-      <p>{$result.trxn_id} status: {$result.refund_status}</p>
+      <p>{$result.trxn_id|escape} status: {$result.refund_status}</p>
     {/foreach}
   {else}
     <p>Will refund:</p>
     <table class="form-layout-compressed">
     {foreach $to_refund as $contribution}
       <tr>
-        <td>{$contribution.display_name}</td>
-        <td>{$contribution.invoice_id}</td>
-        <td>{$contribution.trxn_id}</td>
-        <td>{$contribution.original_currency} {$contribution.original_amount}</td>
+        <td>{$contribution.display_name|escape}</td>
+        <td>{$contribution.invoice_id|escape}</td>
+        <td>{$contribution.trxn_id|escape}</td>
+        <td>{$contribution.original_currency|escape} {$contribution.original_amount}</td>
         <td>{$contribution.receive_date}</td>
       </tr>
     {/foreach}
@@ -23,10 +23,10 @@
       <table class="form-layout-compressed">
       {foreach $not_to_refund as $contribution}
         <tr>
-          <td>{$contribution.display_name}</td>
-          <td>{$contribution.invoice_id}</td>
-          <td>{$contribution.trxn_id}</td>
-          <td>{$contribution.original_currency} {$contribution.original_amount}</td>
+          <td>{$contribution.display_name|escape}</td>
+          <td>{$contribution.invoice_id|escape}</td>
+          <td>{$contribution.trxn_id|escape}</td>
+          <td>{$contribution.original_currency|escape} {$contribution.original_amount}</td>
           <td>{$contribution.receive_date}</td>
         </tr>
       {/foreach}

@@ -511,15 +511,33 @@ class ThankYou extends GenericWorkflowMessage {
   }
 
   /**
-   * Ensures that 'name' can be retrieved from the token, if not set.
+   * Ensures that 'contact_type' can be retrieved from the token, if not set.
    *
    * @param array $export
    */
   protected function exportExtraTokenContext(array &$export): void {
-    $export['smartyTokenAlias']['first_name'] = 'contact.first_name';
-    $export['smartyTokenAlias']['last_name'] = 'contact.last_name';
     $export['smartyTokenAlias']['contact_type'] = 'contact.contact_type';
-    $export['smartyTokenAlias']['email_greeting_display'] = 'contact.email_greeting_display';
+  }
+
+  /**
+   * Load missing names from the contact and escape donor values for html.
+   *
+   * Token aliases would put these values into the template without escaping.
+   *
+   * @param array $export
+   */
+  protected function exportExtraTplParams(array &$export): void {
+    $missing = array_filter(['first_name', 'last_name', 'email_greeting_display'], fn($key) => empty($export[$key]) && !isset($this->contact[$key]));
+    $contactID = $this->contact['id'] ?? $this->contactID;
+    if ($missing && $contactID) {
+      $contact = Contact::get(FALSE)->setSelect($missing)->addWhere('id', '=', $contactID)->execute()->first();
+      $export = array_merge($export, array_intersect_key($contact ?? [], array_flip($missing)));
+    }
+    foreach (['first_name', 'last_name', 'email_greeting_display', 'organization_name', 'venmo_user_name'] as $key) {
+      if (is_string($export[$key] ?? NULL)) {
+        $export[$key] = htmlspecialchars($export[$key], ENT_QUOTES, 'UTF-8', FALSE);
+      }
+    }
   }
 
 }

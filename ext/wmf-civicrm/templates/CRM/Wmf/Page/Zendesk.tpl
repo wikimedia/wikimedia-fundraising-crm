@@ -20,7 +20,7 @@
           <tr class="{cycle values="odd-row,even-row"}">
             <td><a href="{$ticketURLPrefix}{$ticket.id}" target="_blank">#{$ticket.id}</a></td>
             <td>{$ticket.created_at|crmDate}</td>
-            <td>{$ticket.subject|nl2br}</td>
+            <td>{$ticket.subject|escape|nl2br}</td>
             <td>{$ticket.status|capitalize}</td>
             <td>{$ticket.priority|capitalize}</td>
             <td>{$ticket.updated_at|crmDate}</td>
@@ -50,7 +50,7 @@
           <tr class="{cycle values="odd-row,even-row"}">
             <td><a href="{$ticketURLPrefix}{$ticket.id}" target="_blank">#{$ticket.id}</a></td>
             <td>{$ticket.created_at|crmDate}</td>
-            <td>{$ticket.subject|nl2br}</td>
+            <td>{$ticket.subject|escape|nl2br}</td>
             <td>{$ticket.status|capitalize}</td>
             <td>{$ticket.priority|capitalize}</td>
             <td>{$ticket.updated_at|crmDate}</td>
