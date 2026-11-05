@@ -6,9 +6,14 @@ use Civi\Api4\Activity;
 use Civi\Api4\Address;
 use Civi\Api4\ContributionRecur;
 use Civi\Api4\Email;
+use Civi\Api4\PaymentProcessor;
+use Civi\Api4\PaymentToken;
 use Civi\Test\Api3TestTrait;
 use Civi\Test\ContactTestTrait;
 use SmashPig\Core\Context;
+use SmashPig\Tests\TestingContext;
+use SmashPig\Tests\TestingGlobalConfiguration;
+use SmashPig\Tests\TestingProviderConfiguration;
 
 /**
  * @group queues
@@ -122,6 +127,80 @@ class RecurringModifyQueueTest extends BaseQueueTestCase {
     $this->assertEquals("Donor cancelled recurring through the Donor Portal on {$msg['cancel_date']}", $activity['subject']);
     $this->assertEquals(TRUE, $activity['activity_tracking.activity_is_from_donor_portal']);
     $this->assertEquals('email', $activity['activity_tracking.activity_medium']);
+  }
+
+  public function testRecurringCancelDeletesProcessorTokenDynamically(): void {
+    $braintreeProcessorId = PaymentProcessor::get(FALSE)
+      ->addWhere('name', '=', 'braintree')
+      ->addWhere('is_test', '=', FALSE)
+      ->execute()->first()['id'] ?? NULL;
+
+    if (!$braintreeProcessorId) {
+      $this->createPaymentProcessor(['name' => 'braintree']);
+      $braintreeProcessorId = $this->ids['PaymentProcessor']['braintree'];
+    }
+
+    $contactId = $this->createIndividual();
+    $paymentToken = $this->createTestEntity('PaymentToken', [
+      'contact_id' => $contactId,
+      'payment_processor_id' => $braintreeProcessorId,
+      'token' => 'token-123',
+      'ip_address' => '127.0.0.1',
+    ]);
+
+    $testRecurring = $this->createContributionRecur([
+      'contact_id' => $contactId,
+      'contribution_status_id:name' => 'In Progress',
+      'payment_processor_id' => $braintreeProcessorId,
+      'payment_token_id' => $paymentToken['id'],
+      'contribution_recur_smashpig.processor_contact_id' => 'customer-456',
+    ]);
+
+    // Create a prior contribution record to ensure getPreviousContribution resolves 'venmo'
+    $this->createContribution([
+      'contact_id' => $contactId,
+      'contribution_recur_id' => $testRecurring['id'],
+      'payment_processor_id' => $braintreeProcessorId,
+      'payment_instrument_id:name' => 'Venmo', // Maps dynamically to the provider method
+      'contribution_status_id:name' => 'Completed',
+    ]);
+
+    $provider = $this->createMock('SmashPig\PaymentProviders\Braintree\VenmoPaymentProvider');
+    $provider->expects($this->once())
+      ->method('deleteRecurringPaymentToken')
+      ->with($this->callback(static function (array $params) use ($testRecurring): bool {
+        return $params['gateway'] === 'braintree'
+          && $params['payment_method'] === 'venmo'
+          && $params['recurring_payment_token'] === 'token-123'
+          && $params['processor_contact_id'] === 'customer-456'
+          && $params['order_id'] == ($testRecurring['trxn_id'] ?? $testRecurring['id']);
+      }))
+      ->willReturn(true);
+
+    $globalConfig = TestingGlobalConfiguration::create();
+    TestingContext::init($globalConfig);
+    $ctx = TestingContext::get();
+    $providerConfig = TestingProviderConfiguration::createForProvider('braintree', $globalConfig);
+    $ctx->providerConfigurationOverride = $providerConfig;
+    $providerConfig->overrideObjectInstance('payment-provider/venmo', $provider);
+
+    $msg = [
+      'txn_type' => 'recurring_cancel',
+      'contribution_recur_id' => $testRecurring['id'],
+      'cancel_reason' => 'Financial reason',
+      'cancel_date' => date('Y-m-d H:i:s'),
+      'medium' => 'email',
+    ];
+
+    $this->setSourceType('emailpreferences');
+    $this->processMessage($msg);
+
+    $updatedRecurring = ContributionRecur::get(FALSE)
+      ->addSelect('id', 'contribution_status_id:name')
+      ->addWhere('id', '=', $testRecurring['id'])
+      ->execute()->first();
+
+    $this->assertEquals('Cancelled', $updatedRecurring['contribution_status_id:name']);
   }
 
   /**

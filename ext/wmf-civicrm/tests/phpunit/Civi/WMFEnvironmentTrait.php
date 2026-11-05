@@ -114,11 +114,23 @@ trait WMFEnvironmentTrait {
     $this->cleanupContact(['last_name' => 'Russ']);
     $this->cleanupContact(['organization_name' => 'The Firm']);
     $this->cleanUpContact(['display_name' => 'Anonymous']);
+    if (!empty($this->ids['ContributionRecur'])) {
+      ContributionRecur::delete(FALSE)->addWhere('id', 'IN', $this->ids['ContributionRecur'])->execute();
+    }
+    if (!empty($this->ids['PaymentToken'])) {
+      PaymentToken::delete(FALSE)->addWhere('id', 'IN', $this->ids['PaymentToken'])->execute();
+    }
     if (!empty($this->ids['PaymentProcessor'])) {
       PaymentProcessor::delete(FALSE)->addWhere('id', 'IN', $this->ids['PaymentProcessor'])->execute();
     }
     \CRM_Core_DAO::executeQuery('DELETE FROM civicrm_mailing_spool');
     PaymentProcessor::delete(FALSE)->addWhere('name', '=', 'test_gateway')->execute();
+    // Clean up any ContributionRecurs and PaymentTokens still referencing
+    // braintree before attempting to delete the processor itself, to avoid FK
+    // constraint violations caused by earlier tests that failed mid-teardown.
+    ContributionRecur::delete(FALSE)->addWhere('payment_processor_id.name', '=', 'braintree')->execute();
+    PaymentToken::delete(FALSE)->addWhere('payment_processor_id.name', '=', 'braintree')->execute();
+    PaymentProcessor::delete(FALSE)->addWhere('name', '=', 'braintree')->execute();
     ImportStatsCollector::tearDown();
     DonationStatsCollector::tearDown();
     // Reset some SmashPig-specific things
