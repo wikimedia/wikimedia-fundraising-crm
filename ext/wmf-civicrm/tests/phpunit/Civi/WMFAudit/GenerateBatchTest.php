@@ -8,12 +8,7 @@ use Civi\Api4\Contribution;
 use Civi\Api4\GatewayAccount;
 use Civi\Api4\Generic\Result;
 use Civi\Api4\WMFAudit;
-use Civi\FinanceIntegration\Connection;
 use Civi\WMFBatch\FinanceConstants;
-use GuzzleHttp\Client;
-use GuzzleHttp\Handler\MockHandler;
-use GuzzleHttp\HandlerStack;
-use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use League\Csv\Reader;
 
@@ -24,18 +19,7 @@ use League\Csv\Reader;
 class GenerateBatchTest extends BaseAuditTestCase {
   protected string $gateway = '';
 
-  /**
-   * @var \GuzzleHttp\Client
-   */
-  private Client $mockApiClient;
-
-  private array $container = [];
-
-  private array $webResponses = [];
-
   public function tearDown():void {
-    Connection::resetTestClient();
-    Connection::resetTestXmlClient();
     Batch::delete(FALSE)
       ->addWhere('name', 'LIKE', 'adyen_33%')
       ->execute();
@@ -1382,28 +1366,7 @@ class GenerateBatchTest extends BaseAuditTestCase {
    */
   public function generateWithGuzzle(string $prefix): Result {
     try {
-      $this->container = [];
-      $history = Middleware::history($this->container);
-      $handlerStack = HandlerStack::create(
-        new MockHandler($this->webResponses)
-      );
-      $handlerStack->push($history);
-      $this->mockApiClient = new Client([
-        'handler' => $handlerStack,
-      ]);
-      Connection::setTestClient($this->mockApiClient);
-      // Also intercept the XML gateway (process_log pushes triggered as a
-      // side effect of each successful journal push) - without this, if
-      // real FINANCE_OAUTH constants happen to be configured, PushJournal
-      // would attempt a live HTTP call to Intacct's XML endpoint. The exact
-      // content doesn't matter - PushProcessLog doesn't parse the response.
-      Connection::setTestXmlClient(new Client([
-        'handler' => HandlerStack::create(new MockHandler(array_fill(0, 10, new Response(200, [], '<response>success</response>')))),
-      ]));
-      $connection = $this->createMock(Connection::class);
-      $connection
-        ->method('getApiClient')
-        ->willReturn($this->mockApiClient);
+      $this->mockIntacct();
       return WMFAudit::generateBatch(FALSE)
         ->setBatchPrefix($prefix)
         ->setIsDryRun(FALSE)
@@ -1415,71 +1378,6 @@ class GenerateBatchTest extends BaseAuditTestCase {
     catch (\CRM_Core_Exception $e) {
       $this->fail($e->getMessage());
     }
-  }
-
-  /**
-   * @param array $result
-   *
-   * @return void
-   */
-  public function addWebResponse(array $result, $meta = []): void {
-    $this->webResponses[] = new Response(200,
-      ['Content-Type' => 'application/json'],
-      json_encode([
-        'ia::result' => $result,
-        'ia::meta' => $meta,
-      ]
-    ));
-  }
-
-  /**
-   * @param string $total
-   *
-   * @return void
-   */
-  public function addBatchWebResponses($total = '30.00'): void {
-    // First https call is to check for existing journal - empty result works.
-    $this->addWebResponse([]);
-    // Second call is posting our new journal - the id is returned.
-    $this->addWebResponse(['id' => 123]);
-    // Third & fourth are to get the details of the journal to check it is valid and matches.
-    $this->addWebResponse([['id' => 123, 'webURL' => 'https://example.org']], ['totalCount' => 1]);
-    $this->addWebResponse([
-      'txnNumber' => 456,
-      'lines' => [
-        [
-          'id' => '1001',
-          'txnType' => 'Debit',
-          'txnAmount' => $total,
-          'journalEntry.id' => '123456',
-          'currency' => ['txnCurrency' => 'USD', 'exchangeRate' => 1],
-        ],
-        [
-          'id' => '1002',
-          'txnType' => 'Credit',
-          'txnAmount' => $total,
-          'journalEntry.id' => '123456',
-          'currency' => ['txnCurrency' => 'USD', 'exchangeRate' => 1],
-        ],
-      ],
-    ]);
-    // Get existing lines response.
-    $this->addWebResponse([
-      [
-        'id' => '1001',
-        'txnType' => 'Debit',
-        'txnAmount' => $total,
-        'journalEntry.id' => '123456',
-        'currency' => ['txnCurrency' => 'USD', 'exchangeRate' => 1],
-      ],
-      [
-        'id' => '1002',
-        'txnType' => 'Credit',
-        'txnAmount' => $total,
-        'journalEntry.id' => '123456',
-        'currency' => ['txnCurrency' => 'USD', 'exchangeRate' => 1],
-      ],
-    ]);
   }
 
 }

@@ -6,7 +6,13 @@ use Civi\Api4\Generic\Result;
 use Civi\Api4\WMFAudit;
 use Civi\WMFEnvironmentTrait;
 use Civi\WMFQueueTrait;
+use Civi\FinanceIntegration\Connection;
 use Civi\Test\EntityTrait;
+use GuzzleHttp\Client;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Middleware;
+use GuzzleHttp\Psr7\Response;
 use League\Csv\Exception;
 use League\Csv\Reader;
 use League\Csv\UnavailableStream;
@@ -31,6 +37,23 @@ class BaseAuditTestCase extends TestCase {
    */
   protected bool $useIncomingDirectory = TRUE;
 
+  /**
+   * @var \GuzzleHttp\Client
+   */
+  protected Client $mockApiClient;
+
+  /**
+   * Requests the mocked Intacct client has been sent.
+   *
+   * @var array
+   */
+  protected array $container = [];
+
+  /**
+   * @var array
+   */
+  protected array $webResponses = [];
+
   public function setUp(): void {
     // This sets the working log directory to the CiviCRM upload directory.
     // It is found under sites/default/files/civicrm/upload & is web-writable,
@@ -42,6 +65,8 @@ class BaseAuditTestCase extends TestCase {
   }
 
   public function tearDown(): void {
+    Connection::resetTestClient();
+    Connection::resetTestXmlClient();
     $this->restoreMovedReconFiles();
     parent::tearDown();
   }
@@ -71,6 +96,68 @@ class BaseAuditTestCase extends TestCase {
       file_put_contents($incomingDir . '/' . basename($gzFile, '.gz'), gzdecode(file_get_contents($gzFile)));
       unlink($gzFile);
     }
+  }
+
+  /**
+   * Queue one Intacct REST response.
+   */
+  protected function addWebResponse(array $result, $meta = []): void {
+    $this->webResponses[] = new Response(200,
+      ['Content-Type' => 'application/json'],
+      json_encode([
+        'ia::result' => $result,
+        'ia::meta' => $meta,
+      ])
+    );
+  }
+
+  /**
+   * Queue the five responses one journal push makes: look for an existing
+   * journal, post the new one, fetch it back for its web url, fetch its
+   * details, then fetch its lines to check the totals against the csv.
+   */
+  protected function addBatchWebResponses($total = '30.00'): void {
+    $lines = [
+      [
+        'id' => '1001',
+        'txnType' => 'Debit',
+        'txnAmount' => $total,
+        'journalEntry.id' => '123456',
+        'currency' => ['txnCurrency' => 'USD', 'exchangeRate' => 1],
+      ],
+      [
+        'id' => '1002',
+        'txnType' => 'Credit',
+        'txnAmount' => $total,
+        'journalEntry.id' => '123456',
+        'currency' => ['txnCurrency' => 'USD', 'exchangeRate' => 1],
+      ],
+    ];
+    $this->addWebResponse([]);
+    $this->addWebResponse(['id' => 123]);
+    $this->addWebResponse([['id' => 123, 'webURL' => 'https://example.org']], ['totalCount' => 1]);
+    $this->addWebResponse(['txnNumber' => 456, 'lines' => $lines]);
+    $this->addWebResponse($lines);
+  }
+
+  /**
+   * Point both Intacct transports at the queued responses.
+   *
+   * The XML gateway is intercepted as well as the REST one: each successful
+   * journal push writes a process log through it, and without a mock that
+   * would be a live call whenever real FINANCE_OAUTH constants happen to be
+   * configured. Its content does not matter - PushProcessLog does not parse
+   * the response.
+   */
+  protected function mockIntacct(): void {
+    $this->container = [];
+    $handlerStack = HandlerStack::create(new MockHandler($this->webResponses));
+    $handlerStack->push(Middleware::history($this->container));
+    $this->mockApiClient = new Client(['handler' => $handlerStack]);
+    Connection::setTestClient($this->mockApiClient);
+    Connection::setTestXmlClient(new Client([
+      'handler' => HandlerStack::create(new MockHandler(array_fill(0, 10, new Response(200, [], '<response>success</response>')))),
+    ]));
   }
 
   protected function setAuditDirectory(string $subDir): void {
