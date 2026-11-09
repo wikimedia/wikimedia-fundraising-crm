@@ -45,7 +45,7 @@ class PaymentAttemptQueueConsumer extends QueueConsumer {
       ]
     );
 
-    switch ($message['type']) {
+    switch ($message['type'] ?? '') {
       case 'outcome':
         $this->updatePaymentAttemptData($message, $logId);
         break;
