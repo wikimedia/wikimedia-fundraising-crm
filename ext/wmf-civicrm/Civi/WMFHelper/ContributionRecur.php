@@ -261,40 +261,44 @@ class ContributionRecur {
     ];
   }
 
-  public static function sendSuccessThankYouMail(array $contributionRecur, int $contributionID): void {
+  /**
+   * @throws \CRM_Core_Exception
+   */
+  public static function sendSuccessThankYouMail(array $contributionRecur, int $contributionID, string $email): void {
     $params = self::getParamsForConvertThankYou($contributionRecur, $contributionID);
 
+    $context = [
+      'contribution_recur_id' => $contributionRecur['id'],
+      'recipient_address' => $email,
+    ];
     try {
       $sendResult = Civi\Api4\WorkflowMessage::send(FALSE)
         ->setWorkflow('monthly_convert')
         ->setContactID($contributionRecur['contact_id'])
         ->setActivitySourceRecordID($contributionRecur['id'])
         ->setTemplateParameters($params)
+        ->setEmail($email)
         ->execute()->first();
-      }
+    }
     catch (CRM_Core_Exception $e) {
       Civi::log('wmf')->error(
-        'monthly_convert: Monthly convert mail failed for recurring contribution id: {contribution_recur_id} due to no valid email address',
-        ['contribution_recur_id' => $contributionRecur['id']]
+        'monthly_convert: Monthly convert mail failed for recurring contribution id: {contribution_recur_id} to {recipient_address}: {message}',
+        $context + ['message' => $e->getMessage(), 'exception' => $e]
       );
+      throw $e;
     }
 
-    $context = [
-      'contribution_recur_id' => $contributionRecur['id'],
-      'recipient_address' => $sendResult['email'],
-    ];
-    if ($sendResult['is_success']) {
-      Civi::log('wmf')->info(
-        'monthly_convert: Monthly convert sent successfully for recurring contribution id: {contribution_recur_id} to {recipient_address}',
-        $context
-      );
-    }
-    else {
+    if (empty($sendResult['send_successful'])) {
       Civi::log('wmf')->error(
         'monthly_convert: Monthly convert mail failed for recurring contribution id: {contribution_recur_id} to {recipient_address}',
         $context
       );
+      throw new CRM_Core_Exception('Monthly convert mail failed for recurring contribution id: ' . $contributionRecur['id']);
     }
+    Civi::log('wmf')->info(
+      'monthly_convert: Monthly convert sent successfully for recurring contribution id: {contribution_recur_id} to {recipient_address}',
+      $context
+    );
   }
 
   public static function getParamsForConvertThankYou(array $contributionRecur, int $contributionID): array {

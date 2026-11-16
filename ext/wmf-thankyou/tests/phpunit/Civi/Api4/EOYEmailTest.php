@@ -561,6 +561,38 @@ class EOYEmailTest extends TestCase {
   }
 
   /**
+   * Test sending to a specified contact leaves the bulk job untouched.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testSendSpecifiedContactLeavesJobQueued(): void {
+    [$contactID] = $this->setUpContactsSharingEmail();
+    $this->send(2018, $contactID);
+    $this->assertEquals('queued', $this->getWMFReceiptDonorRows(2018, 'goat@wbaboxing.com')['status']);
+  }
+
+  /**
+   * Test sending a contact's letter to an alternative address.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testSendToOtherEmail(): void {
+    $contact = $this->addTestContact(['email' => 'jimmysingle@example.com']);
+    $this->addTestContactContribution($contact['id'], ['receive_date' => '2018-11-27 22:59:00']);
+    EOYEmail::send(FALSE)
+      ->setYear(2018)
+      ->setContactID($contact['id'])
+      ->setEmail('other@example.com')
+      ->execute();
+    $this->assertEquals('other@example.com', $this->getFirstEmail()['to_address']);
+    $activity = Activity::get(FALSE)
+      ->addWhere('activity_type_id:name', '=', 'wmf_eoy_receipt_sent')
+      ->addWhere('source_contact_id', '=', $contact['id'])
+      ->execute()->single();
+    $this->assertEquals('Sent contribution summary receipt for year 2018 to other@example.com', $activity['subject']);
+  }
+
+  /**
    * @throws \CRM_Core_Exception
    */
   public function testSendWithDateRange(): void {

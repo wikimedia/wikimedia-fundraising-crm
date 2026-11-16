@@ -18,18 +18,6 @@ CRM.$(function($) {
       CRM.$('#eoy_message_message').html(failure['error_message']);
     })
   }
-    $('.email-send-submit').on('click', function(e) {
-        e.preventDefault();
-        CRM.confirm({
-            title: "Send Year Summary Email?",
-            message: "Are you sure you want to send this contact an email with all contributions from " + $('#year').val() + "?"
-        })
-            .on(
-                'crmConfirm:yes', function () {
-                    $('#SendEmail').submit();
-                });
-    });
-
   CRM.$('#date_range_relative').on('change', function(e) {
     CRM.renderEOY();
   });
@@ -49,15 +37,16 @@ CRM.$(function($) {
   <div class="crm-submit-buttons">
   {include file="CRM/common/formButtons.tpl" location="top"}
   </div>
-<div class="crm-section">
-  <div class="content">
-    {include file="CRM/Core/DatePickerRangeWrapper.tpl" fieldName="date_range" to='' from='' colspan="2" hideRelativeLabel=1 class =''}
+  {* DatePickerRangejs clears text inputs two levels up from the relative select, so keep it nested *}
+  <div class="crm-section">
+    <div>
+      {include file="CRM/Core/DatePickerRange.tpl" fieldName="date_range" hideRelativeLabel=1}
+    </div>
   </div>
-</div>
 
+  <p>{ts}Submitting this form will send a summary email to{/ts} {$form.email.html}</p>
   <div>
-      {ts}Submitting this form will send a summary email to the email of the contact you are viewing.{/ts}
-      {ts}All contributions associated with contacts with this primary email address will be included.{/ts}
+      {ts}All contributions associated with contacts sharing this contact's primary email address will be included.{/ts}
       {ts}The name & language from the contact with the most recent donation will be used.{/ts}
   </div>
   <hr>

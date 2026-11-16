@@ -59,7 +59,6 @@ class CRM_Wmf_Form_WorkflowMessagePreviewAndSend extends CRM_Core_Form {
     $this->contactID = $recur['contact_id'];
     $this->assign('contact', [
       'display_name' => $recur['contact_id.display_name'],
-      'email' => $recur['contact_id.email_primary.email'],
     ]);
     $preferredLanguage = $recur['contact_id.preferred_language'] ?: 'en_US';
     $this->assign('language', CRM_Core_PseudoConstant::getLabel('CRM_Contact_BAO_Contact', 'preferred_language', $preferredLanguage));
@@ -78,6 +77,9 @@ class CRM_Wmf_Form_WorkflowMessagePreviewAndSend extends CRM_Core_Form {
       ->execute()->first();
     $this->assign('subject', $rendered['subject']);
     $this->assign('message', $rendered['html']);
+    $this->add('text', 'email', E::ts('Email'), ['class' => 'huge'], TRUE);
+    $this->addRule('email', E::ts('Enter a valid email address'), 'email');
+    $this->setDefaults(['email' => $recur['contact_id.email_primary.email']]);
     $this->addButtons([['type' => 'submit', 'name' => E::ts('Send'), 'isDefault' => TRUE]]);
 
     parent::buildQuickForm();
@@ -88,13 +90,20 @@ class CRM_Wmf_Form_WorkflowMessagePreviewAndSend extends CRM_Core_Form {
       $send = WorkflowMessage::send(FALSE)
         ->setContactID($this->contactID)
         ->setWorkflow($this->getWorkflow())
+        ->setEmail($this->getSubmittedValue('email'))
         ->setTemplateParameters(['contributionRecurID' => $this->getContributionRecurID()]);
       if ($this->getActivitySourceRecordID()) {
         $send->setActivitySourceRecordID($this->getActivitySourceRecordID());
       }
-      $send->execute();
-
-      CRM_Core_Session::setStatus(E::ts('Message sent.'), E::ts('Email Sent'), 'success');
+      if ($this->getWorkflow() === 'annual_recurring_prenotification') {
+        $send->setActivityType('Recurring Prenotification');
+      }
+      if (empty($send->execute()->first()['send_successful'])) {
+        CRM_Core_Session::setStatus(E::ts('Message failed.'), E::ts('Error'), 'error');
+      }
+      else {
+        CRM_Core_Session::setStatus(E::ts('Message sent.'), E::ts('Email Sent'), 'success');
+      }
     }
     catch (CRM_Core_Exception $e) {
       CRM_Core_Session::setStatus(E::ts('Message failed: %1', [1 => $e->getMessage()]), E::ts('Error'), 'error');
