@@ -309,6 +309,10 @@ class Contribution {
           $prefix = $isDev ? 'sandbox' : 'www';
           return "https://{$prefix}.braintreegateway.com/merchants/$merchantAccount/transactions/" .
             $transaction->gateway_txn_id;
+        case 'paypal':
+        case 'paypal_ec':
+          $prefix = $isDev ? 'sandbox' : 'www';
+          return "https://$prefix.paypal.com/unifiedtransactions/details/payment/" . $transaction->gateway_txn_id;
         // TODO: add templates for other gateways
         default:
           return NULL;
