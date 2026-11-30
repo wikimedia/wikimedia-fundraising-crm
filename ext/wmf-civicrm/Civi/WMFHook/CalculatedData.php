@@ -513,7 +513,10 @@ class CalculatedData extends TriggerHook {
    */
   public static function getExcludedContactIDs(): array {
     if (!isset(\Civi::$statics[__CLASS__]['excludedContactIDs'])) {
-      $matchingGiftDonors = civicrm_api3('Contact', 'get', ['nick_name' => ['IN' => ['Microsoft', 'Google', 'Apple', 'Citi']]])['values'];
+      $matchingGiftDonors = civicrm_api3('Contact', 'get', [
+        'nick_name' => ['IN' => ['Microsoft', 'Google', 'Apple', 'Citi', 'UHG', 'IBM', 'NVIDIA', 'Adobe', 'Cisco', 'Dell']],
+        'options' => ['limit' => 0],
+      ])['values'];
       $excludedContacts = array_keys($matchingGiftDonors);
       $anonymousContact = civicrm_api3('Contact', 'get', [
         'first_name' => 'Anonymous',
