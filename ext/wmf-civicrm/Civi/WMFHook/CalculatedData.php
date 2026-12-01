@@ -558,23 +558,8 @@ class CalculatedData extends TriggerHook {
    * @param array $fieldsToShow
    */
   public function filterDonorFields(array $fieldsToShow): void {
-    $tableName = $this->getTableName();
-    $allFields = $this->getCalculatedFields();
     // Reduce this table's calculated fields to the intersection.
-    $this->calculatedFields[$tableName] = array_intersect_key($allFields, array_fill_keys($fieldsToShow, 1));
-
-    // Put back join fields if needed for other fields, or to ensure there is at least one field present.
-    if ($tableName === 'civicrm_contribution') {
-      if (empty($this->calculatedFields[$tableName]) || $this->isIncludeTable('latest')) {
-        $this->calculatedFields[$tableName]['last_otg_donation_date'] = $allFields['last_otg_donation_date'];
-      }
-      if ($this->isIncludeTable('earliest')) {
-        $this->calculatedFields[$tableName]['all_funds_first_donation_date'] = $allFields['all_funds_first_donation_date'];
-      }
-      if ($this->isIncludeTable('largest')) {
-        $this->calculatedFields[$tableName]['all_funds_largest_donation'] = $allFields['all_funds_largest_donation'];
-      }
-    }
+    $this->calculatedFields[$this->getTableName()] = array_intersect_key($this->getCalculatedFields(), array_fill_keys($fieldsToShow, 1));
   }
 
   /**
@@ -1308,6 +1293,16 @@ class CalculatedData extends TriggerHook {
    */
   protected function getContributionSelectSQL(bool $includeUpdateOnly = FALSE): string {
     $innerColumns = $this->getTotalsFieldSelects();
+    // Joining on one id per contact, as joining on a date or amount multiplies rows when they tie (and they do for some).
+    if ($this->isIncludeTable('latest')) {
+      $innerColumns[] = '        CAST(GROUP_CONCAT(IF(c.total_amount > 0 AND c.contribution_recur_id IS NULL, c.id, NULL) ORDER BY c.receive_date DESC, c.id DESC LIMIT 1) AS UNSIGNED) AS latest_id';
+    }
+    if ($this->isIncludeTable('earliest')) {
+      $innerColumns[] = '        CAST(GROUP_CONCAT(IF(c.total_amount > 0, c.id, NULL) ORDER BY c.receive_date, c.id LIMIT 1) AS UNSIGNED) AS earliest_id';
+    }
+    if ($this->isIncludeTable('largest')) {
+      $innerColumns[] = '        CAST(GROUP_CONCAT(IF(c.total_amount > 0, c.id, NULL) ORDER BY c.total_amount DESC, c.id DESC LIMIT 1) AS UNSIGNED) AS largest_id';
+    }
     if ($this->isTriggerContext()) {
       $where = 'c.contact_id = NEW.contact_id';
       $groupBy = '';
@@ -1337,34 +1332,15 @@ class CalculatedData extends TriggerHook {
 $groupBy
   ) as totals" .
       (!$this->isIncludeTable('latest') ? '' : "
-  LEFT JOIN civicrm_contribution latest
-    USE INDEX(FK_civicrm_contribution_contact_id)
-    ON latest.contact_id = $entityID
-    AND latest.receive_date = totals.last_otg_donation_date
-    AND latest.contribution_recur_id IS NULL
-    AND latest.contribution_status_id = 1
-    AND latest.total_amount > 0
-    AND (latest.trxn_id NOT LIKE 'RFD %' OR latest.trxn_id IS NULL)
+  LEFT JOIN civicrm_contribution latest ON latest.id = totals.latest_id
   LEFT JOIN wmf_contribution_extra x ON x.entity_id = latest.id") .
       (!$this->isIncludeTable('earliest') ? '' : "
-  LEFT JOIN civicrm_contribution earliest
-    USE INDEX(FK_civicrm_contribution_contact_id)
-    ON earliest.contact_id = $entityID
-    AND earliest.receive_date = totals.all_funds_first_donation_date
-    AND earliest.contribution_status_id = 1
-    AND earliest.total_amount > 0
-    AND (earliest.trxn_id NOT LIKE 'RFD %' OR earliest.trxn_id IS NULL)
+  LEFT JOIN civicrm_contribution earliest ON earliest.id = totals.earliest_id
     LEFT JOIN civicrm_contribution_recur ppmc_recur
       ON ppmc_recur.invoice_id = earliest.invoice_id
       AND ppmc_recur.contact_id = $entityID") .
       (!$this->isIncludeTable('largest') ? '' : "
-  LEFT JOIN civicrm_contribution largest
-    USE INDEX(FK_civicrm_contribution_contact_id)
-    ON largest.contact_id = $entityID
-    AND largest.total_amount = totals.all_funds_largest_donation
-    AND largest.contribution_status_id = 1
-    AND largest.total_amount > 0
-    AND (largest.trxn_id NOT LIKE 'RFD %' OR largest.trxn_id IS NULL)") .
+  LEFT JOIN civicrm_contribution largest ON largest.id = totals.largest_id") .
       (!$this->isIncludeTable('consecutive_years') ? '' : $this->getSegmentRollupJoin($where, $entityID)) . "
   GROUP BY $entityID";
   }

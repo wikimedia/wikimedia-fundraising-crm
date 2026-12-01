@@ -145,7 +145,7 @@ class CRM_WmfThankyou_Form_WMFThankYou extends CRM_Core_Form {
       CRM_Core_Session::setStatus('Message sent', E::ts('Thank you Sent'), 'success');
     }
     catch (CRM_Core_Exception $e) {
-      CRM_Core_Session::setStatus('Message failed with error ' . $e->getMessage());
+      CRM_Core_Session::setStatus('Message failed with error ' . $e->getMessage(), E::ts('Error'), 'error');
     }
   }
 

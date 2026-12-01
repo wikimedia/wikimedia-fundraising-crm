@@ -73,4 +73,21 @@ class Contact {
       }
     }
   }
+
+  /**
+   * Find staff in the Prospect contact fields by first name too, and show them as "First Last".
+   *
+   * We don't want this for general contact autocompletes.
+   *
+   * @param \Civi\Core\Event\GenericHookEvent $event
+   */
+  public static function autocompleteDefaultDisplay(GenericHookEvent $event): void {
+    // Only check the field name as the entity prefix varies
+    $fieldNameParts = explode('.', $event->context['fieldName'] ?? '');
+    if ($event->display['type'] === 'autocomplete' && in_array(end($fieldNameParts), ['Relationship_Manager', 'Followed_by'], TRUE)) {
+      $event->display['settings']['searchFields'] = ['sort_name', 'first_name'];
+      $event->display['settings']['columns'][0]['key'] = 'display_name';
+      $event->display['settings']['sort'] = [['display_name', 'ASC']];
+    }
+  }
 }

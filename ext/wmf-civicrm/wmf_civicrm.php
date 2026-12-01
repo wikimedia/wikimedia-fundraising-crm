@@ -61,6 +61,8 @@ function wmf_civicrm_civicrm_config(&$config) {
   $dispatcher->addListener('hook_civicrm_pre::Individual', ['Civi\WMFHook\Contact', 'pre']);
   $dispatcher->addListener('hook_civicrm_pre::Organization', ['Civi\WMFHook\Contact', 'pre']);
   $dispatcher->addListener('hook_civicrm_merge', ['Civi\WMFHook\Contact', 'merge']);
+  // After core builds the default display, so only the search fields change.
+  $dispatcher->addListener('civi.search.defaultDisplay', ['Civi\WMFHook\Contact', 'autocompleteDefaultDisplay'], \Civi\API\Events::W_LATE);
   // Gift coding runs late so it sees params as modified by the other listeners,
   // GL code after it because it depends on the appeal, and FinancialDataChange
   // last so it sees the GL code.
