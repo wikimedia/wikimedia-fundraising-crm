@@ -2392,6 +2392,9 @@ function _wmf_civicrm_get_batch_data_fields(): array {
       'text_length' => 3,
       'weight' => 2,
     ],
+    // Deprecated - Data::batchPre() keeps this in sync with
+    // settlement_gateway_account_id. Despite the name it holds the gateway
+    // account name (e.g. stripemg), not the gateway.
     'settlement_gateway' => [
       'name' => 'settlement_gateway',
       'column_name' => 'settlement_gateway',
@@ -2402,13 +2405,15 @@ function _wmf_civicrm_get_batch_data_fields(): array {
       'is_active' => 1,
       'weight' => 3,
     ],
-    // Entity-reference companion to settlement_gateway above, storing
-    // GatewayAccount.id rather than GatewayAccount.name. The two fields are
-    // kept in sync by Civi\WMFHook\Data::batchPre()
-    // (see hook_civicrm_pre::Batch). settlement_gateway itself is left in
-    // place because other code/analytics already depend on the name string;
-    // consolidating onto just this field is a possible future cleanup, but
-    // would need those other consumers updated too.
+    // The source of truth for the batch's gateway, gateway account name,
+    // vendor codes etc - not the batch name. Entity-reference companion to
+    // settlement_gateway above, storing GatewayAccount.id rather than
+    // GatewayAccount.name. The two fields are kept in sync by
+    // Civi\WMFHook\Data::batchPre() (see hook_civicrm_pre::Batch).
+    // settlement_gateway itself is left in place because other code/analytics
+    // already depend on the name string; consolidating onto just this field
+    // is a possible future cleanup, but would need those other consumers
+    // updated too.
     'settlement_gateway_account_id' => [
       'name' => 'settlement_gateway_account_id',
       'column_name' => 'settlement_gateway_account_id',
