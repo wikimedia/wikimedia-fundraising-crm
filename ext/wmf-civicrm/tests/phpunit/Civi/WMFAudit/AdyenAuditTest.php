@@ -1322,6 +1322,40 @@ class AdyenAuditTest extends BaseAuditTestCase {
     $this->assertEquals(0, $result->first()['validation']['count']);
   }
 
+  /**
+   * Batch.diagnose finds the settlement detail report by batch number and pins the extra contribution.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testDiagnoseExtraCiviContribution(): void {
+    $this->runAuditBatch('batch_1', 'settlement_detail_report_batch_1128.csv');
+    $this->runAuditBatch('batch_1', 'settlement_detail_report_batch_1128.csv');
+    $extraID = $this->createTestEntity('Contribution', [
+      'contact_id' => $this->createIndividual(),
+      'financial_type_id:name' => 'Cash',
+      'total_amount' => 2,
+      'currency' => 'USD',
+      'receive_date' => '2025-11-20 14:00:00',
+      'trxn_id' => 'ADYEN EXTRA0000000001',
+      'contribution_extra.gateway' => 'adyen',
+      'contribution_extra.gateway_txn_id' => 'EXTRA0000000001',
+      'contribution_settlement.settlement_batch_reference' => 'adyen_1128_USD',
+      'contribution_settlement.settlement_currency' => 'USD',
+      'contribution_settlement.settled_donation_amount' => 2,
+      'contribution_settlement.settled_fee_amount' => -0.45,
+    ], 'extra')['id'];
+
+    $diagnosis = Batch::diagnose(FALSE)
+      ->addWhere('name', '=', 'adyen_1128_USD')
+      ->execute()->single();
+
+    $this->assertFalse($diagnosis['is_valid']);
+    $this->assertEquals(['settlement_detail_report_batch_1128.csv'], $diagnosis['file_check']['files'], print_r($diagnosis, TRUE));
+    $this->assertCount(1, $diagnosis['file_check']['civicrm_only'], print_r($diagnosis, TRUE));
+    $this->assertEquals($extraID, $diagnosis['file_check']['civicrm_only'][0]['contribution_id']);
+    $this->assertEquals($diagnosis['civicrm_minus_expected'], $diagnosis['file_check']['explained']);
+  }
+
   public function testBatchMoreThanOneFile(): void {
     $this->prepareForAuditProcessing('batch_2', 'settlement_detail_report_batch_1129.csv');
     $result = $this->runAuditor();
