@@ -147,6 +147,8 @@ class ChariotAuditTest extends BaseAuditTestCase {
     $this->assertEquals('DAF25', $contributions['CHARIOT donation_234']['Gift_Data.Appeal']);
     $this->assertEquals('White Mail', $contributions['CHARIOT donation_345']['Gift_Data.Appeal']);
     $this->assertEquals('White Mail', $contributions['CHARIOT donation_123']['Gift_Data.Appeal']);
+    // Existing appeals are matched case-insensitively.
+    $this->assertEquals('White Mail', $contributions['CHARIOT donation_456']['Gift_Data.Appeal']);
   }
 
   public function testFidelityFullNameHandling(): void {
