@@ -515,31 +515,7 @@ class GenerateBatch extends AbstractAction {
   }
 
   private function getFilePath(string $batchName, string $type): string {
-    return \Civi::settings()->get('wmf_audit_intact_files') . '/' . $this->getSafeFileName($batchName) . '_' . $type . '.csv';
-  }
-
-  /**
-   * Batch names follow gateway_middle_currency (e.g adyen_1128_USD), but the
-   * middle piece of a Manual Batch can be free text (e.g a wire description)
-   * containing characters - "/" in particular - that aren't safe as part of
-   * a path. Sanitize only that middle piece, replacing anything that isn't
-   * alphanumeric (including any "_" already in there) with "-", so the
-   * gateway_..._currency structure (relied on elsewhere, e.g.
-   * BatchFileComparer) stays intact and the only underscores left are the
-   * two delimiters.
-   *
-   * e.g "wire_WIRE FROM 1/MICHAEL BERNARD_USD" becomes
-   * "wire_WIRE-FROM-1-MICHAEL-BERNARD_USD".
-   */
-  private function getSafeFileName(string $batchName): string {
-    $parts = explode('_', $batchName);
-    if (count($parts) < 3) {
-      return preg_replace('/[^a-zA-Z0-9_-]+/', '-', $batchName);
-    }
-    $gateway = array_shift($parts);
-    $currency = array_pop($parts);
-    $middle = preg_replace('/[^a-zA-Z0-9-]+/', '-', implode('_', $parts));
-    return $gateway . '_' . $middle . '_' . $currency;
+    return $this->getJournalGenerator($this->getBatch($batchName))->getFilePath($type);
   }
 
   /**

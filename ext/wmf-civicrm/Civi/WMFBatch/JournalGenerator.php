@@ -15,7 +15,7 @@ use League\Csv\Writer;
  *
  * Moved here from WMFAudit.GenerateBatch so the upcoming Batch.generateJournals
  * /validate actions can reuse it without going through that action. It also
- * answers the batch's gateway account lookups for GenerateBatch.
+ * answers the batch's gateway account lookups & file paths for GenerateBatch.
  */
 class JournalGenerator {
 
@@ -25,6 +25,11 @@ class JournalGenerator {
    * @var array
    */
   private array $batch;
+
+  /**
+   * The batch's GatewayAccount record - see getGatewayAccount().
+   */
+  private array $gatewayAccount;
 
   /**
    * Array of csv Writer objects to use.
@@ -497,29 +502,6 @@ GROUP BY s.settlement_batch_reference
   }
 
   /**
-   * GatewayAccount records, indexed by name. Lazy-loaded & cached for the
-   * duration of the run - see getGatewayAccounts().
-   *
-   * @var array|null
-   */
-  private ?array $gatewayAccounts = NULL;
-
-  /**
-   * Get the configured GatewayAccount records, indexed by name.
-   *
-   * @return array
-   * @throws \CRM_Core_Exception
-   */
-  private function getGatewayAccounts(): array {
-    if ($this->gatewayAccounts === NULL) {
-      $this->gatewayAccounts = (array) GatewayAccount::get(FALSE)
-        ->addSelect('name', 'gateway', 'is_endowment', 'vendor_code_foundation', 'vendor_code_endowment', 'balancing_account_foundation')
-        ->execute()->indexBy('name');
-    }
-    return $this->gatewayAccounts;
-  }
-
-  /**
    * Get the appropriate csv writer.
    *
    * The writer is specific to the file and on instantiation creates the header.
@@ -590,7 +572,7 @@ GROUP BY s.settlement_batch_reference
     ];
   }
 
-  private function getFilePath(string $type): string {
+  public function getFilePath(string $type): string {
     return \Civi::settings()->get('wmf_audit_intact_files') . '/' . $this->getSafeFileName($this->batch['name']) . '_' . $type . '.csv';
   }
 
@@ -619,20 +601,26 @@ GROUP BY s.settlement_batch_reference
   }
 
   /**
-   * @return mixed
+   * The batch's GatewayAccount record, loaded once.
+   *
    * @throws \CRM_Core_Exception
    */
   private function getGatewayAccount(): array {
+    if (isset($this->gatewayAccount)) {
+      return $this->gatewayAccount;
+    }
     $accountID = $this->batch['batch_data.settlement_gateway_account_id'] ?? NULL;
     if (!$accountID) {
       throw new \CRM_Core_Exception(ts('No gateway account set for batch %1', [1 => $this->batch['name']]));
     }
-    foreach ($this->getGatewayAccounts() as $gatewayAccount) {
-      if ($gatewayAccount['id'] === $accountID) {
-        return $gatewayAccount;
-      }
+    $gatewayAccount = GatewayAccount::get(FALSE)
+      ->addSelect('name', 'gateway', 'is_endowment', 'vendor_code_foundation', 'vendor_code_endowment', 'balancing_account_foundation')
+      ->addWhere('id', '=', $accountID)
+      ->execute()->first();
+    if (!$gatewayAccount) {
+      throw new \CRM_Core_Exception(ts('Gateway account %1 not found for batch %2', [1 => $accountID, 2 => $this->batch['name']]));
     }
-    throw new \CRM_Core_Exception(ts('Gateway account %1 not found for batch %2', [1 => $accountID, 2 => $this->batch['name']]));
+    return $this->gatewayAccount = $gatewayAccount;
   }
 
   private function getGatewayAccountValue(string $value): mixed {
