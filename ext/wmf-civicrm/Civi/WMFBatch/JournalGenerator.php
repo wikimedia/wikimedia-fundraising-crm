@@ -5,6 +5,7 @@ namespace Civi\WMFBatch;
 use Brick\Money\Money;
 use Civi\Api4\GatewayAccount;
 use CRM_Core_DAO;
+use League\Csv\Reader;
 use League\Csv\Writer;
 
 /**
@@ -14,9 +15,8 @@ use League\Csv\Writer;
  * routing rules that feed it.
  *
  * Moved here from WMFAudit.GenerateBatch so the upcoming Batch.generateJournals
- * /validate actions can reuse it without going through that action. The
- * gateway-account lookups at the bottom are duplicated from GenerateBatch,
- * which still needs its own copies for the parts not yet extracted.
+ * /validate actions can reuse it without going through that action. It also
+ * answers the batch's gateway account lookups & file paths for GenerateBatch.
  */
 class JournalGenerator {
 
@@ -26,6 +26,16 @@ class JournalGenerator {
    * @var array
    */
   private array $batch;
+
+  /**
+   * The batch's GatewayAccount record - see getGatewayAccount().
+   */
+  private array $gatewayAccount;
+
+  /**
+   * See getRenderedSql().
+   */
+  private ?string $renderedSql = NULL;
 
   /**
    * Array of csv Writer objects to use.
@@ -125,15 +135,16 @@ class JournalGenerator {
   }
 
   /**
-   * @return string
+   * The batch's journal query, built once & shared by getJournalRows() &
+   * getChangesSinceExport().
+   *
    * @throws \CRM_Core_Exception
    */
   private function getRenderedSql(): string {
-    $sql = $this->getBatchSql();
-    $renderedSql = CRM_Core_DAO::composeQuery($sql, [
+    $this->renderedSql ??= CRM_Core_DAO::composeQuery($this->getBatchSql(), [
       1 => [$this->batch['name'], 'String'],
     ]);
-    return $renderedSql;
+    return $this->renderedSql;
   }
 
   /**
@@ -157,7 +168,7 @@ class JournalGenerator {
         gift.is_major_gift,
         gift.gl_code,
         IF(c.financial_type_id = ' . $endowmentFinancialType . ', 1, 0) as is_endowment,
-        "' . $this->getGatewayAccountIdentifier() . '" as gateway,
+        "' . $this->getGatewayAccountName() . '" as gateway,
         COALESCE(x.backend_processor, x.gateway) as backend_processor,
         COALESCE(x.backend_processor_txn_id, x.gateway_txn_id) as backend_processor_txn_id,
         IF(x.gateway = "gravy", "gravy", "") as payment_orchestrator,
@@ -180,6 +191,80 @@ class JournalGenerator {
     );
     $details = CRM_Core_DAO::executeQuery($detailSQL)->fetchAll();
     return $details;
+  }
+
+  /**
+   * Compare the current detail rows with the exported details csv.
+   *
+   * @return array
+   *   Keyed by contribution_id, each with its 'exported' & 'current' rows.
+   *
+   * @throws \League\Csv\Exception
+   * @throws \Civi\Core\Exception\DBQueryException
+   */
+  public function getChangesSinceExport(): array {
+    $file = $this->getFilePath('details');
+    if (!file_exists($file)) {
+      return [];
+    }
+    $reader = Reader::from($file);
+    $reader->setHeaderOffset(0);
+    $exported = self::getComparableRowsByContribution(iterator_to_array($reader->getRecords(), FALSE));
+    $currentRows = [];
+    foreach ($this->getDetailData($this->getRenderedSql()) as $row) {
+      $currentRows[] = self::reOrderFields($row);
+    }
+    $current = self::getComparableRowsByContribution($currentRows);
+    $changes = [];
+    foreach (array_keys($exported + $current) as $contributionID) {
+      if (($exported[$contributionID] ?? []) !== ($current[$contributionID] ?? [])) {
+        $changes[$contributionID] = ['exported' => $exported[$contributionID] ?? [], 'current' => $current[$contributionID] ?? []];
+      }
+    }
+    return $changes;
+  }
+
+  /**
+   * Reduce detail rows to the fields that affect totals, grouped by
+   * contribution & sorted so row order doesn't matter.
+   */
+  private static function getComparableRowsByContribution(array $rows): array {
+    $fields = ['type', 'journal:ACCT_NO', 'is_endowment', 'settled_donation_amount', 'settled_fee_amount', 'settled_reversal_amount', 'settled_fee_reversal_amount'];
+    $byContribution = [];
+    foreach ($rows as $row) {
+      $comparable = [];
+      foreach ($fields as $field) {
+        $value = (string) ($row[$field] ?? '');
+        $comparable[$field] = (str_starts_with($field, 'settled_') && $value !== '') ? number_format((float) $value, 2, '.', '') : $value;
+      }
+      $byContribution[$row['contribution_id']][] = $comparable;
+    }
+    foreach ($byContribution as &$contributionRows) {
+      sort($contributionRows);
+    }
+    return $byContribution;
+  }
+
+  /**
+   * Put a detail row's fields in the order written to the details csv.
+   */
+  public static function reOrderFields(array $row): array {
+    $reordered = [
+      'gateway' => $row['gateway'],
+      'settlement_date' => $row['settlement_date'],
+      'type' => FinanceConstants::JOURNAL_ROW_TYPES[$row['row_type']],
+      'DEBIT' => $row['DEBIT'],
+      'CREDIT' => $row['CREDIT'],
+    ];
+    unset($row['type'], $row['row_type'], $row['gateway'], $row['settlement_date'], $row['DESCRIPTION'], $row['MEMO'], $row['DEBIT'], $row['CREDIT'], $row['item_count']);
+
+    $glFields = ['ACCT_NO', 'LOCATION_ID', 'DEPT_ID', 'CURRENCY', 'GLDIMFUNDING', 'GL_VENDOR', 'GLENTRY_PROJECTID'];
+    foreach ($glFields as $field) {
+      $reordered['journal:' . $field] = $row[$field];
+      unset($row[$field]);
+    }
+    $reordered += $row;
+    return $reordered;
   }
 
   /**
@@ -452,7 +537,7 @@ GROUP BY s.settlement_batch_reference
    * @return string
    */
   private function getFeeAccountCode(): string {
-    return (string) (FinanceConstants::GATEWAY_ACCOUNTS_FEE_GL_CODES[$this->getGatewayAccountIdentifier()] ?? FinanceConstants::GL_FEE_DEFAULT);
+    return (string) (FinanceConstants::GATEWAY_ACCOUNTS_FEE_GL_CODES[$this->getGatewayAccountName()] ?? FinanceConstants::GL_FEE_DEFAULT);
   }
 
   /**
@@ -479,50 +564,22 @@ GROUP BY s.settlement_batch_reference
   }
 
   /**
-   * Get the gateway name used as the trxn_id prefix by the audit process.
+   * The gateway the audit process uses as the trxn_id prefix, e.g. stripe
+   * for the stripemg account.
    *
-   * This is usually the same as the batch's gateway (per getGateway()), but
-   * some GatewayAccount records (e.g. stripemg) settle transactions that are
-   * actually audited, and trxn_id-prefixed, under a different gateway's name
-   * (stripe) - see GatewayAccount.gateway.
-   *
-   * @return string
    * @throws \CRM_Core_Exception
    */
-  private function getAuditGateway(): string {
-    $gateway = $this->getGatewayAccountIdentifier();
-    $accounts = $this->getGatewayAccounts();
-    return $accounts[$gateway]['gateway'] ?? $gateway;
+  public function getAuditGateway(): string {
+    return $this->getGatewayAccountValue('gateway');
   }
 
   /**
-   * @return string
+   * The name of the batch's gateway account, e.g. paypalfrup.
+   *
+   * @throws \CRM_Core_Exception
    */
-  private function getGatewayAccountIdentifier(): string {
+  public function getGatewayAccountName(): string {
     return $this->getGatewayAccountValue('name');
-  }
-
-  /**
-   * GatewayAccount records, indexed by name. Lazy-loaded & cached for the
-   * duration of the run - see getGatewayAccounts().
-   *
-   * @var array|null
-   */
-  private ?array $gatewayAccounts = NULL;
-
-  /**
-   * Get the configured GatewayAccount records, indexed by name.
-   *
-   * @return array
-   * @throws \CRM_Core_Exception
-   */
-  private function getGatewayAccounts(): array {
-    if ($this->gatewayAccounts === NULL) {
-      $this->gatewayAccounts = (array) GatewayAccount::get(FALSE)
-        ->addSelect('name', 'gateway', 'is_endowment', 'vendor_code_foundation', 'vendor_code_endowment', 'balancing_account_foundation')
-        ->execute()->indexBy('name');
-    }
-    return $this->gatewayAccounts;
   }
 
   /**
@@ -596,7 +653,7 @@ GROUP BY s.settlement_batch_reference
     ];
   }
 
-  private function getFilePath(string $type): string {
+  public function getFilePath(string $type): string {
     return \Civi::settings()->get('wmf_audit_intact_files') . '/' . $this->getSafeFileName($this->batch['name']) . '_' . $type . '.csv';
   }
 
@@ -606,8 +663,9 @@ GROUP BY s.settlement_batch_reference
    * containing characters - "/" in particular - that aren't safe as part of
    * a path. Sanitize only that middle piece, replacing anything that isn't
    * alphanumeric (including any "_" already in there) with "-", so the
-   * gateway_..._currency structure (relied on elsewhere, e.g. getGateway())
-   * stays intact and the only underscores left are the two delimiters.
+   * gateway_..._currency structure (relied on elsewhere, e.g.
+   * BatchFileComparer) stays intact and the only underscores left are the
+   * two delimiters.
    *
    * e.g "wire_WIRE FROM 1/MICHAEL BERNARD_USD" becomes
    * "wire_WIRE-FROM-1-MICHAEL-BERNARD_USD".
@@ -624,24 +682,48 @@ GROUP BY s.settlement_batch_reference
   }
 
   /**
-   * @return mixed
+   * The batch's GatewayAccount record, loaded once.
+   *
    * @throws \CRM_Core_Exception
    */
   private function getGatewayAccount(): array {
+    if (isset($this->gatewayAccount)) {
+      return $this->gatewayAccount;
+    }
     $accountID = $this->batch['batch_data.settlement_gateway_account_id'] ?? NULL;
     if (!$accountID) {
       throw new \CRM_Core_Exception(ts('No gateway account set for batch %1', [1 => $this->batch['name']]));
     }
-    foreach ($this->getGatewayAccounts() as $gatewayAccount) {
-      if ($gatewayAccount['id'] === $accountID) {
-        return $gatewayAccount;
-      }
+    $gatewayAccount = GatewayAccount::get(FALSE)
+      ->addSelect('name', 'gateway', 'is_endowment', 'vendor_code_foundation', 'vendor_code_endowment', 'balancing_account_foundation')
+      ->addWhere('id', '=', $accountID)
+      ->execute()->first();
+    if (!$gatewayAccount) {
+      throw new \CRM_Core_Exception(ts('Gateway account %1 not found for batch %2', [1 => $accountID, 2 => $this->batch['name']]));
     }
-    throw new \CRM_Core_Exception(ts('Gateway account %1 not found for batch %2', [1 => $accountID, 2 => $this->batch['name']]));
+    return $this->gatewayAccount = $gatewayAccount;
   }
 
   private function getGatewayAccountValue(string $value): mixed {
     return $this->getGatewayAccount()[$value];
+  }
+
+  /**
+   * The account the batch's balancing (reversal) rows are journaled to.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function getBalancingAccountCode(string $currency): int {
+    $balancingAccount = $this->getGatewayAccountValue('balancing_account_foundation');
+    if ($balancingAccount === FinanceConstants::BALANCING_ACCOUNT_HARD_CODED) {
+      // Varies by currency - not yet representable as a single value on the
+      // GatewayAccount record (see GatewayAccount_paypal in GatewayAccount.mgd.php).
+      $balancingAccount = FinanceConstants::PAYPAL_REVERSAL_ACCOUNT_CODES_BY_CURRENCY[$currency] ?? NULL;
+    }
+    if (!$balancingAccount) {
+      throw new \CRM_Core_Exception('No balancing account for batch ' . $this->batch['name'] . ' in ' . $currency);
+    }
+    return (int) $balancingAccount;
   }
 
 }

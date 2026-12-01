@@ -97,9 +97,6 @@
           "Ensure that error messages about MySQL-SSL connections are reported": "core/tools/patches/raw/pear/db/mysqli-ssl.patch",
           "Apply CiviCRM Customisations for the pear:db package": "core/tools/patches/raw/pear/db/pear_db_civicrm_changes.patch"
         },
-        "pear/mail": {
-          "Apply CiviCRM Customisations for CRM-1367 and CRM-5946": "core/tools/patches/raw/pear/mail/pear-mail.patch"
-        },
         "pear/net_smtp": {
           "Add in CiviCRM custom error message for CRM-8744": "core/tools/patches/raw/pear/net_smtp/error-msg.patch"
         },

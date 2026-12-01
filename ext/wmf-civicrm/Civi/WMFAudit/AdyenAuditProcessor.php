@@ -62,6 +62,33 @@ class AdyenAuditProcessor extends BaseAuditProcessor implements MultipleFileType
   }
 
   /**
+   * Adyen batches are (e.g) adyen_1137_CUR, and they would be in the corresponding file
+   * (e.g) settlement_detail_report_batch_1137.csv.
+   *
+   * The only confusion risk we have to be careful of is our files go back to (e.g) 113
+   * which should not be mixed with 1137.
+   */
+  public function getFilesForSettlementBatch(string $batchName): array {
+    $batchNumber = explode('_', $batchName)[1] ?? '';
+    if (!is_numeric($batchNumber)) {
+      return parent::getFilesForSettlementBatch($batchName);
+    }
+    // [.-] so batch 113 doesn't pick up 1137.
+    return [
+      'primary' => $this->findAuditFiles(["settlement_detail_report_batch_{$batchNumber}[.-]*"]),
+      'other' => $this->findAuditFiles(['settlement_detail_report_batch_' . ($batchNumber - 1) . '[.-]*', 'settlement_detail_report_batch_' . ($batchNumber + 1) . '[.-]*']),
+    ];
+  }
+
+  /**
+   * The parser is chosen by file name, so set it before parsing.
+   */
+  public function parseFileForDiagnosis(string $path): array {
+    $this->setFilePath($path);
+    return parent::parseFileForDiagnosis($path);
+  }
+
+  /**
    * Override parent function to deal with recurring donations with modification_reference.
    * We do not want to pass the modification_reference,
    * also need to make sure the transaction id not null before send audit job to civi
