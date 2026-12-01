@@ -19,7 +19,7 @@ use SmashPig\PaymentProviders\PaymentProviderFactory;
 
 class RefundQueueConsumer extends TransactionalQueueConsumer {
 
-  private const MAX_RETRYABLE_CHARGEBACKS = 3;
+  private const int MAX_RETRYABLE_CHARGEBACKS = 3;
 
   /**
    * @throws \CRM_Core_Exception
@@ -87,30 +87,26 @@ class RefundQueueConsumer extends TransactionalQueueConsumer {
       // For SEPA and iDEAL, we may not have a contribution in CiviCRM yet
       // because the payment is pending, and if failed due to RetryableChargeback, will rescue later
       if (!empty($message['payment_method']) && in_array($message['payment_method'], ['rtbt_ideal', 'sepadirectdebit'])) {
-          // resolve message from pending table
-          PendingDatabase::get()->markMessageResolved($message);
-          \Civi::log('wmf')->info( 'Resolving pending contribution for ' . strtoupper($gateway) . " " . $message['gateway_parent_id'] . ' ('. $message['payment_method'] . ') due to' . $reason, $context);
+        // resolve message from pending table
+        PendingDatabase::get()->markMessageResolved($message);
+        \Civi::log('wmf')->info('Resolving pending contribution for ' . strtoupper($gateway) . " " . $message['gateway_parent_id'] . ' (' . $message['payment_method'] . ') due to' . $reason, $context);
       }
       // similar as above, for Trustly ACH payments via Gr4vy we may not have a contribution in CiviCRM yet
       if (!empty($message['backend_processor']) && $message['backend_processor'] === 'trustly') {
-          // resolve message from pending table
-          PendingDatabase::get()->markMessageResolved($message);
-          \Civi::log('wmf')->info( 'Resolving pending contribution for trustly' . strtoupper($gateway) . " " . $message['gateway_parent_id'] . ' (gr4vy_ach) due to' . $reason, $context);
+        // resolve message from pending table
+        PendingDatabase::get()->markMessageResolved($message);
+        \Civi::log('wmf')->info('Resolving pending contribution for trustly' . strtoupper($gateway) . " " . $message['gateway_parent_id'] . ' (gr4vy_ach) due to' . $reason, $context);
       }
       else {
         \Civi::log('wmf')->error('refund {log_id}: Contribution not found for this transaction!', $context);
         throw new WMFException(WMFException::MISSING_PREDECESSOR, "Parent not found: " . strtoupper($gateway) . " " . $message['gateway_parent_id']);
       }
-     }
+    }
   }
 
   /**
-   * @param int $contribution_id
+   * @param array $contribution
    * @param \Civi\WMFQueueMessage\RefundMessage $messageObject
-   * @param string|null $refund_gateway_txn_id
-   * @param float|null $refund_amount
-   *   If provided this will be checked against the original contribution and an
-   *   exception will be thrown on mismatch.
    *
    * @throws \CRM_Core_Exception
    * @throws \Civi\WMFException\WMFException
@@ -170,7 +166,7 @@ class RefundQueueConsumer extends TransactionalQueueConsumer {
         // Really this first check - ie that the transaction reference is the same for both, would ideally replace
         // all the others are it should be authoritative once we consistently store correctly.
         ($messageObject->getBackendProcessorReversalID() && !empty($contribution['contribution_extra.backend_processor_reversal_id']) &&
-          $messageObject->getBackendProcessorReversalID()  !== $contribution['contribution_extra.backend_processor_reversal_id']
+          $messageObject->getBackendProcessorReversalID() !== $contribution['contribution_extra.backend_processor_reversal_id']
         )
         || ($messageObject->getContributionStatus() === 'Chargeback' && in_array($contribution['contribution_status_id:name'], ['Refunded', 'Reversal'], TRUE))
         || ($messageObject->getContributionStatus() === 'Refunded' && in_array($contribution['contribution_status_id:name'], ['Chargeback', 'Reversal'], TRUE))
@@ -190,36 +186,35 @@ class RefundQueueConsumer extends TransactionalQueueConsumer {
         // We might get either one first ... but we should record a negative contribution for the second
         // to reflect the fact we have received negative money. (We might get a chargeback reversal later..
         Contribution::create(FALSE)
-        ->setValues([
-          'contribution_status_id:name' => $messageObject->getContributionStatus(),
-          'total_amount' => $messageObject->getReportingAmountRounded(),
-          'fee_amount' => $messageObject->getReportingFeeAmountRounded(),
-          'financial_type_id:name' => $messageObject->getFinancialType(),
-          'contact_id' => $contribution['contact_id'],
-          'trxn_id' => $reversalTrxnId,
-          'receive_date' => $messageObject->getDate(),
-          'payment_instrument_id' => $contribution['payment_instrument_id'],
-          'currency' => 'USD',
-          'contribution_extra.original_currency' => $messageObject->getOriginalCurrency(),
-          'contribution_extra.original_amount' => $messageObject->getOriginalAmount(),
-          'contribution_extra.parent_contribution_id' => $contribution['id'],
-          'contribution_extra.no_thank_you' => 1,
-          'contribution_extra.backend_processor_reversal_id' => $messageObject->getBackendProcessorReversalID(),
-          'contribution_extra.payment_orchestrator_reversal_id' => $messageObject->getPaymentOrchestratorReversalID(),
-          // Add Other Online as a default channel for these extraneous refunds / chargebacks
-        ] + $giftDataFields + array_filter($messageObject->getSettlementFields()) + ['Gift_Data.Channel' => 'Other Online'])
-          ->execute();
+          ->setValues([
+            'contribution_status_id:name' => $messageObject->getContributionStatus(),
+            'total_amount' => $messageObject->getReportingAmountRounded(),
+            'fee_amount' => $messageObject->getReportingFeeAmountRounded(),
+            'financial_type_id:name' => $messageObject->getFinancialType(),
+            'contact_id' => $contribution['contact_id'],
+            'trxn_id' => $reversalTrxnId,
+            'receive_date' => $messageObject->getDate(),
+            'payment_instrument_id' => $contribution['payment_instrument_id'],
+            'currency' => 'USD',
+            'contribution_extra.original_currency' => $messageObject->getOriginalCurrency(),
+            'contribution_extra.original_amount' => $messageObject->getOriginalAmount(),
+            'contribution_extra.parent_contribution_id' => $contribution['id'],
+            'contribution_extra.no_thank_you' => 1,
+            'contribution_extra.backend_processor_reversal_id' => $messageObject->getBackendProcessorReversalID(),
+            'contribution_extra.payment_orchestrator_reversal_id' => $messageObject->getPaymentOrchestratorReversalID(),
+            // Add Other Online as a default channel for these extraneous refunds / chargebacks
+          ] + $giftDataFields + array_filter($messageObject->getSettlementFields()) + ['Gift_Data.Channel' => 'Other Online']
+          )->execute();
         return;
       }
       if ($contribution['contribution_status_id:name'] === 'Cancelled' && $messageObject->getContributionStatus() !== 'Cancelled') {
         Contribution::update(FALSE)
           ->addWhere('id', '=', $contribution['id'])
           ->setValues([
-              'contribution_status_id:name' => $messageObject->getContributionStatus(),
-              'contribution_extra.backend_processor_reversal_id' => $messageObject->getBackendProcessorReversalID(),
-              'contribution_extra.payment_orchestrator_reversal_id' => $messageObject->getPaymentOrchestratorReversalID(),
-              // Add Other Online as a default channel for these extraneous refunds / chargebacks
-            ] + array_filter($messageObject->getSettlementFields()))
+            'contribution_status_id:name' => $messageObject->getContributionStatus(),
+            'contribution_extra.backend_processor_reversal_id' => $messageObject->getBackendProcessorReversalID(),
+            'contribution_extra.payment_orchestrator_reversal_id' => $messageObject->getPaymentOrchestratorReversalID(),
+          ] + array_filter($messageObject->getSettlementFields()))
           ->execute();
       }
       else {
@@ -419,21 +414,24 @@ class RefundQueueConsumer extends TransactionalQueueConsumer {
    * SEPA retryable reasons: https://docs.adyen.com/online-payments/auto-rescue/sepa/
    *
    * @param string $reason
+   * @return bool
    */
   private function isRetryableChargeback(string $reason): bool {
     $reasons = [
       'AM04:InsufficientFunds',
       'MS03: No reason specified',
     ];
-
-    return in_array($reason,$reasons);
+    return in_array($reason, $reasons);
   }
 
   /**
    * @param $trxn_id
    * @param string|null $refund_gateway_txn_id
+   * @param string $contributionStatus
+   * @param bool $isBalanceTransaction
+   *
    * @return string
-   * @throws WMFException
+   * @throws \Civi\WMFException\WMFException
    */
   public function getRefundUniqueID($trxn_id, ?string $refund_gateway_txn_id, $contributionStatus, $isBalanceTransaction = FALSE): string {
     $transaction = WMFTransaction::from_unique_id($trxn_id);
