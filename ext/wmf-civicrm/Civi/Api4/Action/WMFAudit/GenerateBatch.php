@@ -15,7 +15,6 @@ use Civi\WMFBatch\BatchSummaryMailer;
 use Civi\WMFBatch\FinanceConstants;
 use Civi\WMFBatch\JournalGenerator;
 use CRM_Core_DAO;
-use League\Csv\Reader;
 use League\Csv\Writer;
 
 /**
@@ -235,7 +234,7 @@ class GenerateBatch extends AbstractAction {
       }
       return;
     }
-    $record['changes_since_export'] = $this->getChangesSinceExport($batch);
+    $record['changes_since_export'] = $this->getJournalGenerator($batch)->getChangesSinceExport();
     $this->log($batch['name'] . ' was already exported but no longer validates - contributions changed since export: ' . (implode(', ', array_keys($record['changes_since_export'])) ?: 'none found'));
   }
 
@@ -288,58 +287,6 @@ class GenerateBatch extends AbstractAction {
     finally {
       $lock->release();
     }
-  }
-
-  /**
-   * Compare the current detail rows with the exported details csv.
-   *
-   * @return array
-   *   Keyed by contribution_id, each with its 'exported' & 'current' rows.
-   *
-   * @throws \League\Csv\Exception
-   * @throws \Civi\Core\Exception\DBQueryException
-   */
-  private function getChangesSinceExport(array $batch): array {
-    $file = $this->getFilePath($batch['name'], 'details');
-    if (!file_exists($file)) {
-      return [];
-    }
-    $reader = Reader::from($file);
-    $reader->setHeaderOffset(0);
-    $exported = $this->getComparableRowsByContribution(iterator_to_array($reader->getRecords(), FALSE));
-    $currentRows = [];
-    foreach ($this->getDetailData($this->getBatchValue($batch['name'], 'sql'), $batch['name']) as $row) {
-      $currentRows[] = $this->reOrderFields($row);
-    }
-    $current = $this->getComparableRowsByContribution($currentRows);
-    $changes = [];
-    foreach (array_keys($exported + $current) as $contributionID) {
-      if (($exported[$contributionID] ?? []) !== ($current[$contributionID] ?? [])) {
-        $changes[$contributionID] = ['exported' => $exported[$contributionID] ?? [], 'current' => $current[$contributionID] ?? []];
-      }
-    }
-    return $changes;
-  }
-
-  /**
-   * Reduce detail rows to the fields that affect totals, grouped by
-   * contribution & sorted so row order doesn't matter.
-   */
-  private function getComparableRowsByContribution(array $rows): array {
-    $fields = ['type', 'journal:ACCT_NO', 'is_endowment', 'settled_donation_amount', 'settled_fee_amount', 'settled_reversal_amount', 'settled_fee_reversal_amount'];
-    $byContribution = [];
-    foreach ($rows as $row) {
-      $comparable = [];
-      foreach ($fields as $field) {
-        $value = (string) ($row[$field] ?? '');
-        $comparable[$field] = (str_starts_with($field, 'settled_') && $value !== '') ? number_format((float) $value, 2, '.', '') : $value;
-      }
-      $byContribution[$row['contribution_id']][] = $comparable;
-    }
-    foreach ($byContribution as &$contributionRows) {
-      sort($contributionRows);
-    }
-    return $byContribution;
   }
 
   /**
@@ -471,7 +418,7 @@ class GenerateBatch extends AbstractAction {
           $this->batchSummary[$batchName][$fund . '_fees'] = $fee;
         }
 
-        $formattedRow = $this->reOrderFields($row);
+        $formattedRow = JournalGenerator::reOrderFields($row);
         if (!isset($detailWriter)) {
           $detailWriter = $this->getDetailsWriter(array_keys($formattedRow), $batchName);
         }
@@ -966,30 +913,6 @@ class GenerateBatch extends AbstractAction {
    */
   private function getGatewayAccountName(string $batchName): string {
     return $this->getJournalGenerator($this->getBatch($batchName))->getGatewayAccountName();
-  }
-
-  /**
-   * @param mixed $row
-   *
-   * @return mixed
-   */
-  public function reOrderFields(array $row) {
-    $reordered = [
-      'gateway' => $row['gateway'],
-      'settlement_date' => $row['settlement_date'],
-      'type' => FinanceConstants::JOURNAL_ROW_TYPES[$row['row_type']],
-      'DEBIT' => $row['DEBIT'],
-      'CREDIT' => $row['CREDIT'],
-    ];
-    unset($row['type'], $row['row_type'], $row['gateway'], $row['settlement_date'], $row['DESCRIPTION'], $row['MEMO'], $row['DEBIT'], $row['CREDIT'], $row['item_count']);
-
-    $glFields = ['ACCT_NO', 'LOCATION_ID', 'DEPT_ID', 'CURRENCY', 'GLDIMFUNDING', 'GL_VENDOR', 'GLENTRY_PROJECTID'];
-    foreach ($glFields as $field) {
-      $reordered['journal:' . $field] = $row[$field];
-      unset($row[$field]);
-    }
-    $reordered += $row;
-    return $reordered;
   }
 
   /**

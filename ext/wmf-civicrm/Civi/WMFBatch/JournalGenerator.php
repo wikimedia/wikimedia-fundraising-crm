@@ -5,6 +5,7 @@ namespace Civi\WMFBatch;
 use Brick\Money\Money;
 use Civi\Api4\GatewayAccount;
 use CRM_Core_DAO;
+use League\Csv\Reader;
 use League\Csv\Writer;
 
 /**
@@ -30,6 +31,11 @@ class JournalGenerator {
    * The batch's GatewayAccount record - see getGatewayAccount().
    */
   private array $gatewayAccount;
+
+  /**
+   * See getRenderedSql().
+   */
+  private ?string $renderedSql = NULL;
 
   /**
    * Array of csv Writer objects to use.
@@ -129,15 +135,16 @@ class JournalGenerator {
   }
 
   /**
-   * @return string
+   * The batch's journal query, built once & shared by getJournalRows() &
+   * getChangesSinceExport().
+   *
    * @throws \CRM_Core_Exception
    */
   private function getRenderedSql(): string {
-    $sql = $this->getBatchSql();
-    $renderedSql = CRM_Core_DAO::composeQuery($sql, [
+    $this->renderedSql ??= CRM_Core_DAO::composeQuery($this->getBatchSql(), [
       1 => [$this->batch['name'], 'String'],
     ]);
-    return $renderedSql;
+    return $this->renderedSql;
   }
 
   /**
@@ -184,6 +191,80 @@ class JournalGenerator {
     );
     $details = CRM_Core_DAO::executeQuery($detailSQL)->fetchAll();
     return $details;
+  }
+
+  /**
+   * Compare the current detail rows with the exported details csv.
+   *
+   * @return array
+   *   Keyed by contribution_id, each with its 'exported' & 'current' rows.
+   *
+   * @throws \League\Csv\Exception
+   * @throws \Civi\Core\Exception\DBQueryException
+   */
+  public function getChangesSinceExport(): array {
+    $file = $this->getFilePath('details');
+    if (!file_exists($file)) {
+      return [];
+    }
+    $reader = Reader::from($file);
+    $reader->setHeaderOffset(0);
+    $exported = self::getComparableRowsByContribution(iterator_to_array($reader->getRecords(), FALSE));
+    $currentRows = [];
+    foreach ($this->getDetailData($this->getRenderedSql()) as $row) {
+      $currentRows[] = self::reOrderFields($row);
+    }
+    $current = self::getComparableRowsByContribution($currentRows);
+    $changes = [];
+    foreach (array_keys($exported + $current) as $contributionID) {
+      if (($exported[$contributionID] ?? []) !== ($current[$contributionID] ?? [])) {
+        $changes[$contributionID] = ['exported' => $exported[$contributionID] ?? [], 'current' => $current[$contributionID] ?? []];
+      }
+    }
+    return $changes;
+  }
+
+  /**
+   * Reduce detail rows to the fields that affect totals, grouped by
+   * contribution & sorted so row order doesn't matter.
+   */
+  private static function getComparableRowsByContribution(array $rows): array {
+    $fields = ['type', 'journal:ACCT_NO', 'is_endowment', 'settled_donation_amount', 'settled_fee_amount', 'settled_reversal_amount', 'settled_fee_reversal_amount'];
+    $byContribution = [];
+    foreach ($rows as $row) {
+      $comparable = [];
+      foreach ($fields as $field) {
+        $value = (string) ($row[$field] ?? '');
+        $comparable[$field] = (str_starts_with($field, 'settled_') && $value !== '') ? number_format((float) $value, 2, '.', '') : $value;
+      }
+      $byContribution[$row['contribution_id']][] = $comparable;
+    }
+    foreach ($byContribution as &$contributionRows) {
+      sort($contributionRows);
+    }
+    return $byContribution;
+  }
+
+  /**
+   * Put a detail row's fields in the order written to the details csv.
+   */
+  public static function reOrderFields(array $row): array {
+    $reordered = [
+      'gateway' => $row['gateway'],
+      'settlement_date' => $row['settlement_date'],
+      'type' => FinanceConstants::JOURNAL_ROW_TYPES[$row['row_type']],
+      'DEBIT' => $row['DEBIT'],
+      'CREDIT' => $row['CREDIT'],
+    ];
+    unset($row['type'], $row['row_type'], $row['gateway'], $row['settlement_date'], $row['DESCRIPTION'], $row['MEMO'], $row['DEBIT'], $row['CREDIT'], $row['item_count']);
+
+    $glFields = ['ACCT_NO', 'LOCATION_ID', 'DEPT_ID', 'CURRENCY', 'GLDIMFUNDING', 'GL_VENDOR', 'GLENTRY_PROJECTID'];
+    foreach ($glFields as $field) {
+      $reordered['journal:' . $field] = $row[$field];
+      unset($row[$field]);
+    }
+    $reordered += $row;
+    return $reordered;
   }
 
   /**
