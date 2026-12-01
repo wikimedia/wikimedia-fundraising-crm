@@ -2,7 +2,7 @@
   <p>An email cannot be sent because of {$no_go_reason}</p>
 {else}
   <p>Send a {$templateTitle} to {$contact.display_name|escape} in their preferred language of
-    {$language} at {$contact.email|escape}</p>
+    {$language} at {$form.email.html}</p>
 
   <hr>
   <h2>Message preview</h2>

@@ -821,7 +821,7 @@ function wmf_civicrm_civicrm_links($op, $objectName, $objectId, &$links, &$mask,
           'name' => ts('Send Annual Prenotification'),
           'title' => ts('Send Annual Recurring Prenotification Email'),
           'url' => 'civicrm/workflow-message-preview-and-send',
-          'qs' => 'reset=1&workflow=annual_recurring_prenotification&crid=%%crid%%',
+          'qs' => 'reset=1&workflow=annual_recurring_prenotification&crid=%%crid%%&activity_source_record_id=%%crid%%',
           'extra' => 'class="crm-popup large-popup"',
           'weight' => 40,
         ];

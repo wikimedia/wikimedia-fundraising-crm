@@ -11,6 +11,9 @@ use Civi\WMFAudit\BaseAuditProcessor;
  *
  * Gateway knowledge (where files live & how they are named) comes from the audit processor's
  * getFilesForSettlementBatch(); file parsing uses the same SmashPig parser that built the expected totals.
+ *
+ * This is a diagnostic aid we are iterating on in real discrepancy hunts - expect the matching & output to change
+ * as we learn what helps.
  */
 class BatchFileComparer {
 
@@ -35,7 +38,13 @@ class BatchFileComparer {
    */
   private array $parsed = [];
 
-  public function __construct(array $batch, string $incomingDirectory = '') {
+  /**
+   * List CiviCRM-only & file-only rows that offset each other (same kind, gross & fee) rather than hiding them.
+   */
+  private bool $isShowOffsetting;
+
+  public function __construct(array $batch, string $incomingDirectory = '', bool $isShowOffsetting = FALSE) {
+    $this->isShowOffsetting = $isShowOffsetting;
     $this->batchName = $batch['name'];
     $this->gatewayPrefix = explode('_', $batch['name'])[0];
     $this->processor = $this->loadProcessor($incomingDirectory);
@@ -72,6 +81,12 @@ class BatchFileComparer {
         $mismatched[] = ['file' => $fileRow, 'civicrm' => $civiLine];
       }
     }
+    // Offsetting pairs net to zero, so they count towards 'explained' whether or not they are listed.
+    $explained = $this->getExplained($civiOnly, $fileOnly, $mismatched);
+    $offsetting = [];
+    if (!$this->isShowOffsetting) {
+      [$civiOnly, $fileOnly, $offsetting] = $this->removeOffsetting($civiOnly, $fileOnly);
+    }
     foreach ($civiOnly as &$civiLine) {
       $civiLine['found_in'] = $this->findInOtherFiles($civiLine['keys'], $files['other']);
     }
@@ -87,12 +102,56 @@ class BatchFileComparer {
       'other_files' => array_map('basename', $files['other']),
       'file_row_count' => count($fileRows),
       'civicrm_row_count' => count($civiLines),
-      'explained' => $this->getExplained($civiOnly, $fileOnly, $mismatched),
+      'explained' => $explained,
       'civicrm_only' => array_slice($civiOnly, 0, self::LIST_LIMIT),
       'file_only' => array_slice($fileOnly, 0, self::LIST_LIMIT),
       'amount_mismatch' => array_slice($mismatched, 0, self::LIST_LIMIT),
-      'summary' => $this->summarise($civiOnly, $fileOnly, $mismatched),
+      'offsetting' => $offsetting,
+      'summary' => array_merge($this->summarise($civiOnly, $fileOnly, $mismatched, (bool) $offsetting), $this->summariseOffsetting($offsetting)),
     ];
+  }
+
+  /**
+   * Take out CiviCRM-only & file-only rows that pair up on kind, gross & fee.
+   *
+   * Pairing is by amount, not id, on purpose: CiviCRM's id matching (gateway vs backend processor ids, auth vs
+   * capture, Gravy, recurring references) may itself be what put a row on the wrong batch, so replicating it here
+   * could hide the problem. Rows that cancel out are most likely id mismatches; what is left is more likely to be a
+   * truly missing or extra donation. They are counted in the summary, never dropped silently.
+   *
+   * @return array [remaining civi-only lines, remaining file-only rows, offsetting groups]
+   */
+  private function removeOffsetting(array $civiOnly, array $fileOnly): array {
+    $signature = fn(array $row) => $row['kind'] . '|' . $row['gross'] . '|' . $row['fee'];
+    $fileBySignature = [];
+    foreach ($fileOnly as $index => $row) {
+      $fileBySignature[$signature($row)][] = $index;
+    }
+    $offsetting = $remainingCivi = [];
+    foreach ($civiOnly as $line) {
+      $key = $signature($line);
+      if (empty($fileBySignature[$key])) {
+        $remainingCivi[] = $line;
+        continue;
+      }
+      unset($fileOnly[array_shift($fileBySignature[$key])]);
+      $offsetting[$key] ??= ['kind' => $line['kind'], 'gross' => $line['gross'], 'fee' => $line['fee'], 'count' => 0, 'contribution_ids' => []];
+      $offsetting[$key]['count']++;
+      $offsetting[$key]['contribution_ids'][] = $line['contribution_id'];
+    }
+    return [$remainingCivi, array_values($fileOnly), array_values($offsetting)];
+  }
+
+  private function summariseOffsetting(array $offsetting): array {
+    if (!$offsetting) {
+      return [];
+    }
+    $total = $parts = [];
+    foreach ($offsetting as $group) {
+      $total[] = $group['count'];
+      $parts[] = sprintf('%d x %s gross %s fee %s', $group['count'], $group['kind'], $group['gross'], $group['fee']);
+    }
+    return [sprintf('Not listed: %d CiviCRM-only rows offset by file-only rows with the same type, gross & fee (%s) - probably id mismatches. Add isShowOffsetting=1 to list them.', array_sum($total), implode('; ', array_slice($parts, 0, 10)) . (count($parts) > 10 ? '; ...' : ''))];
   }
 
   private function loadProcessor(string $incomingDirectory): ?BaseAuditProcessor {
@@ -126,13 +185,17 @@ class BatchFileComparer {
       $isReversal = (float) ($message['settled_total_amount'] ?? 0) < 0;
       $keys = $isReversal
         ? [$message['gateway_refund_id'] ?? NULL, $message['backend_processor_reversal_id'] ?? NULL, $message['gateway_parent_id'] ?? NULL, $message['backend_processor_parent_id'] ?? NULL]
-        : [$message['gateway_txn_id'] ?? NULL, $message['capture_id'] ?? NULL];
+        : [$message['gateway_txn_id'] ?? NULL, $message['capture_id'] ?? NULL, $message['backend_processor_txn_id'] ?? NULL];
       $rows[] = [
         'kind' => $isReversal ? 'reversal' : 'donation',
         'type' => $message['type'] ?? 'donation',
         'batch' => $rowBatch,
         'gateway' => $message['gateway'] ?? '',
         'gateway_txn_id' => $message['gateway_txn_id'] ?? '',
+        'capture_id' => $message['capture_id'] ?? '',
+        'backend_processor_txn_id' => $message['backend_processor_txn_id'] ?? '',
+        'payment_orchestrator_reconciliation_id' => $message['payment_orchestrator_reconciliation_id'] ?? '',
+        'order_id' => $message['order_id'] ?? '',
         'keys' => array_values(array_unique(array_filter($keys))),
         'gross' => round((float) ($message['settled_total_amount'] ?? 0), 2),
         'fee' => round((float) ($message['settled_fee_amount'] ?? 0), 2),
@@ -148,7 +211,7 @@ class BatchFileComparer {
    */
   private function getCiviLines(): array {
     $contributions = Contribution::get(FALSE)
-      ->addSelect('id', 'trxn_id', 'contribution_status_id:name', 'contribution_settlement.*', 'contribution_extra.gateway_txn_id', 'contribution_extra.capture_id', 'contribution_extra.backend_processor_txn_id', 'contribution_extra.backend_processor_reversal_id')
+      ->addSelect('id', 'trxn_id', 'invoice_id', 'contribution_status_id:name', 'contribution_settlement.*', 'contribution_extra.gateway_txn_id', 'contribution_extra.capture_id', 'contribution_extra.backend_processor_txn_id', 'contribution_extra.backend_processor_reversal_id', 'contribution_extra.payment_orchestrator_reconciliation_id')
       ->addClause('OR', ['contribution_settlement.settlement_batch_reference', '=', $this->batchName], ['contribution_settlement.settlement_batch_reversal_reference', '=', $this->batchName])
       ->addWhere('is_template', '=', FALSE)
       ->execute();
@@ -158,6 +221,11 @@ class BatchFileComparer {
         'contribution_id' => $contribution['id'],
         'trxn_id' => $contribution['trxn_id'],
         'status' => $contribution['contribution_status_id:name'],
+        'gateway_txn_id' => $contribution['contribution_extra.gateway_txn_id'],
+        'capture_id' => $contribution['contribution_extra.capture_id'],
+        'backend_processor_txn_id' => $contribution['contribution_extra.backend_processor_txn_id'],
+        'payment_orchestrator_reconciliation_id' => $contribution['contribution_extra.payment_orchestrator_reconciliation_id'],
+        'order_id' => $contribution['invoice_id'],
       ];
       $txnKeys = [$contribution['contribution_extra.gateway_txn_id'], $contribution['contribution_extra.capture_id'], $contribution['contribution_extra.backend_processor_txn_id']];
       if ($contribution['contribution_settlement.settlement_batch_reference'] === $this->batchName) {
@@ -244,6 +312,7 @@ class BatchFileComparer {
       ->addClause('OR',
         ['contribution_extra.gateway_txn_id', 'IN', $keys],
         ['contribution_extra.capture_id', 'IN', $keys],
+        ['contribution_extra.backend_processor_txn_id', 'IN', $keys],
         ['contribution_extra.backend_processor_reversal_id', 'IN', $keys]
       )
       ->setLimit(5)
@@ -278,10 +347,23 @@ class BatchFileComparer {
     return $explained;
   }
 
-  private function summarise(array $civiOnly, array $fileOnly, array $mismatched): array {
+  /**
+   * The ids on an unmatched row, so a missed match can be traced by eye.
+   */
+  private function describeIds(array $row): string {
+    $ids = [];
+    foreach (['gateway_txn_id', 'capture_id', 'backend_processor_txn_id', 'payment_orchestrator_reconciliation_id', 'order_id'] as $field) {
+      if (!empty($row[$field])) {
+        $ids[] = $field . ' ' . $row[$field];
+      }
+    }
+    return $ids ? ', ' . implode(', ', $ids) : '';
+  }
+
+  private function summarise(array $civiOnly, array $fileOnly, array $mismatched, bool $hasOffsetting): array {
     $lines = [];
     foreach (array_slice($civiOnly, 0, 10) as $line) {
-      $text = sprintf('In CiviCRM but not the file: contribution %d (%s) %s gross %s fee %s.', $line['contribution_id'], $line['trxn_id'], $line['kind'], $line['gross'], $line['fee']);
+      $text = sprintf('In CiviCRM but not the file: contribution %d (%s) %s gross %s fee %s%s.', $line['contribution_id'], $line['trxn_id'], $line['kind'], $line['gross'], $line['fee'], $this->describeIds($line));
       foreach ($line['found_in'] as $found) {
         $text .= sprintf(' Found in %s for batch %s%s.', $found['file'], $found['batch'], $found['batch'] === $this->batchName ? '' : ' - its settlement batch reference looks wrong');
       }
@@ -291,7 +373,7 @@ class BatchFileComparer {
       $lines[] = $text;
     }
     foreach (array_slice($fileOnly, 0, 10) as $row) {
-      $text = sprintf('In %s but not settled to this batch in CiviCRM: %s %s %s gross %s fee %s.', $row['file'], $row['gateway'], $row['type'], $row['gateway_txn_id'], $row['gross'], $row['fee']);
+      $text = sprintf('In %s but not settled to this batch in CiviCRM: %s %s gross %s fee %s%s.', $row['file'], $row['gateway'], $row['type'], $row['gross'], $row['fee'], $this->describeIds($row));
       if (!$row['civicrm']) {
         $text .= ' No matching contribution - it is still missing (re-run the audit, or check the pending/missing queues).';
       }
@@ -306,7 +388,7 @@ class BatchFileComparer {
     if (max(count($civiOnly), count($fileOnly), count($mismatched)) > 10) {
       $lines[] = 'More differences than shown - see civicrm_only / file_only / amount_mismatch.';
     }
-    if (!$lines) {
+    if (!$lines && !$hasOffsetting) {
       $lines[] = 'Every file row matched a CiviCRM row with the same amounts - the discrepancy is not per-transaction (check fee-only/adjustment rows and the batch\'s saved expected totals against the file).';
     }
     return $lines;

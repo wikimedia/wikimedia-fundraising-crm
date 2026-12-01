@@ -5,6 +5,7 @@ namespace Civi\Api4;
 use Civi\Api4\Action\WMFAudit\Parse;
 use Civi\Api4\Action\WMFAudit\Audit;
 use Civi\Api4\Action\WMFAudit\Settle;
+use Civi\Api4\Action\WMFAudit\GenerateAdjustmentBatch;
 use Civi\Api4\Action\WMFAudit\ReserveAdjustmentBatches;
 use Civi\Api4\Action\WMFAudit\GenerateBatch;
 use Civi\Api4\Generic\BasicGetFieldsAction;
@@ -34,6 +35,18 @@ class WMFAudit extends Generic\AbstractEntity {
    */
   public static function settle(bool $checkPermissions = TRUE): Settle {
     return (new Settle(__CLASS__, __FUNCTION__))
+      ->setCheckPermissions($checkPermissions);
+  }
+
+  /**
+   * Take every outstanding GL correction through to Intacct.
+   *
+   * @param bool $checkPermissions
+   *
+   * @return GenerateAdjustmentBatch
+   */
+  public static function generateAdjustmentBatch(bool $checkPermissions = TRUE): GenerateAdjustmentBatch {
+    return (new GenerateAdjustmentBatch(__CLASS__, __FUNCTION__))
       ->setCheckPermissions($checkPermissions);
   }
 

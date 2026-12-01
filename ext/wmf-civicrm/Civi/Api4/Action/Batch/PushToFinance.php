@@ -99,7 +99,7 @@ class PushToFinance extends AbstractAction {
         'message' => $e->getMessage(),
         'batch' => $this->name,
       ]);
-      $outcome['upload_errors'] = 'journal upload failed';
+      $outcome['upload_errors'] = 'journal upload failed: ' . $e->getMessage();
     }
     $journalCount = count($journalsToUpload);
     if ($journalCount && $successFullUploads > 0 && $successFullUploads < $journalCount) {

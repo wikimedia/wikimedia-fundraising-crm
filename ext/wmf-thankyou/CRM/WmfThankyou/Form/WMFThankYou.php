@@ -51,11 +51,9 @@ class CRM_WmfThankyou_Form_WMFThankYou extends CRM_Core_Form {
     $this->assign('contact', $contact);
     $this->assign('contribution', $contribution);
     $this->setMessage($preferredLanguage, $contributionID, $contribution['contact_id'], $contributionRecurID);
-    if (!$contributionRecurID) {
-      $this->add('text', 'email', E::ts('Email'), ['class' => 'huge'], TRUE);
-      $this->addRule('email', E::ts('Enter a valid email address'), 'email');
-      $this->setDefaults(['email' => $contact['email']]);
-    }
+    $this->add('text', 'email', E::ts('Email'), ['class' => 'huge'], TRUE);
+    $this->addRule('email', E::ts('Enter a valid email address'), 'email');
+    $this->setDefaults(['email' => $contact['email']]);
     $this->addButtons([
       [
         'type' => 'submit',
@@ -129,14 +127,14 @@ class CRM_WmfThankyou_Form_WMFThankYou extends CRM_Core_Form {
    */
   public function postProcess(): void {
     try {
+      $email = $this->getSubmittedValue('email');
       if ($this->getContributionRecurID()) {
         $contributionRecur = \Civi\Api4\ContributionRecur::get(FALSE)
           ->addWhere('id', '=', $this->getContributionRecurID())
           ->execute()->first();
         $contributionID = $this->getContributionIDForMonthlyConvert($this->getContributionRecurID());
-        Civi\WMFHelper\ContributionRecur::sendSuccessThankYouMail($contributionRecur, $contributionID);
+        Civi\WMFHelper\ContributionRecur::sendSuccessThankYouMail($contributionRecur, $contributionID, $email);
       } else {
-        $email = $this->getSubmittedValue('email');
         ThankYou::send(FALSE)
           ->setContributionID(CRM_Utils_Request::retrieve('contribution_id', 'Integer', $this))
           ->setTemplateName($this->getTemplateName())

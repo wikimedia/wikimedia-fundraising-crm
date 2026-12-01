@@ -6132,6 +6132,57 @@ v.channel IS NULL AND c.id = 131486342;",
   }
 
   /**
+   * Fill empty GL codes on contributions received before this fiscal year.
+   *
+   * upgrade_5280 ran the full GLCode rules for this fiscal year. For earlier
+   * years we only apply the simple rules:
+   *  - is_major_gift = 1 => GL43485
+   *  - otherwise the channel's GL code (the Gift_Data_Channel option
+   *    description).
+   *
+   * Existing GL codes are not changed. Rows with no is_major_gift and no
+   * mappable channel are left empty. This writes to the table directly, so no
+   * hooks run and FinancialDataChange records no adjustments.
+   *
+   * @return bool
+   */
+  public function upgrade_5300(): bool {
+    $channelGLCodes = array_filter(\CRM_Core_OptionGroup::values('Gift_Data_Channel', labelColumnName: 'description', onlyActive: FALSE));
+    $quote = fn($value) => "'" . CRM_Core_DAO::escapeString($value) . "'";
+    $cases = [];
+    foreach ($channelGLCodes as $channel => $glCode) {
+      $cases[] = 'WHEN ' . $quote($channel) . ' THEN ' . $quote($glCode);
+    }
+    $channelList = implode(', ', array_map($quote, array_keys($channelGLCodes)));
+
+    $maxContributionID = (int) CRM_Core_DAO::singleValueQuery("SELECT MAX(id) FROM civicrm_contribution WHERE receive_date < '2026-07-01'");
+    $queue = new QueueHelper(\Civi::queue('wmf_gl_code_backfill', [
+      'type' => 'SqlParallel',
+      'runner' => 'task',
+      'retry_limit' => 3,
+      'retry_interval' => 300,
+      'error' => 'abort',
+    ]));
+    $batchSize = 20000;
+    for ($start = 0; $start <= $maxContributionID; $start += $batchSize) {
+      $queue->sql("
+        UPDATE civicrm_value_1_gift_data_7 v
+          INNER JOIN civicrm_contribution c ON c.id = v.entity_id
+        SET v.gl_code = IF(v.is_major_gift = 1, 'GL43485', CASE v.channel " . implode(' ', $cases) . " END)
+        WHERE v.entity_id > %1 AND v.entity_id <= %2
+          AND c.receive_date < '2026-07-01'
+          AND (v.gl_code IS NULL OR v.gl_code = '')
+          AND (v.is_major_gift = 1 OR v.channel IN ($channelList))",
+        [
+          1 => ['value' => $start, 'type' => 'Integer'],
+          2 => ['value' => $start + $batchSize, 'type' => 'Integer'],
+        ]
+      );
+    }
+    return TRUE;
+  }
+
+  /**
    * Add a Prospect contact reference field limited to relationship managers, if not already added.
    *
    * Core adds a custom field's column and foreign key in one ALTER, which

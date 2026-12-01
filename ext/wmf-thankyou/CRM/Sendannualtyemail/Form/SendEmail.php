@@ -1,10 +1,10 @@
 <?php
 
+use Civi\Api4\Email;
 use Civi\Api4\EOYEmail;
 use Civi\Api4\Exception\EOYEmail\NoEmailException;
 use Civi\Api4\Exception\EOYEmail\ParseException;
 use CRM_WmfThankyou_ExtensionUtil as E;
-use CRM_Sendannualtyemail_AnnualThankYou as AnnualThankYou;
 
 /**
  * Form controller class
@@ -31,24 +31,20 @@ class CRM_Sendannualtyemail_Form_SendEmail extends CRM_Core_Form {
    * @throws \Civi\API\Exception\UnauthorizedException
    */
   public function buildQuickForm(): void {
-    // add form elements
-    $this->add(
-      'select',
-      'year',
-      'Year',
-      $this->getYearOptions(),
-      FALSE,
-    );
-
     $this->addDatePickerRange('date_range', 'Specify date range');
+    $this->add('text', 'email', E::ts('Email'), ['class' => 'huge'], TRUE);
+    $this->addRule('email', E::ts('Enter a valid email address'), 'email');
     $this->setDefaults([
       'date_range_relative' => 'previous.year',
+      'email' => Email::get(FALSE)
+        ->addWhere('contact_id', '=', $this->getContactID())
+        ->addWhere('is_primary', '=', TRUE)
+        ->execute()->first()['email'] ?? '',
     ]);
     $this->addButtons([
       [
         'type' => 'submit',
         'name' => E::ts('Submit'),
-        'class' => 'email-send-submit',
         'isDefault' => TRUE,
       ],
     ]);
@@ -95,26 +91,15 @@ class CRM_Sendannualtyemail_Form_SendEmail extends CRM_Core_Form {
       ->setContactID($this->getContactID())
       ->setStartDateTime($this->getStartDate())
       ->setEndDateTime($this->getEndDate())
+      ->setEmail($this->getSubmittedValue('email'))
       ->execute()->first();
     if ($sent['sent']) {
-      CRM_Core_Session::setStatus('An email with all contributions from ' . date('Y-m-d H:i:s', strtotime($this->getStartDate())) . ' to ' . date('Y-m-d H:i:s', strtotime($this->getEndDate() ?: 'now')) . '  has been sent.');
+      CRM_Core_Session::setStatus('An email with all contributions from ' . date('Y-m-d H:i:s', strtotime($this->getStartDate())) . ' to ' . date('Y-m-d H:i:s', strtotime($this->getEndDate() ?: 'now')) . '  has been sent.', E::ts('Email Sent'), 'success');
     }
     else {
-      CRM_Core_Session::setStatus('Unable to send email as contributions not found from  ' . date('Y-m-d H:i:s', strtotime($this->getStartDate())) . ' to ' . date('Y-m-d H:i:s', strtotime($this->getEndDate() ?: 'now')));
+      CRM_Core_Session::setStatus('Unable to send email as contributions not found from  ' . date('Y-m-d H:i:s', strtotime($this->getStartDate())) . ' to ' . date('Y-m-d H:i:s', strtotime($this->getEndDate() ?: 'now')), E::ts('Error'), 'error');
     }
     parent::postProcess();
-  }
-
-  public function getYearOptions(): array {
-    $options = [
-      '' => E::ts('- select -'),
-    ];
-    $current_year = date('Y');
-    $last_seven_years = array_reverse(range($current_year - 7, $current_year));
-    foreach ($last_seven_years as $year) {
-      $options[$year] = $year;
-    }
-    return $options;
   }
 
   private function getStartDate() {

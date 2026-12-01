@@ -13,6 +13,8 @@ use Civi\WMFException\WMFException;
 use Civi\WMFQueueMessage\RecurringModifyMessage;
 use CRM_Utils_Date;
 use CRM_Utils_Money;
+use SmashPig\PaymentProviders\IDeleteRecurringPaymentTokenProvider;
+use SmashPig\PaymentProviders\PaymentProviderFactory;
 
 class RecurringModifyQueueConsumer extends TransactionalQueueConsumer {
 
@@ -202,8 +204,9 @@ class RecurringModifyQueueConsumer extends TransactionalQueueConsumer {
 
   protected function cancelRecurRecord(RecurringModifyMessage $message): void {
     $date = $message->getCancelDate();
+    $contributionRecurID = $message->getContributionRecurID();
     $update_params = [
-      'id' => $message->getContributionRecurID(),
+      'id' => $contributionRecurID,
       'cancel_date' => $date,
       'cancel_reason' => $message->getCancelReason() ?? '(auto) User Cancelled via Donor Portal',
       'end_date' => $date,
@@ -211,12 +214,13 @@ class RecurringModifyQueueConsumer extends TransactionalQueueConsumer {
     $activityParams = [
       'subject' => "Donor cancelled recurring through the Donor Portal on {$date}",
       'contact_id' => $message->getExistingContributionRecurValue('contact_id'),
-      'contribution_recur_id' => $message->getContributionRecurID(),
+      'contribution_recur_id' => $contributionRecurID,
       'activity_type_id:name' => self::RECURRING_CANCELLED_ACTIVITY_TYPE_NAME,
     ] + $message->getActivityTracking();
 
+    // 1. Update CiviCRM state and send cancellation email first.
     $this->updateContributionRecurAndSendEmail(
-      $message->getContributionRecurID(),
+      $contributionRecurID,
       $update_params + ['contribution_status_id:name' => 'Cancelled'],
       self::RECURRING_CANCELLED_ACTIVITY_TYPE_NAME
     );
@@ -227,6 +231,79 @@ class RecurringModifyQueueConsumer extends TransactionalQueueConsumer {
       'usd_original_amount' => $message->getSettledExistingAmountRounded(),
     ];
     $this->createRecurringActivity(json_encode($update_params + $amountDetails), $activityParams);
+
+    // 2. Delete the processor-side token now that CiviCRM state is committed.
+    $this->deleteProcessorRecurringPaymentToken($message, $contributionRecurID);
+  }
+
+  /**
+   * Deletes the processor-side recurring payment token when the recurring contribution is cancelled.
+   *
+   * @param RecurringModifyMessage $message
+   * @param int $contributionRecurID
+   *
+   * @return void
+   */
+  private function deleteProcessorRecurringPaymentToken(RecurringModifyMessage $message, int $contributionRecurID): void {
+    $gateway = $message->getExistingContributionRecurValue('payment_processor_id:name');
+    $paymentToken = $message->getExistingContributionRecurValue('payment_token_id.token');
+    $processorContactID = $message->getExistingContributionRecurValue('contribution_recur_smashpig.processor_contact_id');
+
+    if (!$gateway || !$paymentToken) {
+      return;
+    }
+
+    try {
+      // Dynamically resolve the payment method from the previous contribution
+      $previousContribution = \CRM_Core_Payment_SmashPigRecurringProcessor::getPreviousContribution(['id' => $contributionRecurID, 'is_test' => FALSE]);
+      $paymentMethod = \CRM_Core_Payment_SmashPig::getPaymentMethod($previousContribution);
+
+      if (!$paymentMethod) {
+        \Civi::log('wmf')->info('recurring-cancel: no payment method found for recur ID {id}; skipping token deletion.', [
+          'id' => $contributionRecurID,
+        ]);
+        return;
+      }
+
+      \CRM_SmashPig_ContextWrapper::createContext('recurring_modify_cancel', $gateway);
+      $provider = PaymentProviderFactory::getProviderForMethod($paymentMethod);
+
+      // Gracefully skip gateways (such as Adyen) that do not support token deletion
+      if (!$provider instanceof IDeleteRecurringPaymentTokenProvider) {
+        return;
+      }
+
+      $params = [
+        'gateway' => $gateway,
+        'payment_method' => $paymentMethod,
+        'recurring_payment_token' => $paymentToken,
+        'processor_contact_id' => $processorContactID,
+        'order_id' => $message->getExistingContributionRecurValue('invoice_id') ?? $message->getExistingContributionRecurValue('trxn_id') ?? $contributionRecurID,
+        'email' => $message->getExistingContributionRecurValue('email_primary.email') ?? $message->getExistingContributionRecurValue('contact.email'),
+      ];
+
+      if (empty($params['email']) && !empty($message->getExistingContributionRecurValue('contact_id'))) {
+        $params['email'] = \Civi\Api4\Email::get(FALSE)
+          ->addWhere('contact_id', '=', $message->getExistingContributionRecurValue('contact_id'))
+          ->addSelect('email')
+          ->setLimit(1)
+          ->execute()->first()['email'] ?? NULL;
+      }
+
+      $result = $provider->deleteRecurringPaymentToken($params);
+      \Civi::log('wmf')->info('recurring-cancel: processor delete for recur {id} via {gateway}/{method} status={status}', [
+        'id' => $contributionRecurID,
+        'gateway' => $gateway,
+        'method' => $paymentMethod,
+        'status' => $result ? 'success' : 'failed',
+      ]);
+    }
+    catch (\Throwable $e) {
+      \Civi::log('wmf')->warning('recurring-cancel: failed to remove processor token for recur {id}: {message}', [
+        'id' => $contributionRecurID,
+        'message' => $e->getMessage(),
+      ]);
+    }
   }
 
   /**

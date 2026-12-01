@@ -21,6 +21,8 @@ use Civi\WMFThankYou\From;
  * @method $this setActivitySourceContactID(int $activitySourceContactID) Set source contact ID for email activity.
  * @method $this setActivitySourceRecordID(int $activitySourceRecordID) Set source record ID for email activity.
  * @method $this setWorkflow(string $workflow) Set workflow
+ * @method $this setEmail(string $email) Send to this address instead of the contact's primary email.
+ * @method $this setActivityType(string $activityType) Set the activity type name, defaults to Email.
  */
 class Send extends AbstractAction {
 
@@ -63,6 +65,20 @@ class Send extends AbstractAction {
   protected $activitySourceContactID = NULL;
 
   /**
+   * Activity type name for the email activity.
+   *
+   * @var string
+   */
+  protected $activityType = 'Email';
+
+  /**
+   * Send to this address instead of the contact's primary email.
+   *
+   * @var string
+   */
+  protected $email;
+
+  /**
    * @inheritDoc
    *
    * @param \Civi\Api4\Generic\Result $result
@@ -88,11 +104,13 @@ class Send extends AbstractAction {
     }
     $fromName = From::getFromName($this->workflow);
     $fromAddress = From::getFromAddress($this->workflow);
+    $primaryEmail = $contact['email_primary.email'];
+    $toEmail = $this->email ?: $primaryEmail;
     $params = [
       'html' => $rendered['html'] ?? NULL,
       'text' => $rendered['text'] ?? NULL,
       'subject' => $rendered['subject'],
-      'toEmail' => $contact['email_primary.email'],
+      'toEmail' => $toEmail,
       'toName' => $contact['display_name'],
       'from' => "$fromName <$fromAddress>",
     ];
@@ -104,18 +122,25 @@ class Send extends AbstractAction {
       } else {
         $details = \CRM_Utils_String::htmlToText($rendered['html']);
       }
-      Activity::create()->setCheckPermissions(FALSE)->setValues([
+      $subject = self::getWorkflowTemplateTitle($this->workflow) . ': ' . $rendered['subject'];
+      if (strcasecmp($toEmail, $primaryEmail) !== 0) {
+        $subject .= ' (sent to ' . $toEmail . ')';
+      }
+      $activityValues = [
         'target_contact_id' => $this->contactID,
         'source_contact_id' => $this->activitySourceContactID ??
             \CRM_Core_Session::getLoggedInContactID() ??
             $this->contactID,
-        'subject' => self::getWorkflowTemplateTitle($this->workflow) . ': ' . $rendered['subject'],
+        'subject' => $subject,
         'details' => $details,
-        'activity_type_id:name' => 'Email',
+        'activity_type_id:name' => $this->activityType,
         'activity_date_time' => 'now',
         'source_record_id' => $this->activitySourceRecordID,
-        'Email.Workflow' => $this->workflow,
-      ])->execute();
+      ];
+      if ($this->activityType === 'Email') {
+        $activityValues['Email.Workflow'] = $this->workflow;
+      }
+      Activity::create()->setCheckPermissions(FALSE)->setValues($activityValues)->execute();
     }
 
     foreach ($rendered as $key => $value) {

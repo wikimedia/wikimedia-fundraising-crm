@@ -28,6 +28,7 @@ use Exception;
  * @method $this setLimit(int $limit) Set the limit
  * @method $this setStartDateTime(string $dateTime)
  * @method $this setEndDateTime(string $dateTime)
+ * @method $this setEmail(string $email)
  */
 class Send extends AbstractAction {
 
@@ -75,6 +76,13 @@ class Send extends AbstractAction {
   protected $contactID;
 
   /**
+   * Send to this address instead of the contact's primary email.
+   *
+   * @var string
+   */
+  protected $email;
+
+  /**
    * Get the year, if set.
    *
    * @return int|null
@@ -94,6 +102,9 @@ class Send extends AbstractAction {
    * @throws \CRM_Core_Exception
    */
   public function _run(Result $result): void {
+    if ($this->email && !$this->getContactID()) {
+      throw new \CRM_Core_Exception('An alternative email can only be used when sending to a single contact');
+    }
     if (!$this->getContactID() && $this->isJobEmpty()) {
       throw new \CRM_Core_Exception('All emails for year ' . $this->getYear() . ' have been sent');
     }
@@ -133,7 +144,7 @@ class Send extends AbstractAction {
       }
       catch (NoEmailException | NoContributionException $e) {
         // Invalid email address or something
-        $this->markFailed($e->getErrorData()['email'], 'wmf_eoy_receipt send error', $e->getMessage());
+        $this->markFailed($e->getErrorData()['email'] ?? '', 'wmf_eoy_receipt send error', $e->getMessage());
         $failed++;
         $attempted++;
         continue;
@@ -154,15 +165,21 @@ class Send extends AbstractAction {
         try {
           $email['from_name'] = $fromName;
           $email['from_address'] = $fromAddress;
+          if ($this->email) {
+            $email['to_address'] = $this->email;
+          }
           if (!$mailer->send($email, [])) {
             throw new \CRM_Core_Exception('Unknown send error');
           }
           $this->recordActivities($email);
           ++$succeeded;
-          CRM_Core_DAO::executeQuery('UPDATE wmf_eoy_receipt_donor SET status = "sent" WHERE email = %1 AND year = %2', [
-            1 => [$email['to_address'], 'String'],
-            2 => [$this->getYear(), 'Integer'],
-          ]);
+          // Manual single contact sends should not change the bulk job's queue.
+          if (!$this->getContactID()) {
+            CRM_Core_DAO::executeQuery('UPDATE wmf_eoy_receipt_donor SET status = "sent" WHERE email = %1 AND year = %2', [
+              1 => [$email['to_address'], 'String'],
+              2 => [$this->getYear(), 'Integer'],
+            ]);
+          }
         }
         // Should be just phpMailer exception but need to test post changes in phpmailer to remove wmf exception.
         catch (Exception $e) {
@@ -233,16 +250,20 @@ class Send extends AbstractAction {
   /**
    * Mark an email send as having failed.
    *
+   * Only bulk sends update the job table, manual single contact sends just log.
+   *
    * @param string $email
    * @param string $errorType
    * @param string $detail
    */
   protected function markFailed(string $email, string $errorType, string $detail = ''): void {
-    CRM_Core_DAO::executeQuery(
-      "UPDATE wmf_eoy_receipt_donor SET status = 'failed'
-   WHERE email = %1",
-      [1 => [$email, 'String']]
-    );
+    if (!$this->getContactID()) {
+      CRM_Core_DAO::executeQuery(
+        "UPDATE wmf_eoy_receipt_donor SET status = 'failed'
+     WHERE email = %1",
+        [1 => [$email, 'String']]
+      );
+    }
     Civi::log('wmf')
       ->info($errorType . ($detail ? ' ' . $detail : ''));
   }

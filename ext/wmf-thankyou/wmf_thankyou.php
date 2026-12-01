@@ -77,7 +77,7 @@ function wmf_thankyou_civicrm_summaryActions(&$actions, $contactID) {
       'weight' => $weight,
       'ref' => 'crm-contact_actions-list',
       'key' => 'sendannutaltyemail',
-      'class' => 'crm-popup small-popup',
+      'class' => 'crm-popup medium-popup',
       'href' =>  CRM_Utils_System::url('civicrm/send-annual-ty-email', array(
         'reset' => 1
       )),
