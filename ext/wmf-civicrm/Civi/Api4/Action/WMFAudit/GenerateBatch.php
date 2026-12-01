@@ -10,7 +10,6 @@ use Civi\Api4\BatchFinancialBreakdown;
 use Civi\Api4\Contribution;
 use Civi\Api4\Generic\AbstractAction;
 use Civi\Api4\Generic\Result;
-use Civi\Api4\GatewayAccount;
 use Civi\WMFBatch\BatchDiscrepancyExplainer;
 use Civi\WMFBatch\BatchSummaryMailer;
 use Civi\WMFBatch\FinanceConstants;
@@ -123,32 +122,9 @@ class GenerateBatch extends AbstractAction {
   private array $batches;
 
   /**
-   * GatewayAccount records, indexed by name. Lazy-loaded & cached for the
-   * duration of the run - see getGatewayAccounts().
-   *
-   * @var array|null
-   */
-  private ?array $gatewayAccounts = NULL;
-
-  /**
-   * Get the configured GatewayAccount records, indexed by name.
-   *
-   * @return array
-   * @throws \CRM_Core_Exception
-   */
-  private function getGatewayAccounts(): array {
-    if ($this->gatewayAccounts === NULL) {
-      $this->gatewayAccounts = (array) GatewayAccount::get(FALSE)
-        ->addSelect('name', 'gateway', 'is_endowment', 'vendor_code_foundation', 'vendor_code_endowment', 'balancing_account_foundation')
-        ->execute()->indexBy('name');
-    }
-    return $this->gatewayAccounts;
-  }
-
-  /**
    * One JournalGenerator per batch, keyed by name - each is built around the
-   * batch it generates for, and both call sites below want the same instance
-   * for a given batch.
+   * batch it generates for, and is shared by everything in this run that
+   * works on that batch.
    *
    * @var JournalGenerator[]
    */
@@ -548,8 +524,9 @@ class GenerateBatch extends AbstractAction {
    * containing characters - "/" in particular - that aren't safe as part of
    * a path. Sanitize only that middle piece, replacing anything that isn't
    * alphanumeric (including any "_" already in there) with "-", so the
-   * gateway_..._currency structure (relied on elsewhere, e.g. getGateway())
-   * stays intact and the only underscores left are the two delimiters.
+   * gateway_..._currency structure (relied on elsewhere, e.g.
+   * BatchFileComparer) stays intact and the only underscores left are the
+   * two delimiters.
    *
    * e.g "wire_WIRE FROM 1/MICHAEL BERNARD_USD" becomes
    * "wire_WIRE-FROM-1-MICHAEL-BERNARD_USD".
@@ -571,7 +548,7 @@ class GenerateBatch extends AbstractAction {
    * @throws \Civi\Core\Exception\DBQueryException
    */
   public function getDetailData(string $renderedSql, $batchName): array {
-    return $this->getJournalGenerator($this->getBatches()[$batchName])->getDetailData($renderedSql);
+    return $this->getJournalGenerator($this->getBatch($batchName))->getDetailData($renderedSql);
   }
 
   /**
@@ -602,13 +579,7 @@ class GenerateBatch extends AbstractAction {
   }
 
   private function getReversalAccountCode($currency, string $batchName): int {
-    $balancingAccount = $this->getGatewayAccounts()[$this->getGateway($batchName)]['balancing_account_foundation'];
-    if ($balancingAccount === FinanceConstants::BALANCING_ACCOUNT_HARD_CODED) {
-      // Varies by currency - not yet representable as a single value on the
-      // GatewayAccount record (see GatewayAccount_paypal in GatewayAccount.mgd.php).
-      return FinanceConstants::PAYPAL_REVERSAL_ACCOUNT_CODES_BY_CURRENCY[$currency];
-    }
-    return (int) $balancingAccount;
+    return $this->getJournalGenerator($this->getBatch($batchName))->getBalancingAccountCode($currency);
   }
 
   /**
@@ -728,6 +699,17 @@ class GenerateBatch extends AbstractAction {
   }
 
   /**
+   * @throws \CRM_Core_Exception
+   */
+  private function getBatch(string $batchName): array {
+    $batch = $this->getBatches()[$batchName] ?? NULL;
+    if (!$batch) {
+      throw new \CRM_Core_Exception('Unknown batch ' . $batchName);
+    }
+    return $batch;
+  }
+
+  /**
    * @return array
    * @throws \CRM_Core_Exception
    */
@@ -796,22 +778,13 @@ class GenerateBatch extends AbstractAction {
   }
 
   /**
-   * Get the gateway name used as the trxn_id prefix by the audit process.
+   * The gateway the audit process uses as the trxn_id prefix, e.g. stripe
+   * for the stripemg account.
    *
-   * This is usually the same as the batch's gateway (per getGateway()), but
-   * some GatewayAccount records (e.g. stripemg) settle transactions that are
-   * actually audited, and trxn_id-prefixed, under a different gateway's name
-   * (stripe) - see GatewayAccount.gateway.
-   *
-   * @param $batchName
-   *
-   * @return string
    * @throws \CRM_Core_Exception
    */
   private function getAuditGateway($batchName): string {
-    $gateway = $this->getGateway($batchName);
-    $accounts = $this->getGatewayAccounts();
-    return $accounts[$gateway]['gateway'] ?? $gateway;
+    return $this->getJournalGenerator($this->getBatch($batchName))->getAuditGateway();
   }
 
   /**
@@ -942,7 +915,7 @@ class GenerateBatch extends AbstractAction {
     $gateway = $this->getAuditGateway($batchName);
     $class = '\Civi\WMFAudit\\' . ucfirst($gateway) . 'AuditProcessor';
     // Gateway accounts with their own incoming directory (e.g. paypalfrup) aren't in the processor's default directories.
-    if ($gateway !== $this->getGateway($batchName) || !class_exists($class)) {
+    if ($gateway !== $this->getGatewayAccountName($batchName) || !class_exists($class)) {
       return '';
     }
     try {
@@ -1011,14 +984,12 @@ class GenerateBatch extends AbstractAction {
   }
 
   /**
-   * @param $batchName
+   * The batch's gateway account name, e.g. stripemg.
    *
-   * @return string
+   * @throws \CRM_Core_Exception
    */
-  public function getGateway($batchName): string {
-    $parts = explode('_', $batchName);
-    $gateway = $parts[0];
-    return $gateway;
+  private function getGatewayAccountName(string $batchName): string {
+    return $this->getJournalGenerator($this->getBatch($batchName))->getGatewayAccountName();
   }
 
   /**

@@ -14,9 +14,8 @@ use League\Csv\Writer;
  * routing rules that feed it.
  *
  * Moved here from WMFAudit.GenerateBatch so the upcoming Batch.generateJournals
- * /validate actions can reuse it without going through that action. The
- * gateway-account lookups at the bottom are duplicated from GenerateBatch,
- * which still needs its own copies for the parts not yet extracted.
+ * /validate actions can reuse it without going through that action. It also
+ * answers the batch's gateway account lookups for GenerateBatch.
  */
 class JournalGenerator {
 
@@ -157,7 +156,7 @@ class JournalGenerator {
         gift.is_major_gift,
         gift.gl_code,
         IF(c.financial_type_id = ' . $endowmentFinancialType . ', 1, 0) as is_endowment,
-        "' . $this->getGatewayAccountIdentifier() . '" as gateway,
+        "' . $this->getGatewayAccountName() . '" as gateway,
         COALESCE(x.backend_processor, x.gateway) as backend_processor,
         COALESCE(x.backend_processor_txn_id, x.gateway_txn_id) as backend_processor_txn_id,
         IF(x.gateway = "gravy", "gravy", "") as payment_orchestrator,
@@ -452,7 +451,7 @@ GROUP BY s.settlement_batch_reference
    * @return string
    */
   private function getFeeAccountCode(): string {
-    return (string) (FinanceConstants::GATEWAY_ACCOUNTS_FEE_GL_CODES[$this->getGatewayAccountIdentifier()] ?? FinanceConstants::GL_FEE_DEFAULT);
+    return (string) (FinanceConstants::GATEWAY_ACCOUNTS_FEE_GL_CODES[$this->getGatewayAccountName()] ?? FinanceConstants::GL_FEE_DEFAULT);
   }
 
   /**
@@ -479,26 +478,21 @@ GROUP BY s.settlement_batch_reference
   }
 
   /**
-   * Get the gateway name used as the trxn_id prefix by the audit process.
+   * The gateway the audit process uses as the trxn_id prefix, e.g. stripe
+   * for the stripemg account.
    *
-   * This is usually the same as the batch's gateway (per getGateway()), but
-   * some GatewayAccount records (e.g. stripemg) settle transactions that are
-   * actually audited, and trxn_id-prefixed, under a different gateway's name
-   * (stripe) - see GatewayAccount.gateway.
-   *
-   * @return string
    * @throws \CRM_Core_Exception
    */
-  private function getAuditGateway(): string {
-    $gateway = $this->getGatewayAccountIdentifier();
-    $accounts = $this->getGatewayAccounts();
-    return $accounts[$gateway]['gateway'] ?? $gateway;
+  public function getAuditGateway(): string {
+    return $this->getGatewayAccountValue('gateway');
   }
 
   /**
-   * @return string
+   * The name of the batch's gateway account, e.g. paypalfrup.
+   *
+   * @throws \CRM_Core_Exception
    */
-  private function getGatewayAccountIdentifier(): string {
+  public function getGatewayAccountName(): string {
     return $this->getGatewayAccountValue('name');
   }
 
@@ -606,8 +600,9 @@ GROUP BY s.settlement_batch_reference
    * containing characters - "/" in particular - that aren't safe as part of
    * a path. Sanitize only that middle piece, replacing anything that isn't
    * alphanumeric (including any "_" already in there) with "-", so the
-   * gateway_..._currency structure (relied on elsewhere, e.g. getGateway())
-   * stays intact and the only underscores left are the two delimiters.
+   * gateway_..._currency structure (relied on elsewhere, e.g.
+   * BatchFileComparer) stays intact and the only underscores left are the
+   * two delimiters.
    *
    * e.g "wire_WIRE FROM 1/MICHAEL BERNARD_USD" becomes
    * "wire_WIRE-FROM-1-MICHAEL-BERNARD_USD".
@@ -642,6 +637,24 @@ GROUP BY s.settlement_batch_reference
 
   private function getGatewayAccountValue(string $value): mixed {
     return $this->getGatewayAccount()[$value];
+  }
+
+  /**
+   * The account the batch's balancing (reversal) rows are journaled to.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function getBalancingAccountCode(string $currency): int {
+    $balancingAccount = $this->getGatewayAccountValue('balancing_account_foundation');
+    if ($balancingAccount === FinanceConstants::BALANCING_ACCOUNT_HARD_CODED) {
+      // Varies by currency - not yet representable as a single value on the
+      // GatewayAccount record (see GatewayAccount_paypal in GatewayAccount.mgd.php).
+      $balancingAccount = FinanceConstants::PAYPAL_REVERSAL_ACCOUNT_CODES_BY_CURRENCY[$currency] ?? NULL;
+    }
+    if (!$balancingAccount) {
+      throw new \CRM_Core_Exception('No balancing account for batch ' . $this->batch['name'] . ' in ' . $currency);
+    }
+    return (int) $balancingAccount;
   }
 
 }
