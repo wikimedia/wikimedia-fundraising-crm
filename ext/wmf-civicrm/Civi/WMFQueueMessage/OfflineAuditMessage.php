@@ -29,6 +29,7 @@ class OfflineAuditMessage extends AuditMessage {
    *    gateway_txn_id: string,
    *    payment_method: string,
    *    direct_mail_appeal: string,
+   *    dafpay_url: string,
    *    check_number: string,
    *    type: string,
    *    manual_review: string,
@@ -102,7 +103,19 @@ class OfflineAuditMessage extends AuditMessage {
    * @throws \CRM_Core_Exception
    */
   public function getAppeal(): string {
+    $urlAppeal = $this->getDafPayUrlAppeal();
+    if (empty($this->message['direct_mail_appeal']) && $urlAppeal) {
+      $this->message['direct_mail_appeal'] = $urlAppeal;
+    }
     return parent::getAppeal() ?: 'White Mail';
+  }
+
+  /**
+   * Get the appeal from the utm_medium parameter of the DAFpay url, if any.
+   */
+  private function getDafPayUrlAppeal(): string {
+    parse_str((string) parse_url($this->message['dafpay_url'] ?? '', PHP_URL_QUERY), $query);
+    return is_string($query['utm_medium'] ?? NULL) ? mb_trim($query['utm_medium']) : '';
   }
 
   /**
