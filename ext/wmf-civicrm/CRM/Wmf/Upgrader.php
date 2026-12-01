@@ -6183,6 +6183,35 @@ v.channel IS NULL AND c.id = 131486342;",
   }
 
   /**
+   * Bump modified_date on contacts with their most recent donation (in 2026) being endowment.
+   *
+   * Bug: T446739
+   *
+   * @return bool
+   */
+  public function upgrade_5305(): bool {
+    CRM_Core_DAO::executeQuery("
+      UPDATE civicrm_contact c
+      INNER JOIN (
+        SELECT DISTINCT c1.contact_id
+        FROM civicrm_contribution c1
+        WHERE c1.financial_type_id = 26
+          AND c1.receive_date >= '2026-01-01' AND c1.receive_date < '2027-01-01'
+          AND NOT EXISTS (
+            SELECT 1
+            FROM civicrm_contribution c2
+            WHERE c2.contact_id = c1.contact_id
+              AND c2.receive_date > c1.receive_date
+              AND c2.financial_type_id != 26
+              AND c2.contribution_recur_id IS NULL
+          )
+      ) endowment ON endowment.contact_id = c.id
+      SET c.modified_date = NOW()
+    ");
+    return TRUE;
+  }
+
+  /**
    * Add a Prospect contact reference field limited to relationship managers, if not already added.
    *
    * Core adds a custom field's column and foreign key in one ALTER, which
