@@ -1748,6 +1748,20 @@ class Message {
     return $fields;
   }
 
+  /**
+   * Get the source_* fields (added on queueing by SmashPig SourceFields) keyed by api field.
+   */
+  public function getSourceFields(): array {
+    $fields = [];
+    foreach (['source_name', 'source_type', 'source_host', 'source_run_id', 'source_version', 'source_enqueued_time'] as $key) {
+      if (!empty($this->message[$key])) {
+        $value = $this->message[$key];
+        $fields['contribution_extra.' . $key] = ($key === 'source_enqueued_time' && is_int($value)) ? '@' . $value : $value;
+      }
+    }
+    return $fields;
+  }
+
   public function getSettledDate() : ?string {
     return empty($this->message['settled_date']) ? NULL : date('Y-m-d H:i:s T', $this->message['settled_date']);
   }

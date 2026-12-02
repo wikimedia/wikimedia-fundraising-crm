@@ -203,7 +203,8 @@ class RefundQueueConsumer extends TransactionalQueueConsumer {
             'contribution_extra.backend_processor_reversal_id' => $messageObject->getBackendProcessorReversalID(),
             'contribution_extra.payment_orchestrator_reversal_id' => $messageObject->getPaymentOrchestratorReversalID(),
             // Add Other Online as a default channel for these extraneous refunds / chargebacks
-          ] + $giftDataFields + array_filter($messageObject->getSettlementFields()) + ['Gift_Data.Channel' => 'Other Online']
+          ] + $giftDataFields + array_filter($messageObject->getSettlementFields()) + $messageObject->getSourceFields()
+            + ['Gift_Data.Channel' => 'Other Online']
           )->execute();
         return;
       }
