@@ -141,11 +141,15 @@ class ChariotAuditTest extends BaseAuditTestCase {
   public function testDafPayUrlAppeal(): void {
     $this->runAuditBatch('', $this->getBatchFile('digital_mailbox'));
     $contributions = Contribution::get(FALSE)
-      ->setSelect(['trxn_id', 'Gift_Data.Appeal'])
+      ->setSelect(['trxn_id', 'Gift_Data.Appeal', 'Gift_Data.Channel'])
       ->addWhere('contribution_settlement.settlement_batch_reference', '=', $this->getBatchName('digital_mailbox'))
       ->execute()->indexBy('trxn_id');
     $this->assertEquals('DAF25', $contributions['CHARIOT donation_234']['Gift_Data.Appeal']);
+    $this->assertEquals('Direct Mail', $contributions['CHARIOT donation_234']['Gift_Data.Channel']);
     $this->assertEquals('White Mail', $contributions['CHARIOT donation_345']['Gift_Data.Appeal']);
+    // An invalid channel is dropped & logged.
+    $this->assertEquals('Other Offline', $contributions['CHARIOT donation_345']['Gift_Data.Channel']);
+    $this->assertLoggedWarningThatContains("Invalid channel 'Nonsense' in DAFpay url for donation_345");
     $this->assertEquals('White Mail', $contributions['CHARIOT donation_123']['Gift_Data.Appeal']);
     // Existing appeals are matched case-insensitively.
     $this->assertEquals('White Mail', $contributions['CHARIOT donation_456']['Gift_Data.Appeal']);

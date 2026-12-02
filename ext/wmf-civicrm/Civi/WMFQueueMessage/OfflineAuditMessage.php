@@ -95,7 +95,34 @@ class OfflineAuditMessage extends AuditMessage {
     // Calling getAppeal here will ensure it exists... The incoming value is
     // direct_mail_appeal.
     $message['direct_mail_appeal'] = $this->getAppeal();
+    $channel = $this->getDafPayUrlChannel();
+    if ($channel) {
+      $message['channel'] = $channel;
+    }
     return $message;
+  }
+
+  /**
+   * Get the channel from the DAFpay url, matching value, name or label case-insensitively.
+   */
+  private function getDafPayUrlChannel(): ?string {
+    $channel = $this->getDafPayUrlParameter('channel');
+    if (!$channel) {
+      return NULL;
+    }
+    $options = Contribution::getFields(FALSE)
+      ->setLoadOptions(['id', 'name', 'label'])
+      ->addWhere('name', '=', 'Gift_Data.Channel')
+      ->execute()->first()['options'] ?? [];
+    foreach ($options as $option) {
+      foreach ([$option['id'], $option['name'], $option['label']] as $candidate) {
+        if (mb_strtolower((string) $candidate) === mb_strtolower($channel)) {
+          return (string) $option['id'];
+        }
+      }
+    }
+    \Civi::log('wmf')->warning("Invalid channel '$channel' in DAFpay url for {$this->message['gateway_txn_id']} - ignored");
+    return NULL;
   }
 
   /**
@@ -103,7 +130,7 @@ class OfflineAuditMessage extends AuditMessage {
    * @throws \CRM_Core_Exception
    */
   public function getAppeal(): string {
-    $urlAppeal = $this->getDafPayUrlAppeal();
+    $urlAppeal = $this->getDafPayUrlParameter('utm_campaign');
     if (empty($this->message['direct_mail_appeal']) && $urlAppeal) {
       $this->message['direct_mail_appeal'] = $urlAppeal;
     }
@@ -111,11 +138,11 @@ class OfflineAuditMessage extends AuditMessage {
   }
 
   /**
-   * Get the appeal from the utm_medium parameter of the DAFpay url, if any.
+   * Get a query parameter from the DAFpay url, if any.
    */
-  private function getDafPayUrlAppeal(): string {
+  private function getDafPayUrlParameter(string $name): string {
     parse_str((string) parse_url($this->message['dafpay_url'] ?? '', PHP_URL_QUERY), $query);
-    return is_string($query['utm_medium'] ?? NULL) ? mb_trim($query['utm_medium']) : '';
+    return is_string($query[$name] ?? NULL) ? mb_trim($query[$name]) : '';
   }
 
   /**
