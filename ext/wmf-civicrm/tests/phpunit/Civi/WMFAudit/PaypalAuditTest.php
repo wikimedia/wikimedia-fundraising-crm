@@ -32,6 +32,7 @@ class PaypalAuditTest extends BaseAuditTestCase {
       ->addWhere('name', '=', 'paypal_20261123_GBP')
       ->execute();
     $transactions = [
+      'dHJhbnNhY3Rpb25fbG9va3Vw',
       '1V551844CE5526421',
       '5W55',
       '6WE406841H3050743',
@@ -518,6 +519,44 @@ class PaypalAuditTest extends BaseAuditTestCase {
       ->execute()->single();
     $this->assertEquals($contributionID, $contribution['id']);
     $this->assertEquals('paypal_20261123_GBP', $contribution['contribution_settlement.settlement_batch_reference']);
+  }
+
+  /**
+   * A missing Braintree PayPal donation in the STL file is rebuilt from its braintree TransactionLog entry.
+   *
+   * The log is under gateway braintree with Braintree's id, PayPal's reference as auth_id & matching order_id.
+   *
+   * @see https://phabricator.wikimedia.org/T446793
+   * @throws \CRM_Core_Exception
+   */
+  public function testSTLMissingBraintreePaypalDonation(): void {
+    $fileName = 'STL-20261123.01.009.csv';
+    $this->prepareForAuditProcessing('stl_braintree_paypal_donation', $fileName);
+    $transactionLog = TransactionLog::get(FALSE)
+      ->addWhere('gateway_txn_id', '=', '3CC11111K1111111A')->execute()->single();
+    $message = ['gateway' => 'braintree', 'gateway_txn_id' => 'dHJhbnNhY3Rpb25fbG9va3Vw', 'backend_processor' => 'paypal', 'auth_id' => '4AA22222K2222222B', 'payment_method' => 'paypal', 'payment_submethod' => ''] + $transactionLog['message'];
+    unset($message['backend_processor_txn_id']);
+    TransactionLog::update(FALSE)
+      ->addWhere('id', '=', $transactionLog['id'])
+      ->setValues(['gateway' => 'braintree', 'gateway_txn_id' => 'dHJhbnNhY3Rpb25fbG9va3Vw', 'message' => $message])
+      ->execute();
+
+    $this->runAuditor($fileName);
+    $this->processDonationsQueue();
+
+    $contribution = Contribution::get(FALSE)
+      ->addSelect('contribution_extra.*', 'contribution_settlement.settlement_batch_reference')
+      ->addWhere('contribution_extra.gateway_txn_id', '=', 'dHJhbnNhY3Rpb25fbG9va3Vw')
+      ->execute()->single();
+    $this->assertEquals('braintree', $contribution['contribution_extra.gateway']);
+    $this->assertEquals('paypal', $contribution['contribution_extra.backend_processor']);
+    $this->assertEquals('3CC11111K1111111A', $contribution['contribution_extra.capture_id']);
+    $this->assertEquals('4AA22222K2222222B', $contribution['contribution_extra.auth_id']);
+    $this->assertEquals('paypal_20261123_GBP', $contribution['contribution_settlement.settlement_batch_reference']);
+
+    // A second run finds the contribution - nothing more is queued.
+    $this->runAuditor($fileName);
+    $this->assertQueueEmpty('donations');
   }
 
   /**
