@@ -190,7 +190,7 @@ class GLCode {
           return $channelGLCode;
       }
     }
-    if ($appeal === 'White Mail' || str_ends_with($appeal, 'WM') || $channel === 'Other Offline') {
+    if ($appeal === 'White Mail' || str_ends_with(mb_strtoupper($appeal), 'WM') || $channel === 'Other Offline') {
       switch (true) {
         case $amount >= 10000:
           return 'GL43485';
@@ -258,7 +258,7 @@ class GLCode {
    * @throws \CRM_Core_Exception
    */
   public static function getMajorGiftsAssociation(array $contribution): array {
-    $isMGAppeal = str_contains($contribution['Gift_Data.Appeal'] ?? '', 'MG');
+    $isMGAppeal = stripos($contribution['Gift_Data.Appeal'] ?? '', 'MG') !== FALSE;
     $isMGChannel = (in_array($contribution['Gift_Data.Channel'] ?? '', ['Direct Solicitation', 'Planned Giving', 'Events'], TRUE));
     // Contacts like Anonymous pool many donors' gifts, so ignore
     // their relationship manager and segment.

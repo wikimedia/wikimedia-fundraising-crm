@@ -28,6 +28,7 @@ class GLCodeTest extends TestCase {
       'DAF under 1000 major gifts appeal' => [['total_amount' => 999.99, 'Gift_Data.Campaign' => 'Donor Advised Fund', 'Gift_Data.Appeal' => 'MGGO26', 'Gift_Data.Channel' => 'Email'], 'GL43486'],
       'White Mail 10000' => [['total_amount' => 10000, 'Gift_Data.Appeal' => 'White Mail', 'Gift_Data.Channel' => 'Direct Mail Upload'], 'GL43485'],
       'White Mail appeal suffix' => [['total_amount' => 1000, 'Gift_Data.Appeal' => 'WMF1125FWM', 'Gift_Data.Channel' => 'Direct Mail'], 'GL43489'],
+      'White Mail appeal suffix lowercase' => [['total_amount' => 1000, 'Gift_Data.Appeal' => 'wmf1125fwm', 'Gift_Data.Channel' => 'Direct Mail'], 'GL43489'],
       'White Mail under 1000' => [['total_amount' => 999.99, 'Gift_Data.Appeal' => 'White Mail', 'Gift_Data.Channel' => 'Direct Mail Upload'], 'GL43483'],
       'Other Offline' => [['total_amount' => 10, 'Gift_Data.Channel' => 'Other Offline'], 'GL43484'],
       'Other Offline 1000' => [['total_amount' => 1000, 'Gift_Data.Channel' => 'Other Offline', 'Gift_Data.Appeal' => 'SPRING26'], 'GL43489'],
