@@ -89,6 +89,7 @@ class BatchFileComparer {
     }
     foreach ($civiOnly as &$civiLine) {
       $civiLine['found_in'] = $this->findInOtherFiles($civiLine['keys'], $files['other']);
+      $civiLine['file_row_matched_to'] = $this->getContributionsMatchedToItsFileRow($civiLine, $matched);
     }
     unset($civiLine);
     foreach ($fileOnly as &$fileRow) {
@@ -211,7 +212,7 @@ class BatchFileComparer {
    */
   private function getCiviLines(): array {
     $contributions = Contribution::get(FALSE)
-      ->addSelect('id', 'trxn_id', 'invoice_id', 'contribution_status_id:name', 'contribution_settlement.*', 'contribution_extra.gateway_txn_id', 'contribution_extra.capture_id', 'contribution_extra.backend_processor_txn_id', 'contribution_extra.backend_processor_reversal_id', 'contribution_extra.payment_orchestrator_reconciliation_id')
+      ->addSelect('id', 'trxn_id', 'invoice_id', 'contribution_status_id:name', 'contribution_settlement.*', 'contribution_extra.parent_contribution_id', 'contribution_extra.gateway_txn_id', 'contribution_extra.capture_id', 'contribution_extra.backend_processor_txn_id', 'contribution_extra.backend_processor_reversal_id', 'contribution_extra.payment_orchestrator_reconciliation_id')
       ->addClause('OR', ['contribution_settlement.settlement_batch_reference', '=', $this->batchName], ['contribution_settlement.settlement_batch_reversal_reference', '=', $this->batchName])
       ->addWhere('is_template', '=', FALSE)
       ->execute();
@@ -221,6 +222,7 @@ class BatchFileComparer {
         'contribution_id' => $contribution['id'],
         'trxn_id' => $contribution['trxn_id'],
         'status' => $contribution['contribution_status_id:name'],
+        'parent_contribution_id' => (int) $contribution['contribution_extra.parent_contribution_id'] ?: NULL,
         'gateway_txn_id' => $contribution['contribution_extra.gateway_txn_id'],
         'capture_id' => $contribution['contribution_extra.capture_id'],
         'backend_processor_txn_id' => $contribution['contribution_extra.backend_processor_txn_id'],
@@ -249,11 +251,17 @@ class BatchFileComparer {
   }
 
   /**
+   * Match each file row to an unused CiviCRM line of the same kind sharing one of its ids.
+   *
+   * A double-reversal (RefundQueueConsumer::markRefund) can share the file row's ids with the
+   * contribution it reverses - prefer that parent so the double-reversal is what is left over.
+   *
    * @return array [matched pairs, civi-only lines, file-only rows]
    */
   private function match(array $fileRows, array $civiLines): array {
-    $index = [];
+    $index = $lineContributionIDs = [];
     foreach ($civiLines as $lineIndex => $line) {
+      $lineContributionIDs[$line['kind']][$line['contribution_id']] = TRUE;
       foreach ($line['keys'] as $key) {
         $index[$line['kind']][$key][] = $lineIndex;
       }
@@ -263,10 +271,15 @@ class BatchFileComparer {
       $found = NULL;
       foreach ($fileRow['keys'] as $key) {
         foreach ($index[$fileRow['kind']][$key] ?? [] as $lineIndex) {
-          if (!isset($used[$lineIndex])) {
+          if (isset($used[$lineIndex])) {
+            continue;
+          }
+          $parentID = $civiLines[$lineIndex]['parent_contribution_id'];
+          if (!$parentID || !isset($lineContributionIDs[$fileRow['kind']][$parentID])) {
             $found = $lineIndex;
             break 2;
           }
+          $found ??= $lineIndex;
         }
       }
       if ($found === NULL) {
@@ -283,6 +296,19 @@ class BatchFileComparer {
       }
     }
     return [$matched, $civiOnly, $fileOnly];
+  }
+
+  /**
+   * Contributions that took a file row this CiviCRM-only line also matches - ie one of them is probably a duplicate.
+   */
+  private function getContributionsMatchedToItsFileRow(array $civiLine, array $matched): array {
+    $contributionIDs = [];
+    foreach ($matched as [$fileRow, $matchedLine]) {
+      if ($fileRow['kind'] === $civiLine['kind'] && array_intersect($civiLine['keys'], $fileRow['keys'])) {
+        $contributionIDs[] = $matchedLine['contribution_id'];
+      }
+    }
+    return $contributionIDs;
   }
 
   /**
@@ -367,7 +393,12 @@ class BatchFileComparer {
       foreach ($line['found_in'] as $found) {
         $text .= sprintf(' Found in %s for batch %s%s.', $found['file'], $found['batch'], $found['batch'] === $this->batchName ? '' : ' - its settlement batch reference looks wrong');
       }
-      if (!$line['found_in']) {
+      foreach ($line['file_row_matched_to'] as $contributionID) {
+        $text .= $contributionID === $line['parent_contribution_id']
+          ? sprintf(' It is a double-reversal of contribution %d, whose %s matched the file row - probably a duplicate.', $contributionID, $line['kind'])
+          : sprintf(' Its file row matched contribution %d instead - one of them is probably a duplicate.', $contributionID);
+      }
+      if (!$line['found_in'] && !$line['file_row_matched_to']) {
         $text .= ' Not in the neighbouring days\' files either - check for a duplicate or a hand-edited settlement.';
       }
       $lines[] = $text;

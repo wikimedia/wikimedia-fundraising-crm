@@ -601,6 +601,49 @@ class PaypalAuditTest extends BaseAuditTestCase {
   }
 
   /**
+   * Batch.diagnose blames the double-reversal, not the original, when both share the file's refund row.
+   *
+   * The original holds Braintree's refund id, so the STL refund was recorded again as an RFD contribution
+   * carrying PayPal's refund id. Matching on that id alone would leave the original as the 'extra' one.
+   *
+   * @see https://phabricator.wikimedia.org/T444253
+   * @throws \CRM_Core_Exception
+   */
+  public function testDiagnoseDoubleReversal(): void {
+    $this->testSTLBraintreePaypalRefund();
+    $parentID = $this->ids['Contribution']['braintree_paypal'];
+    Contribution::update(FALSE)
+      ->addWhere('id', '=', $parentID)
+      ->addValue('contribution_extra.backend_processor_reversal_id', 'braintree_refund_id')
+      ->execute();
+    $doubleReversalID = $this->createTestEntity('Contribution', [
+      'contact_id' => $this->ids['Contact']['donor'],
+      'financial_type_id:name' => 'Cash',
+      'total_amount' => 1.81,
+      'contribution_status_id:name' => 'Refunded',
+      'receive_date' => '2026-11-06 15:50:06',
+      'trxn_id' => 'RFD BRAINTREE 7UE0604858585801J',
+      'contribution_extra.parent_contribution_id' => $parentID,
+      'contribution_extra.backend_processor_reversal_id' => '7UE0604858585801J',
+      'contribution_settlement.settlement_batch_reversal_reference' => 'paypal_20261106_USD',
+      'contribution_settlement.settlement_currency' => 'USD',
+      'contribution_settlement.settled_reversal_amount' => -1.81,
+      'contribution_settlement.settled_fee_reversal_amount' => 0.28,
+    ], 'double_reversal')['id'];
+
+    $diagnosis = Batch::diagnose(FALSE)
+      ->addWhere('name', '=', 'paypal_20261106_USD')
+      ->execute()->single();
+
+    $this->assertFalse($diagnosis['is_valid']);
+    $this->assertCount(1, $diagnosis['file_check']['civicrm_only'], print_r($diagnosis, TRUE));
+    $this->assertEquals($doubleReversalID, $diagnosis['file_check']['civicrm_only'][0]['contribution_id']);
+    $this->assertEquals([$parentID], $diagnosis['file_check']['civicrm_only'][0]['file_row_matched_to']);
+    $this->assertEmpty($diagnosis['file_check']['file_only']);
+    $this->assertStringContainsString("It is a double-reversal of contribution $parentID, whose reversal matched the file row - probably a duplicate.", implode("\n", $diagnosis['summary']));
+  }
+
+  /**
    * Settle a 2.00 GBP (0.45 fee) contribution to paypal_20261123_GBP that is not in its STL file.
    */
   private function createExtraSettledContribution(): int {
