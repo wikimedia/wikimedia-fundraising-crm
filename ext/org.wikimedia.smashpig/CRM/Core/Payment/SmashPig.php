@@ -420,6 +420,8 @@ class CRM_Core_Payment_SmashPig extends CRM_Core_Payment {
 
     return [
       'processor_id' => $gatewayTxnId,
+      'backend_processor_reversal_id' => $refundPaymentResponse->getBackendProcessorReversalId(),
+      'payment_orchestrator_reversal_id' => $refundPaymentResponse->getPaymentOrchestratorReversalId(),
       'invoice_id' => $contribution['invoice_id'] ?? null,
       'refund_status' => 'Completed',
     ];
