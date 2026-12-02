@@ -315,14 +315,17 @@ class CRM_Wmf_Page_DonorIframeTest extends TestCase implements HeadlessInterface
     );
   }
 
-  public function testRelationshipManager(): void {
+  public function testRelationshipManagerAndFollowedBy(): void {
     $relationshipManagerID = $this->createIndividual(['first_name' => 'Jimmy'], 'relationship_manager');
+    $followerID = $this->createIndividual(['first_name' => 'Minnie'], 'followed_by');
     $this->createIndividual([
       'email_primary.email' => 'hasrm@example.org',
       'Prospect.Relationship_Manager' => $relationshipManagerID,
+      'Prospect.Followed_by' => $followerID,
     ]);
     $donor = $this->runPage('hasrm@example.org')['donor'];
     $this->assertSame('Jimmy Mouse', $donor['relationship_manager']);
+    $this->assertSame('Minnie Mouse', $donor['followed_by']);
   }
 
   public function testLegacySocietyMember(): void {
