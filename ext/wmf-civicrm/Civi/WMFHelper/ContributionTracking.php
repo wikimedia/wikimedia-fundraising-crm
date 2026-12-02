@@ -109,6 +109,7 @@ class ContributionTracking {
       'country',
       'currency',
       'gateway',
+      'is_pay_fee',
       'is_recurring',
       'landing_page',
       'language',
@@ -188,7 +189,11 @@ class ContributionTracking {
     }
 
     if (!empty($rawData['utm_key'])) {
-      $contributionTracking['is_pay_fee'] = (strpos($rawData['utm_key'], 'ptf_1') !== FALSE);
+      // Legacy forms put the pay the fee choice in the utm_key. Messages that
+      // send is_pay_fee themselves (e.g. from ComboWiki) are not overridden.
+      if (!isset($rawData['is_pay_fee'])) {
+        $contributionTracking['is_pay_fee'] = (strpos($rawData['utm_key'], 'ptf_1') !== FALSE);
+      }
       if ($contributionTracking['is_recurring'] ?? false) {
         $contributionTracking['recurring_choice_id'] = (stripos($rawData['utm_key'], 'Upsell') !== FALSE || strpos($rawData['utm_key'], 'Upsell') !== FALSE) ? 1 : 2;
       }

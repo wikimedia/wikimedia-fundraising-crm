@@ -57,6 +57,46 @@ class ContributionTrackingQueueTest extends BaseQueueTestCase {
   }
 
   /**
+   * is_pay_fee sent in the message is used instead of ptf_1 in the utm_key.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testIsPayFeeFromMessageOverridesUtmKey(): void {
+    $message = $this->getContributionTrackingMessage();
+    // The utm_key in the test message has ptf_1
+    $message['is_pay_fee'] = 0;
+    $this->processMessage($message);
+    $this->validateContributionTracking($message['id'], ['is_pay_fee' => FALSE]);
+
+    $message = $this->getContributionTrackingMessage();
+    $message['utm_key'] = 'vw_1280~vh_577~time_37';
+    $message['is_pay_fee'] = 1;
+    $this->processMessage($message);
+    $this->validateContributionTracking($message['id'], [
+      'is_pay_fee' => TRUE,
+      'utm_key' => 'vw_1280~vh_577~time_37',
+    ]);
+  }
+
+  /**
+   * A later message for the same id can clear is_pay_fee, e.g. a donor who
+   * unticks the fee before submitting.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testUpdateMessageCanClearIsPayFee(): void {
+    $message = $this->getContributionTrackingMessage();
+    $message['is_pay_fee'] = 1;
+    $this->processMessage($message);
+    $this->processMessage([
+      'id' => $message['id'],
+      'utm_key' => $message['utm_key'],
+      'is_pay_fee' => 0,
+    ]);
+    $this->validateContributionTracking($message['id'], ['is_pay_fee' => FALSE]);
+  }
+
+  /**
    * @throws \CRM_Core_Exception
    */
   public function testTruncatesOverlongFields(): void {
