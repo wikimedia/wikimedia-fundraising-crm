@@ -6212,6 +6212,14 @@ v.channel IS NULL AND c.id = 131486342;",
   }
 
   /**
+   * Create AdConversionExport table from entityType.
+   */
+  public function upgrade_5315(): bool {
+    E::schema()->createEntityTable('schema/AdConversionExport.entityType.php');
+    return TRUE;
+  }
+
+  /**
    * Add a Prospect contact reference field limited to relationship managers, if not already added.
    *
    * Core adds a custom field's column and foreign key in one ALTER, which
