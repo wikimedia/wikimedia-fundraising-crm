@@ -93,6 +93,10 @@ function wmf_civicrm_civicrm_permission(array &$permissions) {
     'label' => E::ts('WMF: Update read-only fields in SearchKit'),
     'description' => E::ts('Update view-only custom fields in the SearchKit Update dialog.'),
   ];
+  $permissions['edit settlement information'] = [
+    'label' => E::ts('WMF: Edit settlement information'),
+    'description' => E::ts('Correct settlement batch references, dates & amounts on contributions. These drive the finance journals - restrict to the few people reconciling batches.'),
+  ];
 }
 
 /**
@@ -204,6 +208,16 @@ function wmf_civicrm_civicrm_searchKitTasks(array &$tasks, bool $checkPermission
         'successMsg' => E::ts('Successfully cleared settlement fields for %1 %2.'),
         'errorMsg' => E::ts('An error occurred while attempting to clear settlement fields for %1 %2.'),
       ],
+    ];
+  }
+  if (!$checkPermissions || CRM_Core_Permission::check('edit settlement information', $userID)) {
+    $tasks['Contribution']['edit_settlement_fields'] = [
+      'title' => E::ts('Edit settlement information'),
+      'icon' => 'fa-money',
+      'module' => 'wmfSearchTasks',
+      'uiDialog' => ['templateUrl' => '~/wmfSearchTasks/crmSearchTaskEditSettlementFields.html'],
+      // Single record only
+      'number' => '=== 1',
     ];
   }
   if (CRM_Core_Permission::check('administer CiviCRM data')) {
