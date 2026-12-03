@@ -273,7 +273,7 @@ class FinanceSpreadsheet extends \CRM_Import_DataSource implements DataSourceInt
     elseif (preg_match('/^ACH-/i', $title)) {
       $account = 'ach';
     }
-    elseif (preg_match('/^WIRE FROM\b/i', $title)) {
+    elseif (preg_match('/^WIRE\b/i', $title)) {
       $account = 'wire';
     }
     elseif (preg_match(self::CHECK_PATTERN, $title, $matches)) {
