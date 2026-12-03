@@ -135,6 +135,17 @@ class JournalGenerator {
   }
 
   /**
+   * Is it a fee transaction.
+   *
+   * We loosely include adjustments here too as they are rare and like
+   * fees affect our settlements but not our donations. The main difference being
+   * that they are usually reversed again later (or re-adjusted).
+   */
+  public function isFee(array $row): bool {
+    return !self::isRevenue($row);
+  }
+
+  /**
    * The batch's journal query, built once & shared by getJournalRows() &
    * getChangesSinceExport().
    *
