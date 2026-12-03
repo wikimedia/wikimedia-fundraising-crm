@@ -89,7 +89,7 @@ class Save extends \Civi\Api4\Action\Contribution\Save {
       $gatewayLabel = ucfirst($record['gateway']);
       $gatewayAccount = ($record['payment_method'] ?? NULL) === 'Check' ? $gatewayLabel . ' Digital Mailbox' : $gatewayLabel . ' Disbursements';
     }
-    $channel = ($record['gift_source'] ?? '') === 'Employee Giving' ? 'Workplace Giving' : 'Other Offline';
+    $channel = $record['channel'] ?? (($record['gift_source'] ?? '') === 'Employee Giving' ? 'Workplace Giving' : 'Other Offline');
     // settled_fee_amount arrives negative from the audit parser (SmashPig
     // convention). Core fee_amount is the opposite sign, so that
     // total_amount - fee_amount = net_amount as CiviCRM expects.

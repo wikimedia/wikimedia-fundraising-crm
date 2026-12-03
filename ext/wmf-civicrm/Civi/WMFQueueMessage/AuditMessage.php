@@ -280,6 +280,11 @@ class AuditMessage extends DonationMessage {
       // since it might transpose paypal vs paypal_ec and we treat the one from
       // transaction details as more accurate.
       $message['gateway'] = $message['transaction_details']['gateway'] ?? $message['gateway'];
+      if ($message['gateway'] === 'braintree' && $this->isPaypal()) {
+        // Braintree PayPal - the file's id is PayPal's capture, Braintree's id is in the log.
+        $message['capture_id'] = $message['gateway_txn_id'];
+        $message['gateway_txn_id'] = $message['transaction_details']['gateway_txn_id'];
+      }
     }
     if (!$this->getExistingContributionID() && $message['contribution_tracking_id']) {
       $message['contribution_tracking'] = ContributionTracking::get(FALSE)
@@ -792,6 +797,9 @@ class AuditMessage extends DonationMessage {
         // let's use what we got. https://phabricator.wikimedia.org/T415744
         $this->transactionDetails = $transactionDetail;
       }
+      if (empty($this->transactionDetails) && $this->isPaypal()) {
+        $this->transactionDetails = $this->getBraintreePaypalTransactionDetails() ?? [];
+      }
       if (empty($this->transactionDetails)) {
         $contribution = NULL;
         if ($this->isSubsequentRecurring()) {
@@ -832,6 +840,27 @@ class AuditMessage extends DonationMessage {
       }
     }
     return empty($this->transactionDetails) ? NULL : $this->transactionDetails;
+  }
+
+  /**
+   * Braintree PayPal donations are logged under braintree, with PayPal's reference as the auth_id.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  private function getBraintreePaypalTransactionDetails(): ?array {
+    if (!$this->getInvoiceID() || !$this->getBackendProcessorTxnID()) {
+      return NULL;
+    }
+    $logs = TransactionLog::get(FALSE)
+      ->addWhere('order_id', '=', $this->getInvoiceID())
+      ->addWhere('gateway', '=', 'braintree')
+      ->execute();
+    foreach ($logs as $log) {
+      if (($log['message']['backend_processor'] ?? '') === 'paypal' && ($log['message']['auth_id'] ?? '') === $this->getBackendProcessorTxnID()) {
+        return $log;
+      }
+    }
+    return NULL;
   }
 
   /**

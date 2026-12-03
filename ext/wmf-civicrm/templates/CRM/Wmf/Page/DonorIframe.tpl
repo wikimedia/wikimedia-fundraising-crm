@@ -166,6 +166,12 @@
         <td>{$donor.relationship_manager|escape}</td>
       </tr>
     {/if}
+    {if $donor.followed_by}
+      <tr>
+        <td class="label">Follower</td>
+        <td>{$donor.followed_by|escape}</td>
+      </tr>
+    {/if}
     {if $donor.is_legacy_society}
       <tr>
         <td class="label">WLS</td>
