@@ -1,5 +1,5 @@
 <?php
-// Provides the "Edit gateway identifiers" SearchKit task for Contribution.
+// Provides the "Edit gateway identifiers" & "Edit settlement information" SearchKit tasks for Contribution.
 return [
   'js' => [
     'ang/wmfSearchTasks.module.js',

@@ -138,6 +138,7 @@ class CRM_Contribute_Form_Task_Invoice extends CRM_Contribute_Form_Task {
     if (empty($fromEmailValues)) {
       CRM_Core_Error::statusBounce(ts('Your user record does not have a valid email address and no from addresses have been configured.'));
     }
+    $this->_fromEmails = $fromEmailValues;
 
     $defaults = [];
     if (is_numeric(key($fromEmailValues))) {
@@ -678,6 +679,12 @@ class CRM_Contribute_Form_Task_Invoice extends CRM_Contribute_Form_Task {
   private static function validateContributionIds(array $ids, ?int $contactID): bool {
     // Validate all contributions
     if (!CRM_Core_Permission::check('access CiviContribute')) {
+      // The route's access check (checkDownloadInvoice) compares the logged-in
+      // contact with $_GET['cid'], but the contact id here is read from
+      // $_REQUEST, where POST wins. Only the logged-in contact's own invoices.
+      if (empty($contactID) || $contactID !== (int) CRM_Core_Session::getLoggedInContactID()) {
+        return FALSE;
+      }
       $contributions = \Civi\Api4\Contribution::get(FALSE)
         ->addWhere('id', 'IN', $ids)
         ->addWhere('contact_id', '!=', $contactID)

@@ -28,7 +28,12 @@ class GetFields extends BasicGetFieldsAction {
   protected bool $isStaging = TRUE;
 
   protected function getRecords(): array {
-    $client = $this->getConnection()->getApiClient();
+    try {
+      $client = $this->getConnection()->getApiClient();
+    }
+    catch (\Throwable $e) {
+      return [];
+    }
     $response = $client->get('services/company-config/dimensions/list');
     $dimensions = json_decode((string) $response->getBody(), TRUE)['ia::result'] ?? [];
     // GL account (ACCT_NO) isn't a dimension but is needed alongside them.

@@ -764,6 +764,13 @@ class DonationMessage extends Message {
     if ($appealValue) {
       $field = &$this->availableFields['utm_campaign'];
       if (empty($field['options'][$appealValue])) {
+        // Match existing values case-insensitively, as the db does.
+        $lowerAppealValue = mb_strtolower($appealValue);
+        foreach (array_keys($field['options'] ?? []) as $option) {
+          if (mb_strtolower((string) $option) === $lowerAppealValue) {
+            return (string) $option;
+          }
+        }
         $this->ensureOptionValueExists($field, $appealValue);
       }
     }
