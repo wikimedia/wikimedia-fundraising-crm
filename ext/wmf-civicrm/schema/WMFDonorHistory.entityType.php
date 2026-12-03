@@ -70,6 +70,10 @@ return [
       'name' => 'index_entity_id',
       'fields' => ['entity_id' => TRUE],
     ],
+    'index_log_date' => [
+      'name' => 'index_log_date',
+      'fields' => ['log_date' => TRUE],
+    ],
   ],
   'getPaths' => fn() => [],
 ];

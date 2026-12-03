@@ -6230,6 +6230,18 @@ v.channel IS NULL AND c.id = 131486342;",
   }
 
   /**
+   * Add log_date index to wmf_donor_history.
+   *
+   * @return bool
+   */
+  public function upgrade_5325(): bool {
+    if (!CRM_Core_BAO_SchemaHandler::checkIfIndexExists('wmf_donor_history', 'index_log_date')) {
+      CRM_Core_DAO::executeQuery('ALTER TABLE wmf_donor_history ADD INDEX index_log_date (log_date), ALGORITHM=INPLACE, LOCK=NONE');
+    }
+    return TRUE;
+  }
+
+  /**
    * Add a Prospect contact reference field limited to relationship managers, if not already added.
    *
    * Core adds a custom field's column and foreign key in one ALTER, which
