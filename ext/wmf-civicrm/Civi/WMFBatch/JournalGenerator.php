@@ -28,6 +28,11 @@ class JournalGenerator {
   private array $batch;
 
   /**
+   * Added to the names of files not yet confirmed in Intacct - see getFilePath().
+   */
+  private const DRAFT_SUFFIX = '.draft';
+
+  /**
    * The batch's GatewayAccount record - see getGatewayAccount().
    */
   private array $gatewayAccount;
@@ -611,7 +616,7 @@ GROUP BY s.settlement_batch_reference
     // Named for the instance the journal is pushed to.
     $fromTo = $type === 'source' ? "{$sourceInstance}_to_{$destinationInstance}" : "{$destinationInstance}_from_{$sourceInstance}";
     if (!isset($this->writers[$fromTo])) {
-      $this->writers[$fromTo] = self::createJournalCsvWriter($this->getFilePath($fromTo));
+      $this->writers[$fromTo] = self::createJournalCsvWriter($this->getFilePath($fromTo, TRUE));
     }
     return $this->writers[$fromTo];
   }
@@ -653,19 +658,67 @@ GROUP BY s.settlement_batch_reference
    *
    * @throws \CRM_Core_Exception
    */
-  public function getTransferJournalFiles(): array {
+  public function getTransferJournalFiles(bool $isDraft = FALSE): array {
     $isEndowmentGateway = $this->isEndowmentGateway();
     $from = $isEndowmentGateway ? 'endowment' : 'foundation';
     $to = $isEndowmentGateway ? 'foundation' : 'endowment';
     $suffix = $isEndowmentGateway ? 'f' : 'e';
     return [
-      "journal_{$from}_to_{$to}" => ['file' => $this->getFilePath("{$from}_to_{$to}"), 'is_journal' => TRUE, 'instance' => $from, 'suffix' => $suffix, 'remote_descriptor' => $isEndowmentGateway ? 'to_foundation' : 'to_endowment'],
-      "journal_{$to}_from_{$from}" => ['file' => $this->getFilePath("{$to}_from_{$from}"), 'is_journal' => TRUE, 'instance' => $to, 'suffix' => $suffix, 'remote_descriptor' => $isEndowmentGateway ? 'foundation' : 'endowment_instance'],
+      "journal_{$from}_to_{$to}" => ['file' => $this->getFilePath("{$from}_to_{$to}", $isDraft), 'is_journal' => TRUE, 'instance' => $from, 'suffix' => $suffix, 'remote_descriptor' => $isEndowmentGateway ? 'to_foundation' : 'to_endowment'],
+      "journal_{$to}_from_{$from}" => ['file' => $this->getFilePath("{$to}_from_{$from}", $isDraft), 'is_journal' => TRUE, 'instance' => $to, 'suffix' => $suffix, 'remote_descriptor' => $isEndowmentGateway ? 'foundation' : 'endowment_instance'],
     ];
   }
 
-  public function getFilePath(string $type): string {
-    return \Civi::settings()->get('wmf_audit_intact_files') . '/' . $this->getSafeFileName($this->batch['name']) . '_' . $type . '.csv';
+  /**
+   * @param string $type
+   * @param bool $isDraft
+   *   Files are written as drafts, & only finalised (see finaliseFile())
+   *   once Intacct confirms a journal - so the final files are always what
+   *   was sent.
+   */
+  public function getFilePath(string $type, bool $isDraft = FALSE): string {
+    return \Civi::settings()->get('wmf_audit_intact_files') . '/' . $this->getSafeFileName($this->batch['name']) . '_' . $type . ($isDraft ? self::DRAFT_SUFFIX : '') . '.csv';
+  }
+
+  /**
+   * Remove the batch's files, draft & final.
+   *
+   * For use before regenerating an unlocked batch, when no file on disk is
+   * the record of what was sent - e.g. a transfer journal from an earlier
+   * generation that this one won't write.
+   */
+  public function deleteFiles(): void {
+    foreach ([TRUE, FALSE] as $isDraft) {
+      $files = [$this->getFilePath('journals', $isDraft), $this->getFilePath('details', $isDraft)];
+      foreach ($this->getTransferJournalFiles($isDraft) as $transferFile) {
+        $files[] = $transferFile['file'];
+      }
+      foreach ($files as $file) {
+        if (file_exists($file) && !unlink($file)) {
+          throw new \CRM_Core_Exception('Could not delete ' . $file);
+        }
+      }
+    }
+  }
+
+  /**
+   * Rename a draft file to its final name.
+   *
+   * @return string
+   *   The final path.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function finaliseFile(string $draftPath): string {
+    $draftEnding = self::DRAFT_SUFFIX . '.csv';
+    if (!str_ends_with($draftPath, $draftEnding)) {
+      return $draftPath;
+    }
+    $finalPath = substr($draftPath, 0, -strlen($draftEnding)) . '.csv';
+    if (!rename($draftPath, $finalPath)) {
+      throw new \CRM_Core_Exception('Could not finalise ' . $draftPath);
+    }
+    return $finalPath;
   }
 
   /**

@@ -676,7 +676,12 @@ class GenerateBatchTest extends BaseAuditTestCase {
     $batchName = 'adyen_3532_USD';
     $flippedID = $this->createSettledContribution($batchName, 10.00);
     $this->createBatch($batchName, 'USD', '2026-02-01', 10, 1);
-    $this->generateCsv('adyen_3532');
+    // As a confirmed push would, finalise the drafts & record the remote identifier.
+    foreach ($this->generateCsv('adyen_3532')[0]['csv'] as $csvFile) {
+      if (!empty($csvFile['file'])) {
+        rename($csvFile['file'], substr($csvFile['file'], 0, -strlen('.draft.csv')) . '.csv');
+      }
+    }
     $this->markPushed($batchName, 'Exported');
 
     $addedID = $this->createSettledContribution($batchName, 5.00);
@@ -780,6 +785,41 @@ class GenerateBatchTest extends BaseAuditTestCase {
     $this->assertEquals('https://example.org', $batch['batch_data.remote_url_endowment_instance']);
     // Main journal confirmed (3 calls), both transfer journals posted (5 each).
     $this->assertCount(13, $this->container);
+  }
+
+  /**
+   * Files are written as drafts & only finalised, with the breakdown
+   * recorded, once Intacct confirms the journal.
+   */
+  public function testConfirmedPushFinalisesDraftFiles(): void {
+    $prefix = 'adyen_3534';
+    $batchName = 'adyen_3534_USD';
+    $this->createSettledContribution($batchName, 10.00);
+    $this->addBatchWebResponses('10.00');
+    $journalFile = $this->runGenerateWithGuzzle($batchName, 'USD', '2026-02-01', 10, 1, $prefix)[0]['csv']['journal_file']['file'];
+
+    $this->assertStringEndsWith($batchName . '_journals.csv', $journalFile);
+    $this->assertFileExists($journalFile);
+    $this->assertFileDoesNotExist(substr($journalFile, 0, -strlen('.csv')) . '.draft.csv');
+    $this->assertCount(1, BatchFinancialBreakdown::get(FALSE)->addWhere('batch_id', '=', $this->ids['Batch'][$batchName])->execute());
+  }
+
+  /**
+   * A push Intacct doesn't confirm leaves only drafts, & records no breakdown.
+   */
+  public function testUnconfirmedPushLeavesDraftFiles(): void {
+    $prefix = 'adyen_3535';
+    $batchName = 'adyen_3535_USD';
+    $this->createSettledContribution($batchName, 10.00);
+    // Totals that don't match the csv, so the journal isn't confirmed.
+    $this->addBatchWebResponses('99.00');
+    $journalFile = $this->runGenerateWithGuzzle($batchName, 'USD', '2026-02-01', 10, 1, $prefix)[0]['csv']['journal_file']['file'];
+
+    $this->assertStringEndsWith($batchName . '_journals.draft.csv', $journalFile);
+    $this->assertFileExists($journalFile);
+    $this->assertFileDoesNotExist(substr($journalFile, 0, -strlen('.draft.csv')) . '.csv');
+    $this->assertCount(0, BatchFinancialBreakdown::get(FALSE)->addWhere('batch_id', '=', $this->ids['Batch'][$batchName])->execute());
+    $this->assertNotEquals('Exported', $this->getBatchStatus($batchName));
   }
 
   /**

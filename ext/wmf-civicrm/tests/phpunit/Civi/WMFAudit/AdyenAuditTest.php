@@ -926,7 +926,7 @@ class AdyenAuditTest extends BaseAuditTestCase {
   public function testSettlementDetailCsv() {
     $this->runAuditBatch('batch_1', 'settlement_detail_report_batch_1128.csv');
     $this->runAuditBatch('batch_1', 'settlement_detail_report_batch_1128.csv', 'adyen_1128');
-    $path = \Civi::settings()->get('wmf_audit_intact_files') . '/adyen_1128_USD_details.csv';
+    $path = \Civi::settings()->get('wmf_audit_intact_files') . '/adyen_1128_USD_details.draft.csv';
     $reader = Reader::from($path);
     $reader->setHeaderOffset(0);
     $line = $reader->first();
@@ -1045,7 +1045,7 @@ class AdyenAuditTest extends BaseAuditTestCase {
     $this->runAuditBatch('batch_1', 'settlement_detail_report_batch_1128.csv', 'adyen_1128');
     $path = \Civi::settings()->get('wmf_audit_intact_files') . '/adyen_1128_USD';
     $rows = iterator_to_array(
-      Reader::from($path . '_foundation_to_endowment.csv')
+      Reader::from($path . '_foundation_to_endowment.draft.csv')
         ->setHeaderOffset(0)
         ->getRecords(),
       false
@@ -1054,7 +1054,7 @@ class AdyenAuditTest extends BaseAuditTestCase {
     $row1 = $rows[0];
     $row2 = $rows[1];
     [$row3, $row4] = iterator_to_array(
-      Reader::from($path . '_endowment_from_foundation.csv')
+      Reader::from($path . '_endowment_from_foundation.draft.csv')
         ->setHeaderOffset(0)
         ->getRecords(),
       false
