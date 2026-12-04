@@ -8,6 +8,7 @@ use Civi\Api4\Contribution;
 use Civi\Api4\GatewayAccount;
 use Civi\Api4\Generic\Result;
 use Civi\Api4\WMFAudit;
+use Civi\WMFBatch\BatchState;
 use Civi\WMFBatch\FinanceConstants;
 use GuzzleHttp\Psr7\Response;
 use League\Csv\Reader;
@@ -820,6 +821,63 @@ class GenerateBatchTest extends BaseAuditTestCase {
     $this->assertFileDoesNotExist(substr($journalFile, 0, -strlen('.draft.csv')) . '.csv');
     $this->assertCount(0, BatchFinancialBreakdown::get(FALSE)->addWhere('batch_id', '=', $this->ids['Batch'][$batchName])->execute());
     $this->assertNotEquals('Exported', $this->getBatchStatus($batchName));
+  }
+
+  /**
+   * Drafts Intacct has no journal for are discarded & the batch regenerated.
+   */
+  public function testDraftedBatchIsRegenerated(): void {
+    $batchName = $this->leaveDrafts('adyen_3536');
+    $this->webResponses = [];
+    // The state check finds no journal, then the regenerated batch is pushed.
+    $this->addWebResponse([]);
+    $this->addBatchWebResponses('10.00');
+    $result = $this->generateWithGuzzle('adyen_3536');
+
+    $this->assertEquals(BatchState::DRAFTED, $result[0]['state']);
+    $this->assertEquals('Exported', $this->getBatchStatus($batchName));
+  }
+
+  /**
+   * Drafts Intacct already holds are kept for recovery, not regenerated.
+   */
+  public function testHungBatchKeepsItsDrafts(): void {
+    $batchName = $this->leaveDrafts('adyen_3537');
+    $this->addExistingJournalWebResponses('10.00');
+    $result = $this->generateWithGuzzle('adyen_3537');
+
+    $this->assertEquals(BatchState::HUNG, $result[0]['state']);
+    $this->assertFileExists($this->getDraftJournalPath($batchName));
+    $this->assertCount(0, BatchFinancialBreakdown::get(FALSE)->addWhere('batch_id', '=', $this->ids['Batch'][$batchName])->execute());
+  }
+
+  /**
+   * Drafts whose totals differ from the journal in Intacct are Broken.
+   */
+  public function testDraftsDifferingFromIntacctAreBroken(): void {
+    $batchName = $this->leaveDrafts('adyen_3538');
+    $this->addExistingJournalWebResponses('99.00');
+    $result = $this->generateWithGuzzle('adyen_3538');
+
+    $this->assertEquals(BatchState::BROKEN, $result[0]['state']);
+    $this->assertEquals('needs_attention', $this->getBatchStatus($batchName));
+    $this->assertFileExists($this->getDraftJournalPath($batchName));
+  }
+
+  /**
+   * Generate a batch whose push fails before reaching Intacct, leaving drafts.
+   */
+  private function leaveDrafts(string $prefix): string {
+    $batchName = $prefix . '_USD';
+    $this->createSettledContribution($batchName, 10.00);
+    $this->webResponses[] = new Response(500, [], 'Intacct is down');
+    $this->runGenerateWithGuzzle($batchName, 'USD', '2026-02-01', 10, 1, $prefix);
+    $this->assertFileExists($this->getDraftJournalPath($batchName));
+    return $batchName;
+  }
+
+  private function getDraftJournalPath(string $batchName): string {
+    return \Civi::settings()->get('wmf_audit_intact_files') . '/' . $batchName . '_journals.draft.csv';
   }
 
   /**

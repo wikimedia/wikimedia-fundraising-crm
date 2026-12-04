@@ -651,6 +651,50 @@ GROUP BY s.settlement_batch_reference
   }
 
   /**
+   * The batch's primary journal, pushed to the instance its gateway deposits to.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function getPrimaryJournalFile(bool $isDraft = FALSE): array {
+    $isEndowmentGateway = $this->isEndowmentGateway();
+    return [
+      'file' => $this->getFilePath('journals', $isDraft),
+      'is_journal' => TRUE,
+      'instance' => $isEndowmentGateway ? 'endowment' : 'foundation',
+      'suffix' => '',
+      'remote_descriptor' => $isEndowmentGateway ? 'endowment_instance' : 'foundation',
+    ];
+  }
+
+  /**
+   * The batch's journal files on disk - the primary journal & any transfer
+   * pair - as drafts or final files.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function getJournalFiles(bool $isDraft = FALSE): array {
+    $journalFiles = ['journal_file' => $this->getPrimaryJournalFile($isDraft)];
+    foreach ($this->getTransferJournalFiles($isDraft) as $key => $transferFile) {
+      if (file_exists($transferFile['file'])) {
+        $journalFiles[$key] = $transferFile;
+      }
+    }
+    return $journalFiles;
+  }
+
+  /**
+   * Is a remote identifier recorded against the batch for any of its journals?
+   */
+  public function hasRemoteJournal(): bool {
+    foreach ($this->batch as $key => $value) {
+      if (str_starts_with($key, 'batch_data.remote_identifier_') && !empty($value)) {
+        return TRUE;
+      }
+    }
+    return FALSE;
+  }
+
+  /**
    * The pair of journal files for this batch's cross-instance transfer.
    *
    * Each is named for the instance it is pushed to - e.g. on a normal

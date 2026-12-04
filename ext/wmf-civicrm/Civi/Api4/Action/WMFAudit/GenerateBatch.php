@@ -10,6 +10,7 @@ use Civi\Api4\BatchFinancialBreakdown;
 use Civi\Api4\Contribution;
 use Civi\Api4\Generic\AbstractAction;
 use Civi\Api4\Generic\Result;
+use Civi\WMFBatch\BatchState;
 use Civi\WMFBatch\BatchSummaryMailer;
 use Civi\WMFBatch\BatchValidator;
 use Civi\WMFBatch\FinanceConstants;
@@ -161,32 +162,16 @@ class GenerateBatch extends AbstractAction {
       $this->log = array_merge($this->log, $validator->getLog());
       $this->batches[$batch['name']]['is_valid'] = $validator->isValid();
       $this->batches[$batch['name']]['status_id:name'] = $validator->getStatus();
-      if ($this->isExportLocked($batch)) {
-        $this->handleExportLockedBatch($batch, $record);
+      $state = new BatchState($batch, $this->getJournalGenerator($batch));
+      try {
+        $record['state'] = $state->get($validator->isValid());
       }
-      elseif ($this->getBatchValue($batch['name'], 'is_valid')) {
-        try {
-          [$record['csv'], $isComplete] = $this->writeJournalToCsv($this->getRowsWithReversals($batchedData, $batch['name']), $batch);
-        }
-        catch (\Exception $e) {
-          $this->log('Batch ' . $batch['name'] . ' failed to generate journal: ' . $e->getMessage());
-          \Civi::log('wmf')->alert('{subject} {message}', [
-            'subject' => $batch['name'] . ' failed to generate journal',
-            'message' => $e->getMessage(),
-            'batch' => $batch['name'],
-          ]);
-          $record['validation']['journal_generation'] = $e->getMessage();
-          $isComplete = FALSE;
-        }
-        if (!$isComplete) {
-          $this->log('Batch has missing GL data & hence not closed ' . $batch['name']);
-        }
-        elseif ($this->outputMethod === 'api') {
-          $record = array_merge($record, $this->pushWithLock($batch, $record['csv'], TRUE));
-        }
+      catch (\Throwable $e) {
+        $record['state'] = NULL;
+        $this->alert($batch['name'] . ' export state could not be worked out', $e->getMessage(), $batch['name']);
       }
-      else {
-        $this->log('Batch not valid & hence not closed ' . $batch['name']);
+      if ($record['state']) {
+        $this->actOnState($batch, $state, $batchedData, $record);
       }
 
       if (!$this->isOutputRows) {
@@ -199,25 +184,109 @@ class GenerateBatch extends AbstractAction {
   }
 
   /**
-   * Has any of this batch's journals been pushed to Intacct?
+   * @see BatchState
+   *
+   * @throws \CRM_Core_Exception
+   * @throws \League\Csv\Exception
    */
-  private function isPushed(array $batch): bool {
-    foreach ($batch as $key => $value) {
-      if (str_starts_with($key, 'batch_data.remote_identifier_') && !empty($value)) {
-        return TRUE;
-      }
+  private function actOnState(array $batch, BatchState $state, array $batchedData, array &$record): void {
+    switch ($record['state']) {
+      case BatchState::EXPORTED:
+      case BatchState::PARTIALLY_EXPORTED:
+        $this->handleExportLockedBatch($batch, $record);
+        return;
+
+      case BatchState::BROKEN:
+        $record['state_explanation'] = $state->getExplanation();
+        if (file_exists($this->getFilePath($batch['name'], 'journals'))) {
+          $this->handleExportLockedBatch($batch, $record);
+        }
+        elseif (!$this->isDryRun) {
+          $this->alert($batch['name'] . ' drafts do not match the journal in Intacct', $state->getExplanation(), $batch['name']);
+          $this->setNeedsAttention($batch);
+        }
+        return;
+
+      case BatchState::HUNG:
+        if (!$this->isDryRun) {
+          $this->alert($batch['name'] . ' is in Intacct but its files were never finalised', 'The batch needs recovering - its draft files are being kept.', $batch['name']);
+        }
+        return;
+
+      default:
+        // Initial, Drafted or an orphaned remote identifier.
+        $this->generateAndPush($batch, $batchedData, $record);
     }
-    return FALSE;
   }
 
   /**
-   * Once pushed, the batch's files are the record of what went to Intacct, so
-   * they are not regenerated.
-   *
-   * @see https://wikitech.wikimedia.org/wiki/Fundraising/Data_and_flow/Intacct#Exported_batches
+   * @throws \CRM_Core_Exception
    */
-  private function isExportLocked(array $batch): bool {
-    return $this->isPushed($batch) && file_exists($this->getFilePath($batch['name'], 'journals'));
+  private function generateAndPush(array $batch, array $batchedData, array &$record): void {
+    if (!$this->getBatchValue($batch['name'], 'is_valid')) {
+      $this->log('Batch not valid & hence not closed ' . $batch['name']);
+      return;
+    }
+    if ($this->isOutputCsv) {
+      $this->resetToInitial($batch);
+    }
+    try {
+      [$record['csv'], $isComplete] = $this->writeJournalToCsv($this->getRowsWithReversals($batchedData, $batch['name']), $batch);
+    }
+    catch (\Exception $e) {
+      $this->alert($batch['name'] . ' failed to generate journal', $e->getMessage(), $batch['name']);
+      $record['validation']['journal_generation'] = $e->getMessage();
+      $isComplete = FALSE;
+    }
+    if (!$isComplete) {
+      $this->log('Batch has missing GL data & hence not closed ' . $batch['name']);
+    }
+    elseif ($this->outputMethod === 'api') {
+      $record = array_merge($record, $this->pushWithLock($batch, $record['csv'], TRUE));
+    }
+  }
+
+  /**
+   * Clear what an earlier generation left before regenerating - its files &,
+   * unless this is a dry run or a push was confirmed (a remote identifier is
+   * recorded), the amounts & breakdown. Remote identifiers are kept - a
+   * confirmed push overwrites them.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  private function resetToInitial(array $batch): void {
+    $journalGenerator = $this->getJournalGenerator($batch);
+    $journalGenerator->deleteFiles();
+    if ($this->isDryRun || $journalGenerator->hasRemoteJournal()) {
+      return;
+    }
+    $values = [];
+    foreach ($batch as $key => $value) {
+      if (str_starts_with($key, 'batch_data.amount_journaled_to_') && $value !== NULL && $value !== '') {
+        $values[$key] = NULL;
+      }
+    }
+    if ($values) {
+      Batch::update(FALSE)->addWhere('id', '=', $batch['id'])->setValues($values)->execute();
+    }
+    BatchFinancialBreakdown::delete(FALSE)->addWhere('batch_id', '=', $batch['id'])->execute();
+  }
+
+  private function setNeedsAttention(array $batch): void {
+    Batch::update(FALSE)
+      ->addWhere('id', '=', $batch['id'])
+      ->addValue('status_id:name', 'needs_attention')
+      ->execute();
+    $this->batches[$batch['name']]['status_id:name'] = 'needs_attention';
+  }
+
+  private function alert(string $subject, string $message, string $batchName): void {
+    $this->log($subject . ': ' . $message);
+    \Civi::log('wmf')->alert('{subject} {message}', [
+      'subject' => $subject,
+      'message' => $message,
+      'batch' => $batchName,
+    ]);
   }
 
   /**
@@ -250,23 +319,12 @@ class GenerateBatch extends AbstractAction {
    */
   private function getExportedJournalFiles(array $batch): array {
     $isEndowmentGateway = $this->batchSummary[$batch['name']]['is_endowment_gateway'];
-    $csvFiles = ['journal_file' => $this->getPrimaryJournalFile($batch['name'])];
+    $csvFiles = ['journal_file' => $this->getJournalGenerator($batch)->getPrimaryJournalFile()];
     $transferAmount = $batch[$isEndowmentGateway ? 'batch_data.amount_journaled_to_foundation' : 'batch_data.amount_journaled_to_endowment'] ?? 0;
     if (!(float) $transferAmount) {
       return $csvFiles;
     }
     return $csvFiles + $this->getJournalGenerator($batch)->getTransferJournalFiles();
-  }
-
-  private function getPrimaryJournalFile(string $batchName, bool $isDraft = FALSE): array {
-    $isEndowmentGateway = $this->batchSummary[$batchName]['is_endowment_gateway'];
-    return [
-      'file' => $this->getFilePath($batchName, 'journals', $isDraft),
-      'is_journal' => TRUE,
-      'instance' => $isEndowmentGateway ? 'endowment' : 'foundation',
-      'suffix' => '',
-      'remote_descriptor' => $isEndowmentGateway ? 'endowment_instance' : 'foundation',
-    ];
   }
 
   /**
@@ -294,16 +352,8 @@ class GenerateBatch extends AbstractAction {
           // PushToFinance may already have set the batch Exported, which no
           // later run would pick up - needs_attention means it will be.
           $this->log($batch['name'] . ' is in Intacct but recording it failed: ' . $e->getMessage());
-          \Civi::log('wmf')->alert('{subject} {message}', [
-            'subject' => $batch['name'] . ' is in Intacct but recording it failed',
-            'message' => $e->getMessage(),
-            'batch' => $batch['name'],
-          ]);
-          Batch::update(FALSE)
-            ->addWhere('id', '=', $batch['id'])
-            ->addValue('status_id:name', 'needs_attention')
-            ->execute();
-          $this->batches[$batch['name']]['status_id:name'] = 'needs_attention';
+          $this->alert($batch['name'] . ' is in Intacct but recording it failed', $e->getMessage(), $batch['name']);
+          $this->setNeedsAttention($batch);
           $outcome['upload_errors'] = trim(($outcome['upload_errors'] ?? '') . ' recording the pushed journal failed: ' . $e->getMessage());
         }
       }
@@ -448,10 +498,7 @@ class GenerateBatch extends AbstractAction {
         throw new \CRM_Core_Exception('No journal rows for batch ' . $batchName);
       }
       $journalGenerator = $this->getJournalGenerator($batch);
-      // The batch isn't locked, so no file on disk is a record of what was
-      // sent - start clean. The files are drafts until Intacct confirms a
-      // journal.
-      $journalGenerator->deleteFiles();
+      // The files are drafts until Intacct confirms a journal.
       $batchJournalWriter = $this->getBatchJournalWriter($batchName);
       $batchJournalWriter->insertAll($csv_rows);
       $this->batchSummary[$batchName]['accounts'] = $journalGenerator->getAccountTotals($csv_rows);
@@ -476,7 +523,7 @@ class GenerateBatch extends AbstractAction {
         }
         $detailWriter->insertOne($formattedRow);
       }
-      $primaryJournalFile = $this->getPrimaryJournalFile($batchName, TRUE);
+      $primaryJournalFile = $journalGenerator->getPrimaryJournalFile(TRUE);
       $csvFiles = [
         'journal_file' => $primaryJournalFile,
         'detail_file' => ['file' => $detailWriter ? $detailWriter->getPathname() : NULL, 'is_journal' => FALSE, 'instance' => $primaryJournalFile['instance'], 'suffix' => ''],

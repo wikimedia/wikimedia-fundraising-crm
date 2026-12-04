@@ -54,6 +54,11 @@ class BaseAuditTestCase extends TestCase {
    */
   protected array $webResponses = [];
 
+  /**
+   * Where this test's journal files are written - see setUp().
+   */
+  private string $intactFilesDirectory = '';
+
   public function setUp(): void {
     // This sets the working log directory to the CiviCRM upload directory.
     // It is found under sites/default/files/civicrm/upload & is web-writable,
@@ -62,9 +67,20 @@ class BaseAuditTestCase extends TestCase {
     $this->setSetting('wmf_audit_directory_payments_log', __DIR__ . '/data/logs/');
     $this->setAuditBaseDirectory();
     parent::setUp();
+    // Each test writes its journal files to a directory of its own, so drafts
+    // left by another test can't send a run to Intacct to check them.
+    $this->intactFilesDirectory = rtrim($this->getTempDir(), '/');
+    $this->setSetting('wmf_audit_intact_files', $this->intactFilesDirectory);
+    $this->setSetting('intacct_allowed_upload_folders', [$this->intactFilesDirectory]);
   }
 
   public function tearDown(): void {
+    if ($this->intactFilesDirectory && is_dir($this->intactFilesDirectory)) {
+      foreach (glob($this->intactFilesDirectory . '/*') ?: [] as $file) {
+        unlink($file);
+      }
+      rmdir($this->intactFilesDirectory);
+    }
     Connection::resetTestClient();
     Connection::resetTestXmlClient();
     $this->restoreMovedReconFiles();
