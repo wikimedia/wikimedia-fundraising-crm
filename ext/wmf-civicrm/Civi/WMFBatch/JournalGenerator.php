@@ -133,6 +133,36 @@ class JournalGenerator {
   }
 
   /**
+   * Donations less refunds per GL code & fund in the batch's final details
+   * file - what was exported.
+   *
+   * @return float[]
+   *   Keyed by e.g. '43481 annual_fund'.
+   *
+   * @throws \CRM_Core_Exception
+   * @throws \League\Csv\Exception
+   */
+  public function getExportedAccountTotals(): array {
+    $reader = Reader::from($this->getFilePath('details'));
+    $reader->setHeaderOffset(0);
+    $missing = array_diff(['type', 'journal:ACCT_NO', 'is_endowment', 'DEBIT', 'CREDIT'], $reader->getHeader());
+    if ($missing) {
+      throw new \CRM_Core_Exception('The details file has no ' . implode(', ', $missing) . ' column');
+    }
+    $revenueTypes = [FinanceConstants::JOURNAL_ROW_TYPES['donation'], FinanceConstants::JOURNAL_ROW_TYPES['refund']];
+    $totals = [];
+    foreach ($reader->getRecords() as $row) {
+      // As getAccountTotals().
+      if (!in_array($row['type'], $revenueTypes, TRUE) || empty($row['journal:ACCT_NO'])) {
+        continue;
+      }
+      $key = $row['journal:ACCT_NO'] . ' ' . ($row['is_endowment'] ? 'endowment_fund' : 'annual_fund');
+      $totals[$key] = ($totals[$key] ?? 0) + (float) $row['CREDIT'] - (float) $row['DEBIT'];
+    }
+    return $totals;
+  }
+
+  /**
    * Is the row donations or refunds, rather than fees, adjustments or balancing.
    */
   public static function isRevenue(array $row): bool {

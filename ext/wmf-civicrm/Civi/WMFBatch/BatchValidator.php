@@ -4,6 +4,7 @@ namespace Civi\WMFBatch;
 
 use Brick\Money\Money;
 use Civi\Api4\Batch;
+use Civi\Api4\BatchFinancialBreakdown;
 
 /**
  * Checks one settlement batch's journal rows add up to its settled totals,
@@ -117,7 +118,9 @@ class BatchValidator {
       'settled' => $result['expected']['settled'] - $result['totals']['settled'],
     ];
     $this->adjustManualBatchSecondaryTotals($result);
-    $this->isValid = empty(array_filter($result['validation']));
+    $result['gl_code_discrepancies'] = $this->getGLCodeDiscrepancies($journalRows);
+    $this->isValid = empty(array_filter($result['validation'])) && empty($result['gl_code_discrepancies']);
+    $result['is_valid'] = $this->isValid;
     $this->log($batch['name'] . ' ' . ($this->isValid ? 'has valid totals' : ' has a discrepancy '));
     if ($this->isValid) {
       $update = Batch::update(FALSE)
@@ -135,23 +138,86 @@ class BatchValidator {
       $this->log($batch['name'] . ' has been validated');
     }
     else {
-      $result['explanation'] = trim(BatchDiscrepancyExplainer::explain($result['validation'], $batch['batch_data.settlement_currency']) . ' ' . $this->getFilesToCheck());
+      $isSettlementDiscrepancy = (bool) array_filter($result['validation']);
+      $result['explanation'] = trim(BatchDiscrepancyExplainer::explain($result['validation'], $batch['batch_data.settlement_currency'])
+        . ($result['gl_code_discrepancies'] ? ' The amounts per GL code & fund no longer match what was journaled (' . implode(', ', array_keys($result['gl_code_discrepancies'])) . ').' : '')
+        // The audit file can only explain settlement discrepancies.
+        . ($isSettlementDiscrepancy ? ' ' . $this->getFilesToCheck() : ''));
       $this->log($batch['name'] . ': ' . $result['explanation']);
       foreach (array_filter($result['validation']) as $key => $value) {
         if ($key !== 'count') {
           $value = \Civi::format()->money($value, $batch['batch_data.settlement_currency']);
         }
         $this->log($key . " has discrepancy of $value (expected {$result['expected'][$key]}, actual {$result['totals'][$key]} ). Batch needs attention");
-        $this->batch['status_id:name'] = 'needs_attention';
-        Batch::update(FALSE)
-          ->addValue('batch_data.last_attempted_validation_date', gmdate('Y-m-d H:i:s'))
-          ->addValue('batch_data.last_discrepancy', $result['validation']['settled'])
-          ->addValue('status_id:name', 'needs_attention')
-          ->addWhere('id', '=', $batch['id'])
-          ->execute();
       }
+      foreach ($result['gl_code_discrepancies'] as $glCodeAndFund => $amounts) {
+        $this->log("$glCodeAndFund journaled {$amounts['journaled']}, in the exported file {$amounts['exported']}, now {$amounts['current']}. Batch needs attention");
+      }
+      $this->batch['status_id:name'] = 'needs_attention';
+      Batch::update(FALSE)
+        ->addValue('batch_data.last_attempted_validation_date', gmdate('Y-m-d H:i:s'))
+        ->addValue('batch_data.last_discrepancy', $result['validation']['settled'])
+        ->addValue('status_id:name', 'needs_attention')
+        ->addWhere('id', '=', $batch['id'])
+        ->execute();
     }
     return $result;
+  }
+
+  /**
+   * For a finalised batch, compare per GL code & fund the BatchFinancialBreakdown
+   * recorded at export, the final details file & what the batch would journal
+   * now.
+   *
+   * Batches that aren't finalised, or were exported before breakdowns were
+   * recorded, have nothing to compare with.
+   *
+   * @return array
+   *   Keyed by e.g. '43481 annual_fund', the 'journaled', 'exported' & 'current'
+   *   amounts wherever they differ.
+   *
+   * @throws \CRM_Core_Exception
+   * @throws \League\Csv\Exception
+   */
+  private function getGLCodeDiscrepancies(array $journalRows): array {
+    $journalGenerator = $this->getJournalGenerator();
+    if (!file_exists($journalGenerator->getFilePath('journals')) || !file_exists($journalGenerator->getFilePath('details')) || !$journalGenerator->hasRemoteJournal()) {
+      return [];
+    }
+    $journaled = [];
+    foreach (BatchFinancialBreakdown::get(FALSE)->addWhere('batch_id', '=', $this->batch['id'])->execute() as $row) {
+      $key = $row['gl_code'] . ' ' . ($row['is_endowment'] ? 'endowment_fund' : 'annual_fund');
+      $journaled[$key] = ($journaled[$key] ?? 0) + $row['amount'];
+    }
+    if (!$journaled) {
+      return [];
+    }
+    try {
+      $exported = $journalGenerator->getExportedAccountTotals();
+    }
+    catch (\Exception $e) {
+      $this->log($this->batch['name'] . ' GL codes not checked - the exported details file could not be read: ' . $e->getMessage());
+      return [];
+    }
+    $current = [];
+    foreach ($journalGenerator->getAccountTotals($journalRows) as $account => $totals) {
+      foreach (['annual_fund', 'endowment_fund'] as $fund) {
+        $current[$account . ' ' . $fund] = (float) (string) $totals[$fund]->getAmount();
+      }
+    }
+    $discrepancies = [];
+    foreach (array_keys($journaled + $exported + $current) as $key) {
+      // + 0.0 turns a rounded -0.0 into 0.0, which compare equal as strings.
+      $amounts = [
+        'journaled' => round($journaled[$key] ?? 0, 2) + 0.0,
+        'exported' => round($exported[$key] ?? 0, 2) + 0.0,
+        'current' => round($current[$key] ?? 0, 2) + 0.0,
+      ];
+      if (count(array_unique($amounts)) > 1) {
+        $discrepancies[$key] = $amounts;
+      }
+    }
+    return $discrepancies;
   }
 
   /**

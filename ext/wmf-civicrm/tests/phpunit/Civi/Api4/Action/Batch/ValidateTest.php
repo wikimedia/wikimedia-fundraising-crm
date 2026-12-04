@@ -3,6 +3,9 @@
 namespace Civi\Api4\Action\Batch;
 
 use Civi\Api4\Batch;
+use Civi\Api4\BatchFinancialBreakdown;
+use Civi\Api4\Contribution;
+use Civi\Api4\WMFAudit;
 use Civi\WMFAudit\BaseAuditTestCase;
 
 /**
@@ -67,8 +70,64 @@ class ValidateTest extends BaseAuditTestCase {
     $this->assertEquals('needs_attention', $batch['status_id:name'], 'A previously-Exported batch that no longer reconciles should be flagged for attention');
   }
 
-  private function createQueueContribution(string $batchName, float $amount, string $currency, string $settlementDate): void {
-    $this->createTestEntity('Contribution', [
+  /**
+   * An exported batch whose amounts per GL code no longer match what was
+   * journaled is flagged, even though its totals still add up.
+   */
+  public function testExportedBatchWithChangedGLCodeIsFlagged(): void {
+    [$batchID, $contributionID] = $this->exportBatch('adyen_4194_USD');
+    $result = Batch::validate(FALSE)->addWhere('id', '=', $batchID)->execute()->first();
+    $this->assertEquals([], $result['gl_code_discrepancies']);
+
+    Contribution::update(FALSE)->addWhere('id', '=', $contributionID)->addValue('Gift_Data.gl_code', 'GL43485')->execute();
+    $result = Batch::validate(FALSE)->addWhere('id', '=', $batchID)->execute()->first();
+    $this->assertEquals([
+      '43481 annual_fund' => ['journaled' => 10.0, 'exported' => 10.0, 'current' => 0.0],
+      '43485 annual_fund' => ['journaled' => 0.0, 'exported' => 0.0, 'current' => 10.0],
+    ], $result['gl_code_discrepancies']);
+    $batch = Batch::get(FALSE)->addSelect('status_id:name', 'batch_data.last_discrepancy')->addWhere('id', '=', $batchID)->execute()->single();
+    $this->assertEquals('needs_attention', $batch['status_id:name']);
+    // The settlement totals still match.
+    $this->assertEquals(0, $batch['batch_data.last_discrepancy']);
+  }
+
+  /**
+   * A breakdown that doesn't match the exported details file is flagged.
+   */
+  public function testBreakdownNotMatchingExportedFileIsFlagged(): void {
+    [$batchID] = $this->exportBatch('adyen_4195_USD');
+    BatchFinancialBreakdown::update(FALSE)->addWhere('batch_id', '=', $batchID)->addValue('amount', 12)->execute();
+    $result = Batch::validate(FALSE)->addWhere('id', '=', $batchID)->execute()->first();
+    $this->assertEquals([
+      '43481 annual_fund' => ['journaled' => 12.0, 'exported' => 10.0, 'current' => 10.0],
+    ], $result['gl_code_discrepancies']);
+  }
+
+  /**
+   * Export a batch of one 10 USD Mobile Banner (GL 43481) donation through the
+   * mocked Intacct api.
+   *
+   * @return int[]
+   *   The batch & contribution ids.
+   */
+  private function exportBatch(string $batchName): array {
+    $contributionID = $this->createQueueContribution($batchName, 10.00, 'USD', '2026-01-26');
+    $batchID = $this->createBatchEntity($batchName, 'USD', '2026-01-26', 10.00, 1, 'total_verified');
+    $this->addBatchWebResponses('10.00');
+    $this->mockIntacct();
+    WMFAudit::generateBatch(FALSE)
+      ->setId($batchID)
+      ->setIsDryRun(FALSE)
+      ->setIsOutputCsv(TRUE)
+      ->setOutputMethod('api')
+      ->setEmailSummaryAddress('')
+      ->execute();
+    $this->assertEquals('Exported', Batch::get(FALSE)->addSelect('status_id:name')->addWhere('id', '=', $batchID)->execute()->single()['status_id:name']);
+    return [$batchID, $contributionID];
+  }
+
+  private function createQueueContribution(string $batchName, float $amount, string $currency, string $settlementDate): int {
+    return $this->createTestEntity('Contribution', [
       'receive_date' => date('Y-m-d H:i:s'),
       'total_amount' => $amount,
       'currency' => $currency,
@@ -81,7 +140,7 @@ class ValidateTest extends BaseAuditTestCase {
       'contribution_settlement.settled_donation_amount' => $amount,
       'contribution_settlement.settlement_currency' => $currency,
       'contribution_settlement.settlement_date' => $settlementDate,
-    ]);
+    ])['id'];
   }
 
   private function createBatchEntity(string $batchName, string $currency, string $settlementDate, float $net, int $itemCount, string $status): int {

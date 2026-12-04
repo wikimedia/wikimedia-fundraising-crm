@@ -236,6 +236,7 @@ class GenerateBatch extends AbstractAction {
     catch (\Exception $e) {
       $this->alert($batch['name'] . ' failed to generate journal', $e->getMessage(), $batch['name']);
       $record['validation']['journal_generation'] = $e->getMessage();
+      $record['is_valid'] = $this->batches[$batch['name']]['is_valid'] = FALSE;
       $isComplete = FALSE;
     }
     if (!$isComplete) {
@@ -626,7 +627,7 @@ class GenerateBatch extends AbstractAction {
       if ($row['batch']['mode_id:name'] !== 'Automatic Batch') {
         $offlineResult[] = $row;
         $batchName = $row['batch']['name'];
-        $isFailed = !empty(array_filter($row['validation'])) || !empty($this->incompleteRows[$batchName]);
+        $isFailed = empty($row['is_valid']) || !empty($this->incompleteRows[$batchName]);
         if ($isFailed && $this->isRecentOfflineBatch($row['batch'])) {
           unset($mainBatches[$batchName], $mainIncompleteRows[$batchName]);
           continue;

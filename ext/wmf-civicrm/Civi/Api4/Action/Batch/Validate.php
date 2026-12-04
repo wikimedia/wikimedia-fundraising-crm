@@ -43,7 +43,7 @@ class Validate extends BasicBatchAction {
       ->setEmailSummaryAddress('')
       ->setId($item['id'])
       ->execute()->first() ?? [];
-    $isValid = empty(array_filter($record['validation'] ?? []));
+    $isValid = !empty($record['is_valid']);
 
     if (in_array($statusBefore, ['validated', 'Exported'], TRUE) && !$isValid) {
       \Civi::log('wmf')->alert('{subject} {message}', [
@@ -52,6 +52,7 @@ class Validate extends BasicBatchAction {
         'batch' => $item['name'],
         'previous_status' => $statusBefore,
         'validation' => $record['validation'] ?? [],
+        'gl_code_discrepancies' => $record['gl_code_discrepancies'] ?? [],
         'explanation' => $record['explanation'] ?? '',
         'changes_since_export' => $record['changes_since_export'] ?? [],
       ]);

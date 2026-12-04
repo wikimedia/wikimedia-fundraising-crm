@@ -140,7 +140,7 @@ class BatchSummaryMailer {
       }
 
       foreach ($this->result as $batch) {
-        if (!empty(array_filter($batch['validation']))) {
+        if (empty($batch['is_valid'])) {
           $invalidBatches++;
         }
       }
