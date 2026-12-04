@@ -37,7 +37,7 @@ trait ConversionsTrait {
   private function getConversions(string $destination, string $maxAge, ?string $clickType = NULL): array {
     $query = ContributionTracking::get(FALSE)
       ->addSelect(
-        'contribution_id', 'ad_param_id:name', 'ad_click_identifier', 'tracking_date', 'utm_medium', 'utm_campaign',
+        'contribution_id', 'ad_param_id:name', 'ad_click_identifier', 'tracking_date', 'utm_campaign', 'utm_medium', 'utm_source',
         'contribution_id.receive_date', 'contribution_id.total_amount', 'contribution_id.contribution_recur_id',
         'contribution_id.contact_id.created_date', 'recur.frequency_unit',
         'ppmc.id', 'ppmc.amount', 'ppmc.currency', 'ppmc.frequency_unit'
@@ -97,8 +97,9 @@ trait ConversionsTrait {
         'click_type' => $row['ad_param_id:name'],
         'click_id' => $row['ad_click_identifier'],
         'tracking_date' => $row['tracking_date'],
-        'utm_medium' => $row['utm_medium'],
         'utm_campaign' => $row['utm_campaign'],
+        'utm_medium' => $row['utm_medium'],
+        'utm_source' => $row['utm_source'],
         'receive_date' => $receiveDate,
         'contact_created_date' => $row['contribution_id.contact_id.created_date'],
         'otg_amount' => $otgAmount,
