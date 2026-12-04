@@ -7,6 +7,7 @@ use Civi\Api4\Contact;
 use Civi\Api4\Contribution;
 use Civi\Api4\ContributionSoft;
 use Civi\Api4\CustomField;
+use Civi\Api4\Generic\Result;
 use Civi\Api4\Mailing;
 use Civi\Api4\MailingProviderData;
 use Civi\Test\EntityTrait;
@@ -44,6 +45,7 @@ class GiftCodingTest extends TestCase {
    * Run the notification queue and get the recipients of the sent emails.
    */
   protected function sendNotifications(): array {
+    \CRM_Utils_Time::setTime('+61 seconds');
     $runner = new \CRM_Queue_Runner([
       'queue' => \Civi::queue(self::NOTIFICATION_QUEUE_NAME, ['type' => 'Sql']),
       'errorMode' => \CRM_Queue_Runner::ERROR_ABORT,
@@ -116,11 +118,13 @@ class GiftCodingTest extends TestCase {
       ->execute()->single()['Major_Gifts_Engagement.Contribution'];
   }
 
-  protected function setRelationshipManager(): void {
+  protected function setRelationshipManager(?int $contactID = NULL, string $identifier = 'relationship_manager'): int {
+    $relationshipManagerID = $this->createIndividual([], $identifier);
     Contact::update(FALSE)
-      ->addValue('Prospect.Relationship_Manager', $this->createIndividual([], 'relationship_manager'))
-      ->addWhere('id', '=', $this->donorID)
+      ->addValue('Prospect.Relationship_Manager', $relationshipManagerID)
+      ->addWhere('id', '=', $contactID ?? $this->donorID)
       ->execute();
+    return $relationshipManagerID;
   }
 
   /**
@@ -193,17 +197,19 @@ class GiftCodingTest extends TestCase {
 
   /**
    * A Scheduled MG Engagement activity targeting the donor is completed and
-   * linked to the contribution, and its Appeal value is copied onto the contribution.
+   * linked to the contribution, with no extra one for a major gift, and its
+   * Appeal value is copied onto the contribution.
    */
   public function testDonorMGEngagementActivityCompleted(): void {
     $activityID = $this->createActivity('Major Gifts Engagement', [
+      'source_contact_id' => $this->createIndividual([], 'staffer'),
       'Major_Gifts_Engagement.Appeal:name' => 'facebook',
     ]);
 
-    $contribution = $this->createDirectMailContribution();
+    $contribution = $this->createDirectMailContribution(['total_amount' => 10000]);
 
     $this->assertEquals('Completed', $this->getActivityStatus($activityID));
-    $this->assertEquals($contribution['id'], $this->getActivityContributionID($activityID));
+    $this->assertEquals($activityID, $this->getMGEngagementActivities($contribution['id'])->single()['id']);
     $updated = $this->getContribution($contribution['id']);
     $this->assertEquals('facebook', $updated['Gift_Data.Appeal:name']);
     $this->assertEquals('MG_Engagement', $updated['Appeal_Change_Reason.Change_Reason:name']);
@@ -243,23 +249,28 @@ class GiftCodingTest extends TestCase {
   }
 
   /**
-   * A DAF gift on an organization gets MGGO from the DAF soft credit contact's Relationship Manager.
+   * A DAF gift on an organization gets MGGO from the DAF soft credit contact's
+   * Relationship Manager, who is assigned the major gift's auto-created MG Engagement activity.
    */
   public function testDAFSoftCreditRelationshipManagerSetsMGGOAppeal(): void {
-    $this->setRelationshipManager();
+    $relationshipManagerID = $this->setRelationshipManager();
     $contribution = $this->createDAFContribution([
       'contact_id' => $this->createOrganization(),
       'Gift_Data.Channel' => 'Other Offline',
       'Gift_Data.Appeal' => 'White Mail',
-      'receive_date' => '2025-03-01',
+      'total_amount' => 10000,
     ]);
+    $activityID = $this->getMGEngagementActivities($contribution['id'])->single()['id'];
 
     $this->createSoftCredit($contribution, $this->donorID);
 
     $updated = $this->getContribution($contribution['id']);
-    $this->assertEquals('MGGO25', $updated['Gift_Data.Appeal']);
+    $this->assertEquals('MGGO' . date('y'), $updated['Gift_Data.Appeal']);
     $this->assertEquals('Relationship_Manager', $updated['Appeal_Change_Reason.Change_Reason:name']);
     $this->assertEquals($this->donorID, $updated['Appeal_Change_Reason.Entity_ID']);
+    $activity = $this->getMGEngagementActivities($contribution['id'])->single();
+    $this->assertEquals($activityID, $activity['id']);
+    $this->assertEquals([$relationshipManagerID], $activity['assignee_contact_id']);
   }
 
   /**
@@ -464,24 +475,28 @@ class GiftCodingTest extends TestCase {
 
   /**
    * No match on the donor, but the individual holding the donor's DAF, related
-   * via the DAF soft credit, has a matching activity.
+   * via the DAF soft credit, has a matching activity, which replaces the
+   * major gift's auto-created one, so only its notification is sent.
    */
   public function testDAFSoftCreditRelatedContactFallback(): void {
-    $softCreditContactID = $this->createIndividual();
+    $softCreditContactID = $this->createIndividual([], 'soft_credit');
     $activityID = $this->createActivity('Major Gifts Engagement', [
       'target_contact_id' => [$softCreditContactID],
-      'source_contact_id' => $softCreditContactID,
+      'source_contact_id' => $this->createIndividual(['email_primary.email' => 'staffer@wikimedia.org'], 'staffer'),
       'Major_Gifts_Engagement.Appeal:name' => 'facebook',
     ]);
 
-    $contribution = $this->createDirectMailContribution(['contact_id' => $this->createOrganization()]);
+    $contribution = $this->createDirectMailContribution(['contact_id' => $this->createOrganization(), 'total_amount' => 10000]);
     $this->createSoftCredit($contribution, $softCreditContactID);
 
     $this->assertEquals('Completed', $this->getActivityStatus($activityID));
-    $this->assertEquals($contribution['id'], $this->getActivityContributionID($activityID));
+    $this->assertEquals($activityID, $this->getMGEngagementActivities($contribution['id'])->single()['id']);
     $updated = $this->getContribution($contribution['id']);
     $this->assertEquals('facebook', $updated['Gift_Data.Appeal:name']);
     $this->assertEquals('MG_Engagement', $updated['Appeal_Change_Reason.Change_Reason:name']);
+    $emails = $this->sendNotifications();
+    $this->assertCount(1, $emails);
+    $this->assertEquals('staffer@wikimedia.org', $emails[0]['recipient_email']);
   }
 
   /**
@@ -649,7 +664,7 @@ class GiftCodingTest extends TestCase {
   }
 
   /**
-   * A donation by an excluded contact is left unchanged.
+   * A donation by an excluded contact is left unchanged, with no MG Engagement activity for a major gift.
    */
   public function testExcludedDonorIsIgnored(): void {
     $this->setSetting('wmf_gift_coding_excluded_contacts', (string) $this->donorID);
@@ -658,10 +673,11 @@ class GiftCodingTest extends TestCase {
       'Major_Gifts_Engagement.Appeal:name' => 'facebook',
     ]);
 
-    $contribution = $this->createDirectMailContribution();
+    $contribution = $this->createDirectMailContribution(['total_amount' => 10000]);
 
     $this->assertEquals('Scheduled', $this->getActivityStatus($activityID));
     $this->assertEmpty($this->getContribution($contribution['id'])['Gift_Data.Appeal']);
+    $this->assertCount(0, $this->getMGEngagementActivities($contribution['id']));
   }
 
   /**
@@ -685,6 +701,56 @@ class GiftCodingTest extends TestCase {
 
     $this->assertEquals('Scheduled', $this->getActivityStatus($activityID));
     $this->assertEmpty($this->getContribution($contribution['id'])['Gift_Data.Appeal']);
+  }
+
+  /**
+   * A donation on an excluded contact completes the DAF soft credit contact's MG Engagement activity and takes its Appeal.
+   */
+  public function testExcludedDonorDAFSoftCreditContactActivityCompleted(): void {
+    $organizationID = $this->createOrganization();
+    $this->setSetting('wmf_gift_coding_excluded_contacts', (string) $organizationID);
+    $activityID = $this->createActivity('Major Gifts Engagement', [
+      'source_contact_id' => $this->createIndividual([], 'staffer'),
+      'Major_Gifts_Engagement.Appeal:name' => 'facebook',
+    ]);
+    $contribution = $this->createDirectMailContribution(['contact_id' => $organizationID]);
+
+    $this->createSoftCredit($contribution, $this->donorID);
+
+    $this->assertEquals('Completed', $this->getActivityStatus($activityID));
+    $this->assertEquals($contribution['id'], $this->getActivityContributionID($activityID));
+    $this->assertEquals('facebook', $this->getContribution($contribution['id'])['Gift_Data.Appeal:name']);
+  }
+
+  /**
+   * A major gift on an excluded contact gets MGGO and an MG Engagement activity on the DAF soft credit contact, assigned to their Relationship Manager.
+   */
+  public function testExcludedDonorDAFSoftCreditContactRelationshipManager(): void {
+    $organizationID = $this->createOrganization();
+    $this->setSetting('wmf_gift_coding_excluded_contacts', (string) $organizationID);
+    $relationshipManagerID = $this->setRelationshipManager();
+    $contribution = $this->createDAFContribution(['contact_id' => $organizationID, 'total_amount' => 10000]);
+    $this->assertCount(0, $this->getMGEngagementActivities($contribution['id']));
+
+    $this->createSoftCredit($contribution, $this->donorID);
+
+    $this->assertEquals('MGGO' . date('y'), $this->getContribution($contribution['id'])['Gift_Data.Appeal']);
+    $activity = $this->getMGEngagementActivities($contribution['id'])->single();
+    $this->assertEquals([$this->donorID], $activity['target_contact_id']);
+    $this->assertEquals([$relationshipManagerID], $activity['assignee_contact_id']);
+  }
+
+  /**
+   * A DAF soft credit on a major gift over 90 days old creates no MG Engagement activity.
+   */
+  public function testOldMajorGiftDAFSoftCreditCreatesNoMGEngagement(): void {
+    $organizationID = $this->createOrganization();
+    $this->setSetting('wmf_gift_coding_excluded_contacts', (string) $organizationID);
+    $contribution = $this->createDAFContribution(['contact_id' => $organizationID, 'total_amount' => 10000, 'receive_date' => '-91 days']);
+
+    $this->createSoftCredit($contribution, $this->donorID);
+
+    $this->assertCount(0, $this->getMGEngagementActivities($contribution['id']));
   }
 
   /**
@@ -741,6 +807,18 @@ class GiftCodingTest extends TestCase {
     $this->createDirectMailContribution();
 
     $this->assertEquals('Completed', $this->getActivityStatus($mgActivityID));
+  }
+
+  // ---------------------------------------------------------------------
+  // MG Engagement notifications and major gift activities
+  // ---------------------------------------------------------------------
+
+  protected function getMGEngagementActivities(int $contributionID): Result {
+    return Activity::get(FALSE)
+      ->addSelect('status_id:name', 'source_contact_id', 'target_contact_id', 'assignee_contact_id')
+      ->addWhere('activity_type_id:name', '=', 'Major Gifts Engagement')
+      ->addWhere('Major_Gifts_Engagement.Contribution', '=', $contributionID)
+      ->execute();
   }
 
   /**
@@ -831,6 +909,31 @@ class GiftCodingTest extends TestCase {
   }
 
   /**
+   * The source contact completing their own MG Engagement activity still notifies its assignee.
+   */
+  public function testMGEngagementCompletedBySourceContactNotifiesAssignee(): void {
+    $sourceContactID = $this->createIndividual(['email_primary.email' => 'staffer@wikimedia.org'], 'staffer');
+    $activityID = $this->createActivity('Major Gifts Engagement', [
+      'source_contact_id' => $sourceContactID,
+      'assignee_contact_id' => [$this->createIndividual(['email_primary.email' => 'assignee@wikimedia.org'], 'assignee')],
+    ]);
+    \CRM_Core_Session::singleton()->set('userID', $sourceContactID);
+
+    try {
+      Activity::update(FALSE)
+        ->addValue('status_id:name', 'Completed')
+        ->addValue('activity_type_id:name', 'Major Gifts Engagement')
+        ->addWhere('id', '=', $activityID)
+        ->execute();
+    }
+    finally {
+      \CRM_Core_Session::singleton()->set('userID', NULL);
+    }
+
+    $this->assertEquals('assignee@wikimedia.org', $this->sendNotifications()[0]['recipient_email']);
+  }
+
+  /**
    * A Direct Mail / Direct Mail Upload match never sends a notification -
    * only Major Gifts Engagement completion does.
    */
@@ -842,6 +945,65 @@ class GiftCodingTest extends TestCase {
     $this->createDirectMailContribution();
 
     $this->assertCount(0, $this->sendNotifications());
+  }
+
+  /**
+   * A major gift $10k+ without a linked MG Engagement activity gets a completed one assigned to the donor's Relationship Manager, who is notified.
+   */
+  public function testMajorGiftCreatesMGEngagementAssignedToRelationshipManager(): void {
+    $relationshipManagerID = $this->setRelationshipManager();
+    $this->createTestEntity('Email', ['contact_id' => $relationshipManagerID, 'email' => 'manager@wikimedia.org']);
+
+    $contribution = $this->createContribution(['contact_id' => $this->donorID, 'total_amount' => 10000]);
+
+    $activity = $this->getMGEngagementActivities($contribution['id'])->single();
+    $this->assertEquals('Completed', $activity['status_id:name']);
+    $this->assertEquals(\CRM_Core_BAO_Domain::getDomain()->contact_id, $activity['source_contact_id']);
+    $this->assertEquals([$this->donorID], $activity['target_contact_id']);
+    $this->assertEquals([$relationshipManagerID], $activity['assignee_contact_id']);
+    $emails = $this->sendNotifications();
+    $this->assertCount(1, $emails);
+    $this->assertEquals('manager@wikimedia.org', $emails[0]['recipient_email']);
+    $this->assertStringContainsString('We received an unexpected donation of', $emails[0]['body']);
+  }
+
+  /**
+   * A major gift $10k+ from a donor without a Relationship Manager gets a completed MG Engagement activity assigned to their follower.
+   */
+  public function testMajorGiftCreatesMGEngagementAssignedToFollower(): void {
+    $followerID = $this->createIndividual([], 'follower');
+    Contact::update(FALSE)
+      ->addValue('Prospect.Followed_by', $followerID)
+      ->addWhere('id', '=', $this->donorID)
+      ->execute();
+
+    $contribution = $this->createContribution(['contact_id' => $this->donorID, 'total_amount' => 10000]);
+
+    $this->assertEquals([$followerID], $this->getMGEngagementActivities($contribution['id'])->single()['assignee_contact_id']);
+  }
+
+  /**
+   * A major gift $10k+ from a donor without a Relationship Manager gets an unassigned MG Engagement activity, notifying the fallback email, not the donor.
+   */
+  public function testMajorGiftWithoutRelationshipManagerCreatesUnassignedMGEngagement(): void {
+    $this->setSetting('wmf_mg_fallback_notification_email', 'fallback@wikimedia.org');
+    $this->createTestEntity('Email', ['contact_id' => $this->donorID, 'email' => 'donor@wikimedia.org']);
+
+    $contribution = $this->createContribution(['contact_id' => $this->donorID, 'total_amount' => 10000]);
+
+    $this->assertEmpty($this->getMGEngagementActivities($contribution['id'])->single()['assignee_contact_id']);
+    $emails = $this->sendNotifications();
+    $this->assertCount(1, $emails);
+    $this->assertEquals('fallback@wikimedia.org', $emails[0]['recipient_email']);
+  }
+
+  /**
+   * A donation below the major gift threshold gets no MG Engagement activity.
+   */
+  public function testDonationBelowThresholdCreatesNoMGEngagement(): void {
+    $contribution = $this->createContribution(['contact_id' => $this->donorID, 'total_amount' => 9999.99]);
+
+    $this->assertCount(0, $this->getMGEngagementActivities($contribution['id']));
   }
 
   // ---------------------------------------------------------------------
