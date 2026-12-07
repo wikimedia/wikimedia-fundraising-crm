@@ -549,6 +549,20 @@ return [
       ],
       'unique' => TRUE,
     ],
+    'index_contribution_tracking_id' => [
+      'name' => 'index_contribution_tracking_id',
+      'fields' => [
+        'contribution_tracking_id' => TRUE,
+      ],
+      'unique' => FALSE,
+    ],
+    'index_ts' => [
+      'name' => 'index_ts',
+      'fields' => [
+        'ts' => TRUE,
+      ],
+      'unique' => FALSE,
+    ],
   ],
 ];
 
