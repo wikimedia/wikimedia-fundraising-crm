@@ -6212,6 +6212,24 @@ v.channel IS NULL AND c.id = 131486342;",
   }
 
   /**
+   * Create AdConversionExport table from entityType.
+   */
+  public function upgrade_5315(): bool {
+    E::schema()->createEntityTable('schema/AdConversionExport.entityType.php');
+    return TRUE;
+  }
+
+  /**
+   * @return bool
+   * @throws \Civi\Core\Exception\DBQueryException
+   */
+  public function upgrade_5320(): bool {
+    CRM_Core_BAO_SchemaHandler::createIndexes(['civicrm_payment_attempt' => ['contribution_tracking_id']]);
+    CRM_Core_BAO_SchemaHandler::createIndexes(['civicrm_payment_attempt' => ['ts']]);
+    return TRUE;
+  }
+
+  /**
    * Add a Prospect contact reference field limited to relationship managers, if not already added.
    *
    * Core adds a custom field's column and foreign key in one ALTER, which

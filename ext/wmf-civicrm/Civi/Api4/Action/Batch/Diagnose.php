@@ -55,11 +55,12 @@ class Diagnose extends BasicBatchAction {
     }
     $diagnosis = [
       'name' => $item['name'],
-      'is_valid' => empty(array_filter($record['validation'] ?? [])),
+      'is_valid' => !empty($record['is_valid']),
       'civicrm_minus_expected' => BatchDiscrepancyExplainer::getCiviMinusExpected($record['validation'] ?? []),
       'summary' => [($record['explanation'] ?? '') ?: 'Batch totals match.'],
     ];
-    if (!$diagnosis['is_valid'] || $this->isAlwaysCompareFile) {
+    // The audit file can only explain settlement discrepancies, not GL code ones.
+    if (array_filter($record['validation'] ?? []) || $this->isAlwaysCompareFile) {
       $diagnosis['file_check'] = (new BatchFileComparer($item, $this->incomingDirectory, $this->isShowOffsetting))->compare();
       $diagnosis['summary'] = array_merge($diagnosis['summary'], $diagnosis['file_check']['summary']);
       if (isset($diagnosis['file_check']['explained'])) {

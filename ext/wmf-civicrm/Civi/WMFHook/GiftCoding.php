@@ -167,11 +167,7 @@ class GiftCoding {
    * @throws \CRM_Core_Exception
    */
   private static function getRelationshipManagerAppealValues(int $contactID, string $receiveDate): array {
-    $relationshipManager = Contact::get(FALSE)
-      ->addSelect('Prospect.Relationship_Manager')
-      ->addWhere('id', '=', $contactID)
-      ->execute()->first()['Prospect.Relationship_Manager'] ?? NULL;
-    if (!$relationshipManager) {
+    if (!self::getProspectContactID([$contactID], 'Relationship_Manager')) {
       return [];
     }
     return [
@@ -186,7 +182,7 @@ class GiftCoding {
    * Implements hook_civicrm_post::Contribution.
    *
    * Complete any scheduled MG Engagement activities, now that the donation
-   * has an ID to link them to.
+   * has an ID to link them to, then add a completed activity if there wasn't one.
    *
    * @throws \CRM_Core_Exception
    */
@@ -194,14 +190,16 @@ class GiftCoding {
     $contactID = (int) $event->getValue('contact_id');
     if (
       $event->action !== 'create'
-      || !in_array($event->getValue('Gift_Data.Channel'), self::OFFLINE_CHANNELS, TRUE)
       || self::isRepeatRecurringFinancialType((int) $event->getValue('financial_type_id'))
       || in_array($contactID, self::getExcludedContactIDs(), TRUE)
     ) {
       return;
     }
-    $activities = self::getRecentMGActivities(self::getContactAndRelatedContactIDs($contactID), $event->getValue('receive_date'));
-    self::completeMGEngagementActivities($activities, $event->id);
+    if (in_array($event->getValue('Gift_Data.Channel'), self::OFFLINE_CHANNELS, TRUE)) {
+      $activities = self::getRecentMGActivities(self::getContactAndRelatedContactIDs($contactID), $event->getValue('receive_date'));
+      self::completeMGEngagementActivities($activities, $event->id);
+    }
+    self::addMGEngagementIfNone($event->id, $contactID, $event->getValue('total_amount'));
   }
 
   /**
@@ -222,18 +220,46 @@ class GiftCoding {
       return;
     }
     $contributionID = (int) $event->getValue('contribution_id');
+    $softCreditContactID = (int) $event->getValue('contact_id');
     $contribution = Contribution::get(FALSE)
-      ->addSelect('contact_id', 'receive_date', 'Gift_Data.Channel', 'Gift_Data.Campaign', 'Gift_Data.Appeal', 'Gift_Data.Package', 'Appeal_Change_Reason.Change_Reason', 'Appeal_Change_Reason.Entity_Table', 'Appeal_Change_Reason.Entity_ID')
+      ->addSelect(
+        'contact_id',
+        'receive_date',
+        'total_amount',
+        'financial_type_id',
+        'Gift_Data.Channel',
+        'Gift_Data.Campaign',
+        'Gift_Data.Appeal',
+        'Gift_Data.Package',
+        'Appeal_Change_Reason.Change_Reason',
+        'Appeal_Change_Reason.Entity_Table',
+        'Appeal_Change_Reason.Entity_ID',
+      )
       ->addWhere('id', '=', $contributionID)
       ->execute()->first();
-    if (
-      !self::isGiftCodingApplicable($contribution['Gift_Data.Channel'], $contribution['Gift_Data.Campaign'])
-      || in_array($contribution['contact_id'], self::getExcludedContactIDs(), TRUE)
-      || in_array((int) $event->getValue('contact_id'), self::getExcludedContactIDs(), TRUE)
-    ) {
+    if (in_array($softCreditContactID, self::getExcludedContactIDs(), TRUE)) {
       return;
     }
-    $contactIDs = self::getContactAndRelatedContactIDs($contribution['contact_id']);
+    $donorID = in_array($contribution['contact_id'], self::getExcludedContactIDs(), TRUE) ? $softCreditContactID : $contribution['contact_id'];
+    if (self::isGiftCodingApplicable($contribution['Gift_Data.Channel'], $contribution['Gift_Data.Campaign'])) {
+      self::recheckSoftCreditDonation($contributionID, $contribution, $donorID, $softCreditContactID);
+    }
+    if (!self::isRepeatRecurringFinancialType((int) $contribution['financial_type_id'])) {
+      // We don't add an MG Engagement activity for a donation more than
+      // 90 days in the past, but we do update it
+      $canCreate = strtotime($contribution['receive_date']) >= strtotime('-90 days', \CRM_Utils_Time::time());
+      self::addMGEngagementIfNone($contributionID, $donorID, $contribution['total_amount'], $canCreate);
+    }
+  }
+
+  /**
+   * Re-run the appeal checks and MG Engagement completion for a donation
+   * whose donor has newly related contacts.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  private static function recheckSoftCreditDonation(int $contributionID, array $contribution, int $donorID, int $softCreditContactID): void {
+    $contactIDs = self::getContactAndRelatedContactIDs($donorID);
     // Also include the MG Engagement activity we set the appeal from in
     // ContributionPre (and completed in ContributionPost), if any.
     if ($contribution['Appeal_Change_Reason.Change_Reason'] === 'MG Engagement') {
@@ -244,7 +270,7 @@ class GiftCoding {
       $activities = self::getRecentMGActivities($contactIDs, $contribution['receive_date'], $completedMGEngagementID ?? NULL);
       self::completeMGEngagementActivities($activities, $contributionID);
     }
-    $matchingDirectMailValues = self::getMatchingDirectMailAppealValues($contribution['contact_id'], $contribution['Gift_Data.Channel'], $contribution['Gift_Data.Appeal'], $contribution['receive_date']);
+    $matchingDirectMailValues = self::getMatchingDirectMailAppealValues($donorID, $contribution['Gift_Data.Channel'], $contribution['Gift_Data.Appeal'], $contribution['receive_date']);
     if ($matchingDirectMailValues) {
       Contribution::update(FALSE)
         ->addWhere('id', '=', $contributionID)
@@ -270,7 +296,7 @@ class GiftCoding {
       && empty($contribution['Appeal_Change_Reason.Change_Reason'])
       && !in_array($contribution['Gift_Data.Campaign'], self::RELATIONSHIP_MANAGER_EXCLUDED_GIFT_TYPES, TRUE)
     ) {
-      $values = self::getRelationshipManagerAppealValues((int) $event->getValue('contact_id'), $contribution['receive_date']);
+      $values = self::getRelationshipManagerAppealValues($softCreditContactID, $contribution['receive_date']);
     }
     if (array_diff_assoc($values, $contribution)) {
       Contribution::update(FALSE)
@@ -343,6 +369,93 @@ class GiftCoding {
           ->execute();
       }
     }
+  }
+
+  /**
+   * Add a completed MG Engagement activity to a $10k+ donation that doesn't have one.
+   *
+   * Assigned to the donor or related contact's relationship manager or, failing
+   * that, follower, if present. After the soft credit hook, an auto-created
+   * activity is deleted if an existing MG Engagement activity is found, and
+   * assigned if it had no assignee.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  private static function addMGEngagementIfNone(int $contributionID, int $contactID, float $amount, bool $canCreate = TRUE): void {
+    if ($amount < 10000) {
+      return;
+    }
+    $activities = Activity::get(FALSE)
+      ->addSelect('source_contact_id', 'target_contact_id', 'assignee_contact_id')
+      ->addWhere('activity_type_id:name', '=', 'Major Gifts Engagement')
+      ->addWhere('Major_Gifts_Engagement.Contribution', '=', $contributionID)
+      ->execute();
+    $autoCreatedIDs = [];
+    foreach ($activities as $activity) {
+      if (self::isAutoCreatedMGEngagement($activity)) {
+        $autoCreatedIDs[] = $activity['id'];
+      }
+    }
+    if (count($autoCreatedIDs) < $activities->count()) {
+      // We have a non-auto created activity now, delete any auto-created ones
+      // Any queued notification emails from the last 60s will now be no-ops
+      if ($autoCreatedIDs) {
+        Activity::delete(FALSE)
+          ->addWhere('id', 'IN', $autoCreatedIDs)
+          ->execute();
+      }
+      return;
+    }
+    $contactIDs = self::getContactAndRelatedContactIDs($contactID);
+    $assigneeID = self::getProspectContactID($contactIDs, 'Relationship_Manager') ?? self::getProspectContactID($contactIDs, 'Followed_by');
+    $assigneeContactIDs = $assigneeID ? [$assigneeID] : [];
+    foreach ($activities as $activity) {
+      // We now have an RM or follower due to the soft credit created relationship, assign it
+      if (empty($activity['assignee_contact_id']) && $assigneeContactIDs) {
+        Activity::update(FALSE)
+          ->addValue('assignee_contact_id', $assigneeContactIDs)
+          ->addWhere('id', '=', $activity['id'])
+          ->execute();
+      }
+    }
+    if (!$activities->count() && $canCreate) {
+      Activity::create(FALSE)
+        ->setValues([
+          'activity_type_id:name' => 'Major Gifts Engagement',
+          'status_id:name' => 'Completed',
+          'subject' => 'Non-expected $10k+ gift',
+          'source_contact_id' => \CRM_Core_BAO_Domain::getDomain()->contact_id,
+          'target_contact_id' => [$contactID],
+          'assignee_contact_id' => $assigneeContactIDs,
+          'Major_Gifts_Engagement.Contribution' => $contributionID,
+        ])->execute();
+    }
+  }
+
+  /**
+   * Whether addMGEngagementIfNone() created the activity: its source is the domain contact.
+   */
+  private static function isAutoCreatedMGEngagement(array $activity): bool {
+    return $activity['source_contact_id'] === (int) \CRM_Core_BAO_Domain::getDomain()->contact_id;
+  }
+
+  /**
+   * The Prospect contact reference field value of the first of the contacts that has one.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  private static function getProspectContactID(array $contactIDs, string $field): ?int {
+    $values = Contact::get(FALSE)
+      ->addSelect("Prospect.$field")
+      ->addWhere('id', 'IN', $contactIDs)
+      ->addWhere("Prospect.$field", 'IS NOT EMPTY')
+      ->execute()->column("Prospect.$field", 'id');
+    foreach ($contactIDs as $id) {
+      if (isset($values[$id])) {
+        return (int) $values[$id];
+      }
+    }
+    return NULL;
   }
 
   /**
@@ -489,9 +602,9 @@ class GiftCoding {
   /**
    * Implements hook_civicrm_pre::Activity.
    *
-   * Notify the source contact when an existing MG Engagement activity is
-   * completed. Only edits that pass the activity type are considered (the
-   * activity form, the MG Engagement Mark completed SearchKit task and
+   * Notify when an existing MG Engagement activity is completed. Only edits
+   * that pass the activity type are considered (the activity form, the MG
+   * Engagement Mark completed SearchKit task and
    * completeMGEngagementActivities()), so other activities don't need a lookup.
    *
    * @throws \CRM_Core_Exception
@@ -505,19 +618,18 @@ class GiftCoding {
       return;
     }
     $activity = Activity::get(FALSE)
-      ->addSelect('status_id:name', 'source_contact_id')
+      ->addSelect('status_id:name')
       ->addWhere('id', '=', $event->id)
       ->execute()->single();
     if ($activity['status_id:name'] !== 'Completed') {
-      self::queueMGEngagementCompletionNotification($event->id, $activity['source_contact_id']);
+      self::queueMGEngagementCompletionNotification($event->id);
     }
   }
 
   /**
    * Implements hook_civicrm_post::Activity.
    *
-   * Notify the source contact when an MG Engagement activity is created as
-   * completed.
+   * Notify when an MG Engagement activity is created as completed.
    *
    * @throws \CRM_Core_Exception
    */
@@ -527,7 +639,7 @@ class GiftCoding {
       && self::isMGEngagementType($event->getValue('activity_type_id'))
       && self::isCompletedStatus($event->getValue('status_id'))
     ) {
-      self::queueMGEngagementCompletionNotification($event->id, (int) $event->getValue('source_contact_id'));
+      self::queueMGEngagementCompletionNotification($event->id);
     }
   }
 
@@ -540,13 +652,13 @@ class GiftCoding {
   }
 
   /**
-   * Queue the notification, unless the source contact completed the activity
-   * themselves.
+   * Queue the notification, passing who completed the activity so they aren't
+   * notified of their own change.
+   *
+   * The 60s delay lets soft credits saved right after the donation replace or
+   * reassign an auto-created activity before the email goes out.
    */
-  private static function queueMGEngagementCompletionNotification(int $activityID, int $sourceContactID): void {
-    if ($sourceContactID === (int) \CRM_Core_Session::getLoggedInContactID()) {
-      return;
-    }
+  private static function queueMGEngagementCompletionNotification(int $activityID): void {
     \Civi::queue('email', [
       'type' => 'Sql',
       'runner' => 'task',
@@ -555,20 +667,21 @@ class GiftCoding {
       'error' => 'abort',
     ])->createItem(new \CRM_Queue_Task(
       [self::class, 'sendMGEngagementCompletionNotification'],
-      [$activityID],
+      [$activityID, \CRM_Core_Session::getLoggedInContactID()],
       'Send MG Engagement completion notification for activity ' . $activityID
-    ), ['weight' => 100]);
+    ), ['weight' => 100, 'release_time' => \CRM_Utils_Time::time() + 60]);
   }
 
   /**
-   * Notify the MG Engagement activity's source contact that it was completed,
-   * with the details of the linked donation, if any.
+   * Notify the MG Engagement activity's assignee or its source contact (unless
+   * auto-created), that it was completed, with the details of the linked
+   * donation.
    *
    * @throws \CRM_Core_Exception
    */
-  public static function sendMGEngagementCompletionNotification(\CRM_Queue_TaskContext $taskContext, int $activityID): bool {
+  public static function sendMGEngagementCompletionNotification(\CRM_Queue_TaskContext $taskContext, int $activityID, ?int $completedByContactID = NULL): bool {
     $activity = Activity::get(FALSE)
-      ->addSelect('source_contact_id', 'target_contact_id', 'Major_Gifts_Engagement.Expected_Donation', 'Major_Gifts_Engagement.Contribution', 'Major_Gifts_Engagement.Stewardship_Completed')
+      ->addSelect('source_contact_id', 'target_contact_id', 'assignee_contact_id', 'Major_Gifts_Engagement.Expected_Donation', 'Major_Gifts_Engagement.Contribution', 'Major_Gifts_Engagement.Stewardship_Completed')
       ->addWhere('id', '=', $activityID)
       ->execute()->first();
     // Deleted after the notification was queued.
@@ -593,9 +706,17 @@ class GiftCoding {
       'reset' => 1,
     ], TRUE, NULL, FALSE);
 
+    $isAutoCreated = self::isAutoCreatedMGEngagement($activity);
+    $emailToContactID = $activity['assignee_contact_id'][0] ?? ($isAutoCreated ? NULL : $activity['source_contact_id']);
+    if ($emailToContactID && $emailToContactID === $completedByContactID) {
+      // The contact who would receive the email is the contact who completed, don't email them
+      return TRUE;
+    }
+    $toEmail = $emailToContactID ? Email::getStaffNotificationEmail($emailToContactID) : \Civi::settings()->get('wmf_mg_fallback_notification_email');
+
     $subject = "MG Engagement activity for {$targetContactName} completed";
-    $message = "<p>Your <a href='{$activityLink}'>MG Engagement activity</a> for "
-      . "<a href='{$targetContactLink}'>" . htmlspecialchars($targetContactName ?? '') . '</a> has been completed';
+    $targetContactAnchor = "<a href='{$targetContactLink}'>" . htmlspecialchars($targetContactName ?? '') . '</a>';
+    $message = "<p>Your <a href='{$activityLink}'>MG Engagement activity</a> for {$targetContactAnchor} has been completed";
 
     if ($activity['Major_Gifts_Engagement.Contribution']) {
       $donation = Contribution::get(FALSE)
@@ -628,8 +749,14 @@ class GiftCoding {
       }
 
       $subject = "Donation from {$donation['contact_id.display_name']} for {$formattedAmount}";
-      $message .= " with a donation of <a href='{$contributionsLink}'>{$formattedAmount}</a>{$expectedClause} of type "
-        . "{$donation['Gift_Data.Campaign:label']}{$fromClause}";
+      $donationAnchor = "<a href='{$contributionsLink}'>{$formattedAmount}</a>";
+      if ($isAutoCreated) {
+        $message = "<p>We received an unexpected donation of {$donationAnchor} ({$donation['Gift_Data.Campaign:label']}) from {$targetContactAnchor}. "
+          . "An <a href='{$activityLink}'>MG Engagement activity</a> has been created";
+      }
+      else {
+        $message .= " with a donation of {$donationAnchor}{$expectedClause} of type {$donation['Gift_Data.Campaign:label']}{$fromClause}";
+      }
     }
     $message .= '.';
     if ($activity['Major_Gifts_Engagement.Stewardship_Completed']) {
@@ -638,7 +765,7 @@ class GiftCoding {
     }
 
     return self::sendEmail($taskContext, [
-      'toEmail' => Email::getStaffNotificationEmail($activity['source_contact_id']),
+      'toEmail' => $toEmail,
       'from' => 'MG Engagement Bot <fr-tech+mg_engagement@wikimedia.org>',
       'subject' => $subject,
       'html' => $message . '</p>',

@@ -613,4 +613,79 @@ return [
       ],
     ],
   ],
+  [
+    'name' => 'ad_param_agency',
+    'entity' => 'OptionValue',
+    'cleanup' => 'unused',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'option_group_id.name' => 'ad_param',
+        'label' => 'Agency',
+        'value' => 4,
+        'name' => 'agency',
+        'description' => 'Ad conversion export destination only, not an URL parameter',
+      ],
+      'match' => [
+        'option_group_id',
+        'name',
+      ],
+    ],
+  ],
+  [
+    'name' => 'ad_export_status',
+    'entity' => 'OptionGroup',
+    'cleanup' => 'unused',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'title' => 'Ad Conversion Export Status',
+        'name' => 'ad_export_status',
+        'data_type' => 'Integer',
+      ],
+      'match' => [
+        'name',
+      ],
+    ],
+  ],
+  [
+    'name' => 'ad_export_status_sent',
+    'entity' => 'OptionValue',
+    'cleanup' => 'unused',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'option_group_id.name' => 'ad_export_status',
+        'label' => 'Sent',
+        'value' => 1,
+        'name' => 'sent',
+      ],
+      'match' => [
+        'option_group_id',
+        'name',
+      ],
+    ],
+  ],
+  [
+    'name' => 'ad_export_status_failed',
+    'entity' => 'OptionValue',
+    'cleanup' => 'unused',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'option_group_id.name' => 'ad_export_status',
+        'label' => 'Failed',
+        'value' => 2,
+        'name' => 'failed',
+      ],
+      'match' => [
+        'option_group_id',
+        'name',
+      ],
+    ],
+  ],
 ];

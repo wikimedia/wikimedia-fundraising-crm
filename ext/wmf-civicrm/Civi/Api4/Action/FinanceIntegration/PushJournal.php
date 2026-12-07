@@ -11,6 +11,7 @@ use Civi\Api4\FinanceIntegration;
 use Civi\Api4\Generic\AbstractAction;
 use Civi\Api4\Generic\Result;
 use Civi\FinanceIntegration\Connection;
+use Civi\FinanceIntegration\JournalMismatchException;
 use Civi\WMFBatch\FinanceConstants;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
@@ -563,7 +564,7 @@ class PushJournal extends AbstractAction {
       return;
     }
 
-    throw new \CRM_Core_Exception(
+    throw new JournalMismatchException(
       'Existing Intacct journal does not match CSV totals for referenceNumber ' .
       $batchName .
       '. CSV debit/credit/net = ' .

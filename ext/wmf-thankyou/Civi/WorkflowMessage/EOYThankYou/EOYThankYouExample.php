@@ -49,6 +49,15 @@ class EOYThankYouExample extends WorkflowMessageExample {
       'title' => ts('Before specific date'),
       'tags' => ['preview'],
     ];
+    yield [
+      'name' => implode('/', [
+        'workflow',
+        $this->getWorkflowName(),
+        'deceased',
+      ]),
+      'title' => ts('Deceased donor'),
+      'tags' => ['preview'],
+    ];
   }
 
   /**
@@ -69,7 +78,12 @@ class EOYThankYouExample extends WorkflowMessageExample {
    */
   public function build(array &$example): void {
     $message = new EOYThankYou();
-    $message->setContact(DemoData::example('entity/Contact/Alex'));
+    $contact = DemoData::example('entity/Contact/Alex');
+    if (basename($example['name']) === 'deceased') {
+      $contact['is_deceased'] = '1';
+      $contact['deceased_date'] = (date('Y') - 1) . '-11-15';
+    }
+    $message->setContact($contact);
     $message->setStartDateTime($example['start_date'] ?? '');
     $message->setEndDateTime($example['end_date'] ?? '');
     if (empty($example['end_date']) && empty($example['start_date'])) {

@@ -28,6 +28,11 @@ class JournalGenerator {
   private array $batch;
 
   /**
+   * Added to the names of files not yet confirmed in Intacct - see getFilePath().
+   */
+  private const DRAFT_SUFFIX = '.draft';
+
+  /**
    * The batch's GatewayAccount record - see getGatewayAccount().
    */
   private array $gatewayAccount;
@@ -128,10 +133,51 @@ class JournalGenerator {
   }
 
   /**
+   * Donations less refunds per GL code & fund in the batch's final details
+   * file - what was exported.
+   *
+   * @return float[]
+   *   Keyed by e.g. '43481 annual_fund'.
+   *
+   * @throws \CRM_Core_Exception
+   * @throws \League\Csv\Exception
+   */
+  public function getExportedAccountTotals(): array {
+    $reader = Reader::from($this->getFilePath('details'));
+    $reader->setHeaderOffset(0);
+    $missing = array_diff(['type', 'journal:ACCT_NO', 'is_endowment', 'DEBIT', 'CREDIT'], $reader->getHeader());
+    if ($missing) {
+      throw new \CRM_Core_Exception('The details file has no ' . implode(', ', $missing) . ' column');
+    }
+    $revenueTypes = [FinanceConstants::JOURNAL_ROW_TYPES['donation'], FinanceConstants::JOURNAL_ROW_TYPES['refund']];
+    $totals = [];
+    foreach ($reader->getRecords() as $row) {
+      // As getAccountTotals().
+      if (!in_array($row['type'], $revenueTypes, TRUE) || empty($row['journal:ACCT_NO'])) {
+        continue;
+      }
+      $key = $row['journal:ACCT_NO'] . ' ' . ($row['is_endowment'] ? 'endowment_fund' : 'annual_fund');
+      $totals[$key] = ($totals[$key] ?? 0) + (float) $row['CREDIT'] - (float) $row['DEBIT'];
+    }
+    return $totals;
+  }
+
+  /**
    * Is the row donations or refunds, rather than fees, adjustments or balancing.
    */
   public static function isRevenue(array $row): bool {
     return in_array($row['row_type'], ['donation', 'refund'], TRUE);
+  }
+
+  /**
+   * Is it a fee transaction.
+   *
+   * We loosely include adjustments here too as they are rare and like
+   * fees affect our settlements but not our donations. The main difference being
+   * that they are usually reversed again later (or re-adjusted).
+   */
+  public function isFee(array $row): bool {
+    return !self::isRevenue($row);
   }
 
   /**
@@ -600,7 +646,7 @@ GROUP BY s.settlement_batch_reference
     // Named for the instance the journal is pushed to.
     $fromTo = $type === 'source' ? "{$sourceInstance}_to_{$destinationInstance}" : "{$destinationInstance}_from_{$sourceInstance}";
     if (!isset($this->writers[$fromTo])) {
-      $this->writers[$fromTo] = self::createJournalCsvWriter($this->getFilePath($fromTo));
+      $this->writers[$fromTo] = self::createJournalCsvWriter($this->getFilePath($fromTo, TRUE));
     }
     return $this->writers[$fromTo];
   }
@@ -635,6 +681,50 @@ GROUP BY s.settlement_batch_reference
   }
 
   /**
+   * The batch's primary journal, pushed to the instance its gateway deposits to.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function getPrimaryJournalFile(bool $isDraft = FALSE): array {
+    $isEndowmentGateway = $this->isEndowmentGateway();
+    return [
+      'file' => $this->getFilePath('journals', $isDraft),
+      'is_journal' => TRUE,
+      'instance' => $isEndowmentGateway ? 'endowment' : 'foundation',
+      'suffix' => '',
+      'remote_descriptor' => $isEndowmentGateway ? 'endowment_instance' : 'foundation',
+    ];
+  }
+
+  /**
+   * The batch's journal files on disk - the primary journal & any transfer
+   * pair - as drafts or final files.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function getJournalFiles(bool $isDraft = FALSE): array {
+    $journalFiles = ['journal_file' => $this->getPrimaryJournalFile($isDraft)];
+    foreach ($this->getTransferJournalFiles($isDraft) as $key => $transferFile) {
+      if (file_exists($transferFile['file'])) {
+        $journalFiles[$key] = $transferFile;
+      }
+    }
+    return $journalFiles;
+  }
+
+  /**
+   * Is a remote identifier recorded against the batch for any of its journals?
+   */
+  public function hasRemoteJournal(): bool {
+    foreach ($this->batch as $key => $value) {
+      if (str_starts_with($key, 'batch_data.remote_identifier_') && !empty($value)) {
+        return TRUE;
+      }
+    }
+    return FALSE;
+  }
+
+  /**
    * The pair of journal files for this batch's cross-instance transfer.
    *
    * Each is named for the instance it is pushed to - e.g. on a normal
@@ -642,19 +732,67 @@ GROUP BY s.settlement_batch_reference
    *
    * @throws \CRM_Core_Exception
    */
-  public function getTransferJournalFiles(): array {
+  public function getTransferJournalFiles(bool $isDraft = FALSE): array {
     $isEndowmentGateway = $this->isEndowmentGateway();
     $from = $isEndowmentGateway ? 'endowment' : 'foundation';
     $to = $isEndowmentGateway ? 'foundation' : 'endowment';
     $suffix = $isEndowmentGateway ? 'f' : 'e';
     return [
-      "journal_{$from}_to_{$to}" => ['file' => $this->getFilePath("{$from}_to_{$to}"), 'is_journal' => TRUE, 'instance' => $from, 'suffix' => $suffix, 'remote_descriptor' => $isEndowmentGateway ? 'to_foundation' : 'to_endowment'],
-      "journal_{$to}_from_{$from}" => ['file' => $this->getFilePath("{$to}_from_{$from}"), 'is_journal' => TRUE, 'instance' => $to, 'suffix' => $suffix, 'remote_descriptor' => $isEndowmentGateway ? 'foundation' : 'endowment_instance'],
+      "journal_{$from}_to_{$to}" => ['file' => $this->getFilePath("{$from}_to_{$to}", $isDraft), 'is_journal' => TRUE, 'instance' => $from, 'suffix' => $suffix, 'remote_descriptor' => $isEndowmentGateway ? 'to_foundation' : 'to_endowment'],
+      "journal_{$to}_from_{$from}" => ['file' => $this->getFilePath("{$to}_from_{$from}", $isDraft), 'is_journal' => TRUE, 'instance' => $to, 'suffix' => $suffix, 'remote_descriptor' => $isEndowmentGateway ? 'foundation' : 'endowment_instance'],
     ];
   }
 
-  public function getFilePath(string $type): string {
-    return \Civi::settings()->get('wmf_audit_intact_files') . '/' . $this->getSafeFileName($this->batch['name']) . '_' . $type . '.csv';
+  /**
+   * @param string $type
+   * @param bool $isDraft
+   *   Files are written as drafts, & only finalised (see finaliseFile())
+   *   once Intacct confirms a journal - so the final files are always what
+   *   was sent.
+   */
+  public function getFilePath(string $type, bool $isDraft = FALSE): string {
+    return \Civi::settings()->get('wmf_audit_intact_files') . '/' . $this->getSafeFileName($this->batch['name']) . '_' . $type . ($isDraft ? self::DRAFT_SUFFIX : '') . '.csv';
+  }
+
+  /**
+   * Remove the batch's files, draft & final.
+   *
+   * For use before regenerating an unlocked batch, when no file on disk is
+   * the record of what was sent - e.g. a transfer journal from an earlier
+   * generation that this one won't write.
+   */
+  public function deleteFiles(): void {
+    foreach ([TRUE, FALSE] as $isDraft) {
+      $files = [$this->getFilePath('journals', $isDraft), $this->getFilePath('details', $isDraft)];
+      foreach ($this->getTransferJournalFiles($isDraft) as $transferFile) {
+        $files[] = $transferFile['file'];
+      }
+      foreach ($files as $file) {
+        if (file_exists($file) && !unlink($file)) {
+          throw new \CRM_Core_Exception('Could not delete ' . $file);
+        }
+      }
+    }
+  }
+
+  /**
+   * Rename a draft file to its final name.
+   *
+   * @return string
+   *   The final path.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function finaliseFile(string $draftPath): string {
+    $draftEnding = self::DRAFT_SUFFIX . '.csv';
+    if (!str_ends_with($draftPath, $draftEnding)) {
+      return $draftPath;
+    }
+    $finalPath = substr($draftPath, 0, -strlen($draftEnding)) . '.csv';
+    if (!rename($draftPath, $finalPath)) {
+      throw new \CRM_Core_Exception('Could not finalise ' . $draftPath);
+    }
+    return $finalPath;
   }
 
   /**
