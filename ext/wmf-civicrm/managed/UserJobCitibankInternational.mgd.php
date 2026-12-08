@@ -95,7 +95,8 @@ return [
               'column_number' => 2,
             ],
             [
-              'name' => '',
+              // The Finance Spreadsheet import names the batch after this.
+              'name' => 'Contribution.Gift_Information.import_batch_number',
               'default_value' => NULL,
               'column_number' => 3,
             ],

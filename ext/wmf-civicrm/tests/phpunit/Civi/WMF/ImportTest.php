@@ -176,6 +176,7 @@ class ImportTest extends TestCase implements HeadlessInterface, HookInterface {
     }
     Batch::delete(FALSE)->addWhere('name', 'LIKE', '%wire_batch_%')->execute();
     Batch::delete(FALSE)->addWhere('name', 'LIKE', '%FIDELITY INVESTMGrantPaymt%')->execute();
+    Contribution::delete(FALSE)->addWhere('trxn_id', 'IN', ['1000000001', '1000000004'])->execute();
     $this->cleanupContact(['organization_name' => 'Endowmouse Family Fund']);
     $this->cleanupContact(['organization_name' => 'Endowduck Fund']);
     $this->cleanupContact(['display_name' => 'Patty Endowmouse']);
@@ -1503,6 +1504,34 @@ class ImportTest extends TestCase implements HeadlessInterface, HookInterface {
       ->addWhere('soft_credit_type_id:name', '=', 'Banking Institution')
       ->addWhere('contact_id.display_name', '=', 'Fidelity Charitable Gift Fund')
       ->execute());
+  }
+
+  /**
+   * Citibank rows get the batch reference the Finance Spreadsheet import names the batch with.
+   *
+   * Citibank settles in the original currency, so the reference, settlement
+   * currency and settled amount come from Curr & Txn Amt, not the USD Debit.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testImportCitibankInternationalSettlesInOriginalCurrency(): void {
+    $template = (require __DIR__ . '/../../../../managed/UserJobCitibankInternational.mgd.php')[0]['params']['values']['metadata'];
+    $this->importCSV('citibank_international.csv', $template['import_mappings'], [
+      'dateFormats' => \CRM_Utils_Date::DATE_mm_dd_yy,
+    ], $template['entity_configuration']);
+
+    $contributions = (array) Contribution::get(FALSE)
+      ->addWhere('trxn_id', 'IN', ['1000000001', '1000000004'])
+      ->addSelect('trxn_id', 'total_amount', 'contribution_settlement.settlement_batch_reference', 'contribution_settlement.settlement_currency', 'contribution_settlement.settled_donation_amount')
+      ->execute()->indexBy('trxn_id');
+    $this->assertCount(2, $contributions);
+    $this->assertEquals('citibank-public2_Citibank - EUR Public #2 Donation Received from 1/ANNA MOUSE 10/02/2026_EUR', $contributions['1000000001']['contribution_settlement.settlement_batch_reference']);
+    $this->assertEquals('EUR', $contributions['1000000001']['contribution_settlement.settlement_currency']);
+    $this->assertEquals(5, $contributions['1000000001']['contribution_settlement.settled_donation_amount']);
+    $this->assertEquals(5.64, $contributions['1000000001']['total_amount']);
+    $this->assertEquals('citibank-public2_Citibank - GBP Public #2 Donation Received from DONALD DUCK 10/07/2026_GBP', $contributions['1000000004']['contribution_settlement.settlement_batch_reference']);
+    $this->assertEquals('GBP', $contributions['1000000004']['contribution_settlement.settlement_currency']);
+    $this->assertEquals(26.31, $contributions['1000000004']['contribution_settlement.settled_donation_amount']);
   }
 
   /**
