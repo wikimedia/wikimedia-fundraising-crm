@@ -117,7 +117,7 @@ class ContributionTest extends TestCase implements HeadlessInterface {
   }
 
   private function getCustomFieldKey(string $name): string {
-    return 'custom_' . \CRM_Core_BAO_CustomField::getCustomFieldID($name, 'contribution_extra');
+    return \CRM_Core_BAO_CustomField::getShortNameFromLongName('contribution_extra.' . $name);
   }
 
 }

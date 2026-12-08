@@ -1198,8 +1198,8 @@ class ImportTest extends TestCase implements HeadlessInterface, HookInterface {
     $contactID = $this->createIndividual(['address_primary.street_address' => 'Bumble Lane']);
     $this->doContactImport([
       'id' => $contactID,
-      'custom_' . \CRM_Core_BAO_CustomField::getCustomFieldID('address_source') => 'NCOA_update',
-      'custom_' . \CRM_Core_BAO_CustomField::getCustomFieldID('address_update_date') => '20240101',
+      \CRM_Core_BAO_CustomField::getShortNameFromLongName('address_data.address_source') => 'NCOA_update',
+      \CRM_Core_BAO_CustomField::getShortNameFromLongName('address_data.address_update_date') => '20240101',
       'street_address' => '123 Main St',
       'country' => 'United States',
     ]);

@@ -19,8 +19,8 @@ class ProfileDynamic {
     if ($page instanceof \CRM_Profile_Page_Dynamic) {
       $vars = $page->getTemplateVars();
       if (isset($vars['profileFields'])) {
-        $customFieldId = CRM_Core_BAO_CustomField::getCustomFieldID('all_funds_last_donation_date', 'wmf_donor');
-        if (isset($vars['profileFields']['custom_' . $customFieldId])) {
+        $fieldKey = CRM_Core_BAO_CustomField::getShortNameFromLongName('wmf_donor.all_funds_last_donation_date');
+        if (isset($vars['profileFields'][$fieldKey])) {
           $contactId = $page->getVar('_id');
           $lastDonation = \Civi\Api4\Contribution::get(FALSE)
             ->addWhere('contact_id', '=', $contactId)
