@@ -5,6 +5,7 @@ namespace Civi\Api4\Action\Batch;
 use Civi\Api4\Batch;
 use Civi\Api4\BatchFinancialBreakdown;
 use Civi\Api4\Contribution;
+use Civi\Api4\CustomValue;
 use Civi\Api4\WMFAudit;
 use Civi\WMFAudit\BaseAuditTestCase;
 
@@ -71,24 +72,75 @@ class ValidateTest extends BaseAuditTestCase {
   }
 
   /**
-   * An exported batch whose amounts per GL code no longer match what was
-   * journaled is flagged, even though its totals still add up.
+   * A GL code change on an exported batch is recorded as a financial
+   * adjustment, which accounts for the change - so the batch stays valid, &
+   * the explanation mentions the adjustment.
    */
-  public function testExportedBatchWithChangedGLCodeIsFlagged(): void {
+  public function testGLCodeChangeAccountedForByAdjustment(): void {
     [$batchID, $contributionID] = $this->exportBatch('adyen_4194_USD');
     $result = Batch::validate(FALSE)->addWhere('id', '=', $batchID)->execute()->first();
     $this->assertEquals([], $result['gl_code_discrepancies']);
 
-    Contribution::update(FALSE)->addWhere('id', '=', $contributionID)->addValue('Gift_Data.gl_code', 'GL43485')->execute();
+    $this->changeGLCode($contributionID, 'GL43485');
+    $result = Batch::validate(FALSE)->addWhere('id', '=', $batchID)->execute()->first();
+    $this->assertEquals([], $result['gl_code_discrepancies']);
+    $this->assertCount(1, $result['gl_code_adjustments']);
+    $this->assertEquals('pending', $result['gl_code_adjustments'][0]['status']);
+    $this->assertStringContainsString('Financial adjustments: 1 (1 pending)', $result['explanation']);
+    $this->assertEquals('Exported', $this->getBatchStatus($batchID));
+  }
+
+  /**
+   * A GL code change with no adjustment to account for it is flagged, even
+   * though the batch's totals still add up.
+   */
+  public function testUnaccountedGLCodeChangeIsFlagged(): void {
+    [$batchID, $contributionID] = $this->exportBatch('adyen_4196_USD');
+    $this->changeGLCode($contributionID, 'GL43485');
+    CustomValue::update('FinancialDataAdjustment', FALSE)->addWhere('entity_id', '=', $contributionID)->addValue('status', 'cancelled')->execute();
+
     $result = Batch::validate(FALSE)->addWhere('id', '=', $batchID)->execute()->first();
     $this->assertEquals([
-      '43481 annual_fund' => ['journaled' => 10.0, 'exported' => 10.0, 'current' => 0.0],
-      '43485 annual_fund' => ['journaled' => 0.0, 'exported' => 0.0, 'current' => 10.0],
+      '43481 annual_fund' => ['journaled' => 10.0, 'exported' => 10.0, 'adjusted' => 10.0, 'current' => 0.0],
+      '43485 annual_fund' => ['journaled' => 0.0, 'exported' => 0.0, 'adjusted' => 0.0, 'current' => 10.0],
     ], $result['gl_code_discrepancies']);
     $batch = Batch::get(FALSE)->addSelect('status_id:name', 'batch_data.last_discrepancy')->addWhere('id', '=', $batchID)->execute()->single();
     $this->assertEquals('needs_attention', $batch['status_id:name']);
     // The settlement totals still match.
     $this->assertEquals(0, $batch['batch_data.last_discrepancy']);
+  }
+
+  /**
+   * The adjustments for a change that was changed back cancel out - the batch
+   * stays valid.
+   */
+  public function testAdjustmentsForRevertedChangeCancelOut(): void {
+    [$batchID, $contributionID] = $this->exportBatch('adyen_4197_USD');
+    $this->changeGLCode($contributionID, 'GL43485');
+    $this->changeGLCode($contributionID, 'GL43481');
+
+    $result = Batch::validate(FALSE)->addWhere('id', '=', $batchID)->execute()->first();
+    $this->assertEquals([], $result['gl_code_discrepancies']);
+    $this->assertStringContainsString('Financial adjustments: 2 (2 pending)', $result['explanation']);
+  }
+
+  /**
+   * An adjustment for a change that was changed back, with nothing recorded
+   * for changing it back, is flagged - journaling it would move the amount.
+   */
+  public function testAdjustmentWithoutItsReversalIsFlagged(): void {
+    [$batchID, $contributionID] = $this->exportBatch('adyen_4198_USD');
+    $this->changeGLCode($contributionID, 'GL43485');
+    $this->changeGLCode($contributionID, 'GL43481');
+    $reversal = CustomValue::get('FinancialDataAdjustment', FALSE)->addWhere('entity_id', '=', $contributionID)->addOrderBy('id', 'DESC')->execute()->first();
+    CustomValue::update('FinancialDataAdjustment', FALSE)->addWhere('id', '=', $reversal['id'])->addValue('status', 'cancelled')->execute();
+
+    $result = Batch::validate(FALSE)->addWhere('id', '=', $batchID)->execute()->first();
+    $this->assertEquals([
+      '43481 annual_fund' => ['journaled' => 10.0, 'exported' => 10.0, 'adjusted' => 0.0, 'current' => 10.0],
+      '43485 annual_fund' => ['journaled' => 0.0, 'exported' => 0.0, 'adjusted' => 10.0, 'current' => 0.0],
+    ], $result['gl_code_discrepancies']);
+    $this->assertEquals('needs_attention', $this->getBatchStatus($batchID));
   }
 
   /**
@@ -99,8 +151,16 @@ class ValidateTest extends BaseAuditTestCase {
     BatchFinancialBreakdown::update(FALSE)->addWhere('batch_id', '=', $batchID)->addValue('amount', 12)->execute();
     $result = Batch::validate(FALSE)->addWhere('id', '=', $batchID)->execute()->first();
     $this->assertEquals([
-      '43481 annual_fund' => ['journaled' => 12.0, 'exported' => 10.0, 'current' => 10.0],
+      '43481 annual_fund' => ['journaled' => 12.0, 'exported' => 10.0, 'adjusted' => 12.0, 'current' => 10.0],
     ], $result['gl_code_discrepancies']);
+  }
+
+  private function changeGLCode(int $contributionID, string $glCode): void {
+    Contribution::update(FALSE)->addWhere('id', '=', $contributionID)->addValue('Gift_Data.gl_code', $glCode)->execute();
+  }
+
+  private function getBatchStatus(int $batchID): string {
+    return Batch::get(FALSE)->addSelect('status_id:name')->addWhere('id', '=', $batchID)->execute()->single()['status_id:name'];
   }
 
   /**

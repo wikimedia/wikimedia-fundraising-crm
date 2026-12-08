@@ -143,12 +143,7 @@ class JournalGenerator {
    * @throws \League\Csv\Exception
    */
   public function getExportedAccountTotals(): array {
-    $reader = Reader::from($this->getFilePath('details'));
-    $reader->setHeaderOffset(0);
-    $missing = array_diff(['type', 'journal:ACCT_NO', 'is_endowment', 'DEBIT', 'CREDIT'], $reader->getHeader());
-    if ($missing) {
-      throw new \CRM_Core_Exception('The details file has no ' . implode(', ', $missing) . ' column');
-    }
+    $reader = $this->readDetailsFile();
     $revenueTypes = [FinanceConstants::JOURNAL_ROW_TYPES['donation'], FinanceConstants::JOURNAL_ROW_TYPES['refund']];
     $totals = [];
     foreach ($reader->getRecords() as $row) {
@@ -160,6 +155,47 @@ class JournalGenerator {
       $totals[$key] = ($totals[$key] ?? 0) + (float) $row['CREDIT'] - (float) $row['DEBIT'];
     }
     return $totals;
+  }
+
+  /**
+   * The GL code & fund each contribution's donation was journaled to in the
+   * final details file, & the contribution's donations less refunds there.
+   *
+   * @return array[]
+   *   Keyed by contribution id, each with 'account' (e.g. '43481 annual_fund')
+   *   & 'amount'.
+   *
+   * @throws \CRM_Core_Exception
+   * @throws \League\Csv\Exception
+   */
+  public function getExportedContributionAccounts(): array {
+    $revenueTypes = [FinanceConstants::JOURNAL_ROW_TYPES['donation'], FinanceConstants::JOURNAL_ROW_TYPES['refund']];
+    $accounts = [];
+    foreach ($this->readDetailsFile()->getRecords() as $row) {
+      if (!in_array($row['type'], $revenueTypes, TRUE) || empty($row['journal:ACCT_NO'])) {
+        continue;
+      }
+      $contributionID = $row['contribution_id'];
+      $accounts[$contributionID]['account'] = $row['journal:ACCT_NO'] . ' ' . ($row['is_endowment'] ? 'endowment_fund' : 'annual_fund');
+      $accounts[$contributionID]['amount'] = ($accounts[$contributionID]['amount'] ?? 0) + (float) $row['CREDIT'] - (float) $row['DEBIT'];
+    }
+    return $accounts;
+  }
+
+  /**
+   * The final details file, checked for the columns the GL code check reads.
+   *
+   * @throws \CRM_Core_Exception
+   * @throws \League\Csv\Exception
+   */
+  private function readDetailsFile(): Reader {
+    $reader = Reader::from($this->getFilePath('details'));
+    $reader->setHeaderOffset(0);
+    $missing = array_diff(['contribution_id', 'type', 'journal:ACCT_NO', 'is_endowment', 'DEBIT', 'CREDIT'], $reader->getHeader());
+    if ($missing) {
+      throw new \CRM_Core_Exception('The details file has no ' . implode(', ', $missing) . ' column');
+    }
+    return $reader;
   }
 
   /**
