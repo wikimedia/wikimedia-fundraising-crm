@@ -167,7 +167,7 @@ class AgencyExportTest extends TestCase implements HeadlessInterface {
 
   private function createConversion(array $contribution, string $identifier = 'default'): int {
     $contribution['contact_id'] ??= $this->createIndividual(self::ELIGIBLE_ADDRESS, $identifier);
-    $contributionID = $this->createContribution($contribution, $identifier)['id'];
+    $contributionID = $this->createContribution($contribution + ['Gift_Data.Appeal' => 'paidsocial'], $identifier)['id'];
     // Older than the export's 5 minute wait.
     \CRM_Core_DAO::executeQuery('UPDATE civicrm_contribution SET created_date = %1 WHERE id = %2', [
       1 => [date('YmdHis', strtotime('-10 minutes')), 'Timestamp'],

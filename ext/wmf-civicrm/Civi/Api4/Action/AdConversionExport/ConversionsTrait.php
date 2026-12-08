@@ -51,6 +51,7 @@ trait ConversionsTrait {
       )
       ->addWhere('export.id', 'IS NULL')
       ->addWhere('contribution_id.contribution_status_id:name', '=', 'Completed')
+      ->addWhere('contribution_id.Gift_Data.Appeal', 'IN', \Civi::settings()->get('wmf_ad_conversion_appeals'))
       // A primary address in the US, outside the excluded states. No state or
       // no country is also excluded.
       ->addWhere('contribution_id.contact_id.address_primary.country_id.iso_code', '=', 'US')
