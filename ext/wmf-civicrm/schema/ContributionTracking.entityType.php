@@ -76,6 +76,12 @@ return [
         'screen_height' => TRUE,
       ],
     ],
+    'ad_param_id' => [
+      'name' => 'ad_param_id',
+      'fields' => [
+        'ad_param_id' => TRUE,
+      ],
+    ],
   ],
   'getFields' => fn() => [
     'id' => [
