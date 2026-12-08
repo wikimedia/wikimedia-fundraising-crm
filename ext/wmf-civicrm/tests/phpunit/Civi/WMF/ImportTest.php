@@ -1029,7 +1029,8 @@ class ImportTest extends TestCase implements HeadlessInterface, HookInterface {
   }
 
   /**
-   * Batch.name can be imported, as the Finance Spreadsheet does, and is used as is.
+   * Batch.name can be imported, as the Finance Spreadsheet does, and is used as is
+   * (other than cleaning url-unsafe characters - see testBatchImportCleansName()).
    *
    * @throws \CRM_Core_Exception
    */
@@ -1052,6 +1053,29 @@ class ImportTest extends TestCase implements HeadlessInterface, HookInterface {
       ->execute()->single();
     $this->assertEquals($name, $batch['name']);
     $this->assertEquals($name, $batch['title']);
+  }
+
+  /**
+   * Characters that break the batch name as a url argument are replaced with '-'.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testBatchImportCleansName(): void {
+    $this->imitateAdminUser();
+    $title = 'wire_batch_' . substr(uniqid(), -8);
+    $row = $this->importBatch([
+      'Batch.batch_data.settlement_date' => '2026-10-07',
+      'Batch.batch_data.settlement_gateway_account_id' => GatewayAccount::get(FALSE)->addWhere('name', '=', 'wire')->execute()->single()['id'],
+      'Batch.title' => $title . ' Public #2 from 1/ANNA?&%+=',
+      'Batch.total' => '100',
+      'Batch.item_count' => '1',
+      'Batch.status_id' => 'total_verified',
+    ]);
+    $batch = Batch::get(FALSE)
+      ->addSelect('name')
+      ->addWhere('id', '=', $row['_entity_id'])
+      ->execute()->single();
+    $this->assertEquals('wire_' . $title . ' Public -2 from 1-ANNA-----_USD', $batch['name']);
   }
 
   /**
@@ -1525,11 +1549,11 @@ class ImportTest extends TestCase implements HeadlessInterface, HookInterface {
       ->addSelect('trxn_id', 'total_amount', 'contribution_settlement.settlement_batch_reference', 'contribution_settlement.settlement_currency', 'contribution_settlement.settled_donation_amount')
       ->execute()->indexBy('trxn_id');
     $this->assertCount(2, $contributions);
-    $this->assertEquals('citibank-public2_Citibank - EUR Public #2 Donation Received from 1/ANNA MOUSE 10/02/2026_EUR', $contributions['1000000001']['contribution_settlement.settlement_batch_reference']);
+    $this->assertEquals('citibank-public2_Citibank - EUR Public -2 Donation Received from 1-ANNA MOUSE 10-02-2026_EUR', $contributions['1000000001']['contribution_settlement.settlement_batch_reference']);
     $this->assertEquals('EUR', $contributions['1000000001']['contribution_settlement.settlement_currency']);
     $this->assertEquals(5, $contributions['1000000001']['contribution_settlement.settled_donation_amount']);
     $this->assertEquals(5.64, $contributions['1000000001']['total_amount']);
-    $this->assertEquals('citibank-public2_Citibank - GBP Public #2 Donation Received from DONALD DUCK 10/07/2026_GBP', $contributions['1000000004']['contribution_settlement.settlement_batch_reference']);
+    $this->assertEquals('citibank-public2_Citibank - GBP Public -2 Donation Received from DONALD DUCK 10-07-2026_GBP', $contributions['1000000004']['contribution_settlement.settlement_batch_reference']);
     $this->assertEquals('GBP', $contributions['1000000004']['contribution_settlement.settlement_currency']);
     $this->assertEquals(26.31, $contributions['1000000004']['contribution_settlement.settled_donation_amount']);
   }
