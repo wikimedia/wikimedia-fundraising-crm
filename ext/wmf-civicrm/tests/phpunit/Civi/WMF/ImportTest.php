@@ -1014,7 +1014,7 @@ class ImportTest extends TestCase implements HeadlessInterface, HookInterface {
     $data = [
       'Batch.batch_data.settlement_date' => '2026-10-07',
       'Batch.batch_data.settlement_gateway_account_id' => GatewayAccount::get(FALSE)->addWhere('name', '=', 'wire')->execute()->single()['id'],
-      'Batch.title' => 'wire_batch_' . substr(uniqid(), -8),
+      'Batch.title' => 'wire_batch_verified',
       'Batch.total' => '100',
       'Batch.item_count' => '1',
       'Batch.status_id' => 'total_verified',
@@ -1036,7 +1036,7 @@ class ImportTest extends TestCase implements HeadlessInterface, HookInterface {
    */
   public function testBatchImportWithName(): void {
     $this->imitateAdminUser();
-    $name = 'wire_WIRE FROM ' . substr(uniqid(), -8) . '_USD';
+    $name = 'wire_batch_WIRE FROM_USD';
     $data = [
       'Batch.name' => $name,
       'Batch.title' => $name,
@@ -1056,13 +1056,13 @@ class ImportTest extends TestCase implements HeadlessInterface, HookInterface {
   }
 
   /**
-   * Characters that break the batch name as a url argument are replaced with '-'.
+   * Characters that break the batch name (and title) as a url argument are replaced with '-'.
    *
    * @throws \CRM_Core_Exception
    */
   public function testBatchImportCleansName(): void {
     $this->imitateAdminUser();
-    $title = 'wire_batch_' . substr(uniqid(), -8);
+    $title = 'wire_batch_cleaned';
     $row = $this->importBatch([
       'Batch.batch_data.settlement_date' => '2026-10-07',
       'Batch.batch_data.settlement_gateway_account_id' => GatewayAccount::get(FALSE)->addWhere('name', '=', 'wire')->execute()->single()['id'],
@@ -1072,10 +1072,36 @@ class ImportTest extends TestCase implements HeadlessInterface, HookInterface {
       'Batch.status_id' => 'total_verified',
     ]);
     $batch = Batch::get(FALSE)
-      ->addSelect('name')
+      ->addSelect('name', 'title')
       ->addWhere('id', '=', $row['_entity_id'])
       ->execute()->single();
     $this->assertEquals('wire_' . $title . ' Public -2 from 1-ANNA-----_USD', $batch['name']);
+    $this->assertEquals($batch['name'], $batch['title']);
+  }
+
+  /**
+   * Batch names over the Intacct limit are shortened before the date.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testBatchImportShortensLongName(): void {
+    $this->imitateAdminUser();
+    $title = 'wire_batch_long ' . str_repeat('x', 100) . ' 11/30/2026';
+    $row = $this->importBatch([
+      'Batch.batch_data.settlement_date' => '2026-11-30',
+      'Batch.batch_data.settlement_gateway_account_id' => GatewayAccount::get(FALSE)->addWhere('name', '=', 'wire')->execute()->single()['id'],
+      'Batch.title' => $title,
+      'Batch.total' => '100',
+      'Batch.item_count' => '1',
+      'Batch.status_id' => 'total_verified',
+    ]);
+    $batch = Batch::get(FALSE)
+      ->addSelect('name')
+      ->addWhere('id', '=', $row['_entity_id'])
+      ->execute()->single();
+    $this->assertEquals(95, mb_strlen($batch['name']));
+    $this->assertStringStartsWith('wire_wire_batch_', $batch['name']);
+    $this->assertStringEndsWith('x 11-30-2026_USD', $batch['name']);
   }
 
   /**
