@@ -143,12 +143,7 @@ class JournalGenerator {
    * @throws \League\Csv\Exception
    */
   public function getExportedAccountTotals(): array {
-    $reader = Reader::from($this->getFilePath('details'));
-    $reader->setHeaderOffset(0);
-    $missing = array_diff(['type', 'journal:ACCT_NO', 'is_endowment', 'DEBIT', 'CREDIT'], $reader->getHeader());
-    if ($missing) {
-      throw new \CRM_Core_Exception('The details file has no ' . implode(', ', $missing) . ' column');
-    }
+    $reader = $this->readDetailsFile();
     $revenueTypes = [FinanceConstants::JOURNAL_ROW_TYPES['donation'], FinanceConstants::JOURNAL_ROW_TYPES['refund']];
     $totals = [];
     foreach ($reader->getRecords() as $row) {
@@ -160,6 +155,47 @@ class JournalGenerator {
       $totals[$key] = ($totals[$key] ?? 0) + (float) $row['CREDIT'] - (float) $row['DEBIT'];
     }
     return $totals;
+  }
+
+  /**
+   * The GL code & fund each contribution's donation was journaled to in the
+   * final details file, & the contribution's donations less refunds there.
+   *
+   * @return array[]
+   *   Keyed by contribution id, each with 'account' (e.g. '43481 annual_fund')
+   *   & 'amount'.
+   *
+   * @throws \CRM_Core_Exception
+   * @throws \League\Csv\Exception
+   */
+  public function getExportedContributionAccounts(): array {
+    $revenueTypes = [FinanceConstants::JOURNAL_ROW_TYPES['donation'], FinanceConstants::JOURNAL_ROW_TYPES['refund']];
+    $accounts = [];
+    foreach ($this->readDetailsFile()->getRecords() as $row) {
+      if (!in_array($row['type'], $revenueTypes, TRUE) || empty($row['journal:ACCT_NO'])) {
+        continue;
+      }
+      $contributionID = $row['contribution_id'];
+      $accounts[$contributionID]['account'] = $row['journal:ACCT_NO'] . ' ' . ($row['is_endowment'] ? 'endowment_fund' : 'annual_fund');
+      $accounts[$contributionID]['amount'] = ($accounts[$contributionID]['amount'] ?? 0) + (float) $row['CREDIT'] - (float) $row['DEBIT'];
+    }
+    return $accounts;
+  }
+
+  /**
+   * The final details file, checked for the columns the GL code check reads.
+   *
+   * @throws \CRM_Core_Exception
+   * @throws \League\Csv\Exception
+   */
+  private function readDetailsFile(): Reader {
+    $reader = Reader::from($this->getFilePath('details'));
+    $reader->setHeaderOffset(0);
+    $missing = array_diff(['contribution_id', 'type', 'journal:ACCT_NO', 'is_endowment', 'DEBIT', 'CREDIT'], $reader->getHeader());
+    if ($missing) {
+      throw new \CRM_Core_Exception('The details file has no ' . implode(', ', $missing) . ' column');
+    }
+    return $reader;
   }
 
   /**
@@ -271,17 +307,21 @@ class JournalGenerator {
   }
 
   /**
-   * Reduce detail rows to the fields that affect totals, grouped by
-   * contribution & sorted so row order doesn't matter.
+   * Reduce detail rows to what this batch journaled for each contribution,
+   * grouped by contribution & sorted so row order doesn't matter.
+   *
+   * The amounts come from the row's DEBIT & CREDIT rather than the
+   * contribution's settled_* fields, which also pick up e.g. a refund
+   * settled later in another batch.
    */
   private static function getComparableRowsByContribution(array $rows): array {
-    $fields = ['type', 'journal:ACCT_NO', 'is_endowment', 'settled_donation_amount', 'settled_fee_amount', 'settled_reversal_amount', 'settled_fee_reversal_amount'];
+    $fields = ['type', 'journal:ACCT_NO', 'is_endowment', 'DEBIT', 'CREDIT'];
     $byContribution = [];
     foreach ($rows as $row) {
       $comparable = [];
       foreach ($fields as $field) {
         $value = (string) ($row[$field] ?? '');
-        $comparable[$field] = (str_starts_with($field, 'settled_') && $value !== '') ? number_format((float) $value, 2, '.', '') : $value;
+        $comparable[$field] = in_array($field, ['DEBIT', 'CREDIT'], TRUE) ? number_format((float) $value, 2, '.', '') : $value;
       }
       $byContribution[$row['contribution_id']][] = $comparable;
     }

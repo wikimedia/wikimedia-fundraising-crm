@@ -692,9 +692,22 @@ class Import {
       return;
     }
 
+    $this->setOriginalCurrencySettlement();
     $this->mappedRow['Contribution']['contribution_settlement.settlement_currency'] = $this->getContributionSettlementCurrency();
     $this->mappedRow['Contribution']['contribution_settlement.settlement_batch_reference'] = $this->getContributionSettlementBatchReference();
     $this->fillSettledAmounts();
+  }
+
+  /**
+   * Citibank settles in the original currency (EUR etc), not USD.
+   */
+  private function setOriginalCurrencySettlement(): void {
+    if ($this->getGateway() !== 'citibank') {
+      return;
+    }
+    $contribution = &$this->mappedRow['Contribution'];
+    $contribution['contribution_settlement.settlement_currency'] ??= $contribution['contribution_extra.original_currency'] ?? NULL;
+    $contribution['contribution_settlement.settled_donation_amount'] ??= $contribution['contribution_extra.original_amount'] ?? NULL;
   }
 
   /**

@@ -53,6 +53,7 @@ class Validate extends BasicBatchAction {
         'previous_status' => $statusBefore,
         'validation' => $record['validation'] ?? [],
         'gl_code_discrepancies' => $record['gl_code_discrepancies'] ?? [],
+        'gl_code_adjustments' => $record['gl_code_adjustments'] ?? [],
         'explanation' => $record['explanation'] ?? '',
         'changes_since_export' => $record['changes_since_export'] ?? [],
       ]);

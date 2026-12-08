@@ -47,7 +47,7 @@ class RefundAndMarkIfFraud extends AbstractAction {
       ->setTransactionID($this->transactionID)
       ->execute();
     if ($refundResult['refund_status'] === 'Completed') {
-      $this->markContributionRefunded($refundResult['processor_id']);
+      $this->markContributionRefunded((array) $refundResult);
       $this->addRefundActivity($refundResult['processor_id']);
       $this->labelAsFraudIfNeeded();
     }
@@ -62,11 +62,11 @@ class RefundAndMarkIfFraud extends AbstractAction {
   }
 
   /**
-   * @param string|null $processorRefundID
-   * @return void
+   * @param array $refundResult
+   *   PaymentProcessor.refund result, with the reversal ids per field.
    * @throws \CRM_Core_Exception
    */
-  public function markContributionRefunded(?string $processorRefundID): void {
+  public function markContributionRefunded(array $refundResult): void {
     $updateCall = Contribution::update(FALSE)
       ->addWhere('id', '=', $this->contributionID)
       ->addValue('cancel_date', date('Y-m-d H:i:s'))
@@ -74,14 +74,19 @@ class RefundAndMarkIfFraud extends AbstractAction {
     if ($this->isFraud) {
       $updateCall->addValue('cancel_reason', 'fraud');
     }
-    if ($processorRefundID) {
-      if ($this->processorName === 'gravy') {
-        $fieldName = 'payment_orchestrator_reversal_id';
+    $reversalIDs = [];
+    foreach (['backend_processor_reversal_id', 'payment_orchestrator_reversal_id'] as $fieldName) {
+      if (!empty($refundResult[$fieldName])) {
+        $reversalIDs[$fieldName] = $refundResult[$fieldName];
       }
-      else {
-        $fieldName = 'backend_processor_reversal_id';
-      }
-      $updateCall->addValue("contribution_extra.$fieldName", $processorRefundID);
+    }
+    if (!$reversalIDs && !empty($refundResult['processor_id'])) {
+      // Processor didn't say which id is which - fall back to guessing from the processor.
+      $fieldName = $this->processorName === 'gravy' ? 'payment_orchestrator_reversal_id' : 'backend_processor_reversal_id';
+      $reversalIDs[$fieldName] = $refundResult['processor_id'];
+    }
+    foreach ($reversalIDs as $fieldName => $reversalID) {
+      $updateCall->addValue("contribution_extra.$fieldName", $reversalID);
     }
     $updateCall->execute();
   }

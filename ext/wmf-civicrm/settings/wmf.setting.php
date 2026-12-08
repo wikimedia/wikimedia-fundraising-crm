@@ -295,6 +295,31 @@ return [
     ],
     'settings_pages' => ['wmf-civicrm' => ['weight' => 90]],
   ],
+  'wmf_ad_conversion_appeals' => [
+    'group_name' => 'wmf Settings',
+    'group' => 'wmf',
+    'name' => 'wmf_ad_conversion_appeals',
+    'type' => 'Array',
+    'html_type' => 'select',
+    'html_attributes' => [
+      'class' => 'crm-select2',
+      'multiple' => TRUE,
+    ],
+    'pseudoconstant' => [
+      'optionGroupName' => 'appeal_20080709183729',
+    ],
+    'default' => [
+      'paidsocial',
+      'paidsearch',
+      'paiddisplay',
+    ],
+    'title' => E::ts('Ad conversions export appeals'),
+    'is_domain' => 1,
+    'is_contact' => 0,
+    'description' => E::ts('Only donations with these appeals are sent to ad networks or the ad agency.'),
+    'help_text' => '',
+    'settings_pages' => ['wmf-civicrm' => ['weight' => 100]],
+  ],
   'zendesk_api_user' => [
     'group_name' => 'Zendesk settings',
     'group' => 'zendesk_settings',

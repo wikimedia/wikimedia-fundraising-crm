@@ -14,6 +14,7 @@
       {name: 'contribution_extra.backend_processor', label: ts('Backend Processor')},
       {name: 'contribution_extra.backend_processor_txn_id', label: ts('Backend Processor Transaction ID')},
       {name: 'contribution_extra.backend_processor_reversal_id', label: ts('Backend Processor Reversal ID')},
+      {name: 'contribution_extra.payment_orchestrator_reversal_id', label: ts('Payment Orchestrator Reversal ID')},
       {name: 'contribution_extra.auth_id', label: ts('Auth ID')},
       {name: 'contribution_extra.capture_id', label: ts('Capture ID')},
     ];
