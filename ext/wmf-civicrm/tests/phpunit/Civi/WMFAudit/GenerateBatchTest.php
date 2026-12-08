@@ -676,7 +676,8 @@ class GenerateBatchTest extends BaseAuditTestCase {
   public function testValidateReportsChangesSinceExport(): void {
     $batchName = 'adyen_3532_USD';
     $flippedID = $this->createSettledContribution($batchName, 10.00);
-    $this->createBatch($batchName, 'USD', '2026-02-01', 10, 1);
+    $refundedID = $this->createSettledContribution($batchName, 7.00);
+    $this->createBatch($batchName, 'USD', '2026-02-01', 17, 2);
     // As a confirmed push would, finalise the drafts & record the remote identifier.
     foreach ($this->generateCsv('adyen_3532')[0]['csv'] as $csvFile) {
       if (!empty($csvFile['file'])) {
@@ -688,6 +689,11 @@ class GenerateBatchTest extends BaseAuditTestCase {
     $addedID = $this->createSettledContribution($batchName, 5.00);
     // Totals-neutral on its own, but should still be reported.
     Contribution::update(FALSE)->addWhere('id', '=', $flippedID)->addValue('financial_type_id:name', 'Endowment Gift')->execute();
+    // Refunded later, in another batch - not a change to what this batch journaled.
+    Contribution::update(FALSE)->addWhere('id', '=', $refundedID)->setValues([
+      'contribution_settlement.settlement_batch_reversal_reference' => 'adyen_3539_USD',
+      'contribution_settlement.settled_reversal_amount' => -7.00,
+    ])->execute();
     $batchID = Batch::get(FALSE)->addWhere('name', '=', $batchName)->execute()->single()['id'];
     $result = Batch::validate(FALSE)->addWhere('id', '=', $batchID)->execute()->first();
 
@@ -695,7 +701,7 @@ class GenerateBatchTest extends BaseAuditTestCase {
     ksort($changes);
     $this->assertEquals([$flippedID, $addedID], array_keys($changes));
     $this->assertEquals([], $changes[$addedID]['exported']);
-    $this->assertEquals('5.00', $changes[$addedID]['current'][0]['settled_donation_amount']);
+    $this->assertEquals('5.00', $changes[$addedID]['current'][0]['CREDIT']);
     $this->assertEquals('0', $changes[$flippedID]['exported'][0]['is_endowment']);
     $this->assertEquals('1', $changes[$flippedID]['current'][0]['is_endowment']);
     $this->assertEquals('needs_attention', $this->getBatchStatus($batchName));

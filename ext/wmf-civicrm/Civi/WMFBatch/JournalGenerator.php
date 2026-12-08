@@ -307,17 +307,21 @@ class JournalGenerator {
   }
 
   /**
-   * Reduce detail rows to the fields that affect totals, grouped by
-   * contribution & sorted so row order doesn't matter.
+   * Reduce detail rows to what this batch journaled for each contribution,
+   * grouped by contribution & sorted so row order doesn't matter.
+   *
+   * The amounts come from the row's DEBIT & CREDIT rather than the
+   * contribution's settled_* fields, which also pick up e.g. a refund
+   * settled later in another batch.
    */
   private static function getComparableRowsByContribution(array $rows): array {
-    $fields = ['type', 'journal:ACCT_NO', 'is_endowment', 'settled_donation_amount', 'settled_fee_amount', 'settled_reversal_amount', 'settled_fee_reversal_amount'];
+    $fields = ['type', 'journal:ACCT_NO', 'is_endowment', 'DEBIT', 'CREDIT'];
     $byContribution = [];
     foreach ($rows as $row) {
       $comparable = [];
       foreach ($fields as $field) {
         $value = (string) ($row[$field] ?? '');
-        $comparable[$field] = (str_starts_with($field, 'settled_') && $value !== '') ? number_format((float) $value, 2, '.', '') : $value;
+        $comparable[$field] = in_array($field, ['DEBIT', 'CREDIT'], TRUE) ? number_format((float) $value, 2, '.', '') : $value;
       }
       $byContribution[$row['contribution_id']][] = $comparable;
     }
