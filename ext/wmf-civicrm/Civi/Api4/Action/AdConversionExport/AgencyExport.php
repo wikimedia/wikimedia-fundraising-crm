@@ -45,7 +45,11 @@ class AgencyExport extends AbstractAction {
    */
   public function _run(Result $result): void {
     $rows = $this->getRows();
-    if ($rows && !$this->isDryRun) {
+    if ($this->isDryRun) {
+      $result->exchangeArray($rows);
+      return;
+    }
+    if ($rows) {
       $csv = Writer::fromString();
       // Click IDs and UTM values come from URL parameters, so stop spreadsheets running them as formulas.
       $csv->addFormatter((new EscapeFormula())->escapeRecord(...));
@@ -54,7 +58,7 @@ class AgencyExport extends AbstractAction {
       $this->upload('wmf_ad_conversions_' . date('Ymd_His') . '.csv', $csv->toString());
       $this->record(array_column($rows, 'contribution_id'));
     }
-    $result->exchangeArray($rows);
+    $result[] = ['sent' => count($rows)];
   }
 
   /**
