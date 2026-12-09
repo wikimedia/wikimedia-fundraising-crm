@@ -2197,6 +2197,13 @@ abstract class BaseAuditProcessor {
     $validBatches = [];
     foreach ($this->batches as $fileName => $fileBatches) {
       foreach ($fileBatches as $batchName => $batch) {
+        if (empty($this->totals[$fileName][$batchName][$batch['settlement_currency']])
+          && !empty($this->totals[$fileName]) && $batch['settled_net_amount']->isZero()
+        ) {
+          // A settlement file has no payout row for a currency that nets to zero
+          // (e.g. a batch that is just chargebacks can't do a negative payment - here we see a ReserveAdjustment instead).
+          $this->totals[$fileName][$batchName][$batch['settlement_currency']] = Money::zero($batch['settlement_currency']);
+        }
         if (empty($this->totals[$fileName][$batchName][$batch['settlement_currency']])) {
           \Civi::log('wmf')->info("Unable to validate batch for {currency} - settlement row not parsed. This is expected for payment files", [
             'currency' => $batch['settlement_currency'],

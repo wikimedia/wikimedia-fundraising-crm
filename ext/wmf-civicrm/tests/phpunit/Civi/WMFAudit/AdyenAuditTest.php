@@ -1009,6 +1009,32 @@ class AdyenAuditTest extends BaseAuditTestCase {
     $this->assertFileDoesNotExist($incomingPath, 'A file whose batch simply could not be validated should still be archived');
   }
 
+  /**
+   * A currency netting to zero (e.g. chargebacks covered by a ReserveAdjustment)
+   * has no MerchantPayout row, but is still total verified.
+   */
+  public function testZeroNetBatchWithoutPayoutRowIsVerified(): void {
+    foreach (['USD' => [25, 'ZERONET001USD12345'], 'EUR' => [10, 'ZERONET002EUR12345']] as $currency => [$amount, $gatewayTxnId]) {
+      $this->createTestEntity('Contribution', [
+        'total_amount' => $amount,
+        'currency' => $currency,
+        'contribution_extra.gateway' => 'adyen',
+        'trxn_id' => 'adyen ' . $gatewayTxnId,
+        'contribution_extra.gateway_txn_id' => $gatewayTxnId,
+        'contact_id' => $this->createIndividual([], $currency),
+        'financial_type_id:name' => 'Cash',
+      ], 'zero_net_' . $currency);
+    }
+    $this->runAuditBatch('batch_zero_net', 'settlement_detail_report_batch_9997.csv');
+    $batches = (array) Batch::get(FALSE)
+      ->addWhere('name', 'IN', ['adyen_9997_USD', 'adyen_9997_EUR'])
+      ->addSelect('name', 'status_id:name', 'batch_data.settled_net_amount')
+      ->execute()->indexBy('name');
+    $this->assertEquals(0, $batches['adyen_9997_EUR']['batch_data.settled_net_amount']);
+    $this->assertEquals('total_verified', $batches['adyen_9997_EUR']['status_id:name']);
+    $this->assertEquals('total_verified', $batches['adyen_9997_USD']['status_id:name']);
+  }
+
   public function testEndowmentJournalsCsv(): void {
     $this->createTestEntity('Contribution', [
       'total_amount' => 25.10,
