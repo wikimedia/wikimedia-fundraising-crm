@@ -105,6 +105,19 @@ class ValidateTest extends BaseAuditTestCase {
   }
 
   /**
+   * Complete adjustments on a valid batch need no mention in the explanation.
+   */
+  public function testCompleteAdjustmentsNotMentioned(): void {
+    [$batchID, $contributionID] = $this->exportBatch('adyen_4199_USD');
+    $this->changeGLCode($contributionID, 'GL43485');
+    CustomValue::update('FinancialDataAdjustment', FALSE)->addWhere('entity_id', '=', $contributionID)->addValue('status', 'complete')->execute();
+
+    $result = Batch::validate(FALSE)->addWhere('id', '=', $batchID)->execute()->first();
+    $this->assertTrue($result['is_valid']);
+    $this->assertStringNotContainsString('Financial adjustments', $result['explanation'] ?? '');
+  }
+
+  /**
    * A GL code change with no adjustment to account for it is flagged, even
    * though the batch's totals still add up.
    */

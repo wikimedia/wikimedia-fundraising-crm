@@ -141,7 +141,7 @@ class BatchValidator {
       }
       $update->execute();
       $this->log($batch['name'] . ' has been validated');
-      if ($adjustmentSummary) {
+      if ($adjustmentSummary && !$this->isAllAdjustmentsComplete($result['gl_code_adjustments'])) {
         $result['explanation'] = $adjustmentSummary;
         $this->log($batch['name'] . ': ' . $adjustmentSummary);
       }
@@ -324,6 +324,15 @@ class BatchValidator {
       ];
     }
     return $adjustments;
+  }
+
+  private function isAllAdjustmentsComplete(array $adjustments): bool {
+    foreach ($adjustments as $adjustment) {
+      if ($adjustment['status'] !== 'complete') {
+        return FALSE;
+      }
+    }
+    return TRUE;
   }
 
   /**
