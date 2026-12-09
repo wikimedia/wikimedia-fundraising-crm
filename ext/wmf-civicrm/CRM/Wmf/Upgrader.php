@@ -6257,6 +6257,66 @@ v.channel IS NULL AND c.id = 131486342;",
   }
 
   /**
+   * Delete employer relationships from donors picking a misleading
+   * employer field option, e.g. "Life Technologies (acquired and retired for
+   * informational purposes)" when typing "retired".
+   *
+   * Keep contacts with matched gift or workplace soft credits, just to be sure.
+   *
+   * Bug: T447773
+   *
+   * @return bool
+   * @throws \CRM_Core_Exception
+   */
+  public function upgrade_5335(): bool {
+    $relationshipIDs = Relationship::get(FALSE)
+      ->addSelect('id')
+      ->addJoin('ContributionSoft AS contribution_soft', 'EXCLUDE',
+        ['contribution_soft.contact_id', '=', 'contact_id_a'],
+        ['contribution_soft.soft_credit_type_id:name', 'IN', ['matched_gift', 'workplace']]
+      )
+      ->addWhere('relationship_type_id:name', '=', 'Employee of')
+      ->addWhere('contact_id_b.organization_name', 'IN', [
+        'Thermo Fisher',
+        'AARP Employee Giving Campaign',
+        'Westinghouse SURE',
+        'The J.M. Smucker Company',
+        'NCR Corporation',
+        'The David J. Joseph Company',
+        'Marsh',
+        'Arcadia Group Limited',
+        'CNA Financial Corporation',
+        'Danone North America',
+        'Albemarle Foundation',
+        'Sentry Self Storage',
+      ])
+      ->addClause('OR',
+        ['contact_id_a.Communication.Employer_Name', 'CONTAINS', 'retired'],
+        ['contact_id_a.Communication.Employer_Name', 'CONTAINS', 'n/a'],
+        [
+          'AND',
+          [
+            ['contact_id_a.Communication.Employer_Name', 'CONTAINS', 'Self'],
+            ['contact_id_a.Communication.Employer_Name', 'NOT CONTAINS', 'Sentry Self Storage'],
+          ],
+        ],
+        [
+          'AND',
+          [
+            ['contact_id_a.Communication.Employer_Name', 'CONTAINS', 'None'],
+            ['contact_id_a.Communication.Employer_Name', 'NOT CONTAINS', 'Danone'],
+          ],
+        ]
+      )
+      ->execute()->column('id');
+
+    foreach (array_chunk($relationshipIDs, 1000) as $batch) {
+      $this->queueApi4('Relationship', 'delete', ['where' => [['id', 'IN', $batch]]]);
+    }
+    return TRUE;
+  }
+
+  /**
    * Add a Prospect contact reference field limited to relationship managers, if not already added.
    *
    * Core adds a custom field's column and foreign key in one ALTER, which

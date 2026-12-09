@@ -15,6 +15,13 @@ use Civi\WMFHelper\ContributionSoft as ContributionSoftHelper;
 
 class Import {
 
+  /**
+   * Intacct's journal reference number (the batch name) is limited to 100 characters.
+   *
+   * Leave room for the journal suffix (e.g. 'e' or 'f').
+   */
+  private const MAX_BATCH_NAME_LENGTH = 95;
+
   private GenericHookEvent $event;
   private string $importType;
 
@@ -561,6 +568,9 @@ class Import {
       $batch['title'] = $composite;
     }
     $batch['name'] = self::cleanBatchName($batch['name']);
+    if (isset($batch['title'])) {
+      $batch['title'] = self::cleanBatchName($batch['title']);
+    }
   }
 
   /**
@@ -568,9 +578,20 @@ class Import {
    *
    * e.g. 'Citibank - EUR Public #2 Donation Received from 1/ANNA MOUSE' becomes
    * 'Citibank - EUR Public -2 Donation Received from 1-ANNA MOUSE'.
+   *
+   * Also shortens the name to MAX_BATCH_NAME_LENGTH - cutting the text before
+   * the (last) date if there is one, otherwise the end.
    */
   private static function cleanBatchName(string $name): string {
-    return str_replace(['#', '?', '&', '/', '\\', '%', '+', '='], '-', $name);
+    $name = str_replace(['#', '?', '&', '/', '\\', '%', '+', '='], '-', $name);
+    $excess = mb_strlen($name) - self::MAX_BATCH_NAME_LENGTH;
+    if ($excess <= 0) {
+      return $name;
+    }
+    if (preg_match('/^(.*)( \d{1,2}-\d{1,2}-\d{4}.*)$/u', $name, $matches) && mb_strlen($matches[1]) > $excess) {
+      return mb_substr($matches[1], 0, mb_strlen($matches[1]) - $excess) . $matches[2];
+    }
+    return mb_substr($name, 0, self::MAX_BATCH_NAME_LENGTH);
   }
 
   /**
@@ -710,10 +731,10 @@ class Import {
   }
 
   /**
-   * Citibank settles in the original currency (EUR etc), not USD.
+   * Citibank & Engage settle in the original currency (EUR, AUD etc), not USD.
    */
   private function setOriginalCurrencySettlement(): void {
-    if ($this->getGateway() !== 'citibank') {
+    if (!in_array($this->getGateway(), ['citibank', 'engage'], TRUE)) {
       return;
     }
     $contribution = &$this->mappedRow['Contribution'];

@@ -10,6 +10,6 @@ return [
   'navigation' => [
     'parent' => 'Contributions',
     'label' => E::ts('Batch Financial Breakdown'),
-    'weight' => 4,
+    'weight' => 7,
   ],
 ];

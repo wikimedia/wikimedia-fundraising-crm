@@ -1,0 +1,14 @@
+<div af-fieldset="">
+  <div class="af-container af-layout-inline">
+    <af-field name="gl_code_before" defn="{label: 'GL Code (Before)', input_attrs: {}}" />
+    <af-field name="gl_code_after" defn="{label: 'GL Code (After)', input_attrs: {}}" />
+    <af-field name="status:name" defn="{input_attrs: {multiple: true}, label: 'Status'}" />
+    <af-field name="adjustment_batch_reference" defn="{label: 'Adjustment Batch Reference', input_attrs: {}}" />
+    <af-field name="original_batch" defn="{label: 'Original Batch', input_attrs: {}}" />
+    <af-field name="is_endowment_before" defn="{label: 'Is Endowment (Before)'}" />
+    <af-field name="is_endowment_after" defn="{label: 'Is Endowment (After)'}" />
+    <af-field name="is_gl_code_changed" defn="{label: 'GL Code Changed'}" />
+    <af-field name="is_endowment_changed" defn="{label: 'Endowment Changed'}" />
+  </div>
+  <crm-search-display-table search-name="Adjustment_Batches" display-name="Adjustment_Batches_Table_1"></crm-search-display-table>
+</div>
