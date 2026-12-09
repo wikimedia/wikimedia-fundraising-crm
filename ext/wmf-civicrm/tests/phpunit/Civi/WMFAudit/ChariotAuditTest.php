@@ -86,6 +86,21 @@ class ChariotAuditTest extends BaseAuditTestCase {
   }
 
   /**
+   * Batch.diagnose finds the deposit's file from the batch name.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testDiagnoseFindsDepositFile(): void {
+    $this->runAuditBatch('', $this->getBatchFile('groundswell'));
+    $diagnosis = Batch::diagnose(FALSE)
+      ->addWhere('name', '=', $this->getBatchName('groundswell'))
+      ->setIncomingDirectory($this->auditFileBaseDirectory)
+      ->setIsAlwaysCompareFile(TRUE)
+      ->execute()->single();
+    $this->assertEquals([$this->getBatchFile('groundswell')], $diagnosis['file_check']['files'], print_r($diagnosis, TRUE));
+  }
+
+  /**
    * Tests a hopefully temporary situation where Digital Mailbox puts partner_name into full name.
    *
    * This has been raised with Chariot & when fixed the test can be removed along with the handling.
