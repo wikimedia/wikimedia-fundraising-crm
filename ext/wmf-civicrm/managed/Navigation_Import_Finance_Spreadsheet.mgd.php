@@ -37,7 +37,7 @@ return [
         'permission_operator' => 'AND',
         'parent_id.name' => 'Contributions',
         'is_active' => TRUE,
-        'weight' => 6,
+        'weight' => 9,
         'has_separator' => NULL,
         'domain_id' => 'current_domain',
       ],

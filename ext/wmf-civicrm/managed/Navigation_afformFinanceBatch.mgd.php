@@ -17,7 +17,7 @@ return [
         'permission' => ['access CiviCRM'],
         'permission_operator' => 'AND',
         'parent_id.name' => 'Contributions',
-        'weight' => 7,
+        'weight' => 10,
       ],
       'match' => ['name', 'domain_id'],
     ],

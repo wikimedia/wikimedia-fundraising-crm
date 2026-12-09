@@ -11,6 +11,6 @@ return [
   'navigation' => [
     'parent' => 'Contributions',
     'label' => E::ts('Accounting Journals for Finance'),
-    'weight' => 2,
+    'weight' => 5,
   ],
 ];
