@@ -1,0 +1,9 @@
+<div af-fieldset="">
+  <div class="af-container af-layout-inline">
+    <af-field name="Gift_Information.import_batch_number" defn="{required: true, input_attrs: {multiple: true}, expose_operator: true, search_operator: '='}" />
+    <af-field name="contribution_extra.backend_processor" defn="{expose_operator: true, search_operator: '=', input_attrs: {multiple: true}}" />
+    <af-field name="contribution_extra.gateway" defn="{expose_operator: true, search_operator: '=', input_attrs: {multiple: true}}" />
+    <af-field name="payment_instrument_id:name" defn="{input_attrs: {multiple: true}, expose_operator: true, search_operator: 'NOT IN'}" />
+  </div>
+  <crm-search-display-table search-name="Contributions_Without_Batch" display-name="Contributions_Without_Batch_Table"></crm-search-display-table>
+</div>
