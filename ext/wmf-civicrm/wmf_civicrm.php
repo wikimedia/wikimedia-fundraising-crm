@@ -497,6 +497,8 @@ function wmf_civicrm_civicrm_alterLogTables(array &$logTableSpec) {
     // payment attempt and model score tables are meant to only be read
     'civicrm_payment_attempt',
     'civicrm_payment_attempt_model_score',
+    // rows are only ever added, each recording what was exported and when, so it is its own log
+    'civicrm_ad_conversion_export',
   ];
   foreach ($tablesNotToLog as $noLoggingTable) {
     if (isset($logTableSpec[$noLoggingTable])) {
