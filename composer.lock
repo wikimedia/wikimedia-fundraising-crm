@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "af2fb4cd4fcfd17e7a8675b5c280c056",
+    "content-hash": "ae9b46fc4c759578d5c5eb785e1ab448",
     "packages": [
         {
             "name": "adrienrn/php-mimetyper",
@@ -9377,16 +9377,16 @@
         },
         {
             "name": "wikimedia/smash-pig",
-            "version": "v1.2.10.5",
+            "version": "v1.2.10.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/wikimedia/wikimedia-fundraising-SmashPig.git",
-                "reference": "4d3c827df11265cdb278eddc78ebecc42ac33631"
+                "reference": "a029ea30a32a911e76b431e064dececf5f4c3b73"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/wikimedia/wikimedia-fundraising-SmashPig/zipball/4d3c827df11265cdb278eddc78ebecc42ac33631",
-                "reference": "4d3c827df11265cdb278eddc78ebecc42ac33631",
+                "url": "https://api.github.com/repos/wikimedia/wikimedia-fundraising-SmashPig/zipball/a029ea30a32a911e76b431e064dececf5f4c3b73",
+                "reference": "a029ea30a32a911e76b431e064dececf5f4c3b73",
                 "shasum": ""
             },
             "require": {
@@ -9475,10 +9475,10 @@
                 "payments"
             ],
             "support": {
-                "source": "https://github.com/wikimedia/wikimedia-fundraising-SmashPig/tree/v1.2.10.5"
+                "source": "https://github.com/wikimedia/wikimedia-fundraising-SmashPig/tree/v1.2.10.6"
             },
-            "time": "2026-12-08T04:11:35+00:00",
-            "published-time": "2026-12-08T05:47:08+00:00"
+            "time": "2026-12-08T21:20:06+00:00",
+            "published-time": "2026-12-09T01:29:51+00:00"
         },
         {
             "name": "willdurand/geocoder",

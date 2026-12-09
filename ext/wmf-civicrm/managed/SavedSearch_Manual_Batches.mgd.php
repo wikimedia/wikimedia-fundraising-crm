@@ -30,6 +30,7 @@ return [
             'status_id:label',
             'created_date',
             'batch_data.last_discrepancy',
+            'batch_data.last_successful_total_verification_date',
           ],
           'orderBy' => [],
           'where' => [
@@ -147,6 +148,12 @@ return [
               'type' => 'field',
               'key' => 'status_id:label',
               'label' => E::ts('Batch Status'),
+              'sortable' => TRUE,
+            ],
+            [
+              'type' => 'field',
+              'key' => 'batch_data.last_successful_total_verification_date',
+              'label' => E::ts('Verified On'),
               'sortable' => TRUE,
             ],
             [

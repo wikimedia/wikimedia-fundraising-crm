@@ -560,6 +560,17 @@ class Import {
       $batch['name'] = $composite;
       $batch['title'] = $composite;
     }
+    $batch['name'] = self::cleanBatchName($batch['name']);
+  }
+
+  /**
+   * Replace characters that break the batch name when used as a url argument.
+   *
+   * e.g. 'Citibank - EUR Public #2 Donation Received from 1/ANNA MOUSE' becomes
+   * 'Citibank - EUR Public -2 Donation Received from 1-ANNA MOUSE'.
+   */
+  private static function cleanBatchName(string $name): string {
+    return str_replace(['#', '?', '&', '/', '\\', '%', '+', '='], '-', $name);
   }
 
   /**
@@ -1007,7 +1018,7 @@ class Import {
    */
   private function getContributionSettlementBatchReference(): string {
     return ($this->isFidelity() ? $this->getFidelityBatchName() : NULL)
-      ?? implode('_', [$this->mappedRow['Contribution']['contribution_extra.gateway_account'], $this->getBatchReferenceInput(), $this->getContributionSettlementCurrency()]);
+      ?? self::cleanBatchName(implode('_', [$this->mappedRow['Contribution']['contribution_extra.gateway_account'], $this->getBatchReferenceInput(), $this->getContributionSettlementCurrency()]));
   }
 
 }
