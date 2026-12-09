@@ -275,7 +275,9 @@ function wmf_civicrm_civicrm_searchKitTasks(array &$tasks, bool $checkPermission
       'apiBatch' => [
         'action' => 'update',
         'params' => [
-          'values' => ['status_id:name' => 'total_verified'],
+          // The date lets generateBatch export the batch if it later goes to
+          // needs_attention, & Batch.validate set it back to validated.
+          'values' => ['status_id:name' => 'total_verified', 'batch_data.last_successful_total_verification_date' => 'now'],
         ],
         'confirmMsg' => E::ts('Confirm %1 %2 as verified?'),
         'runMsg' => E::ts('Confirming %1 %2...'),
