@@ -2,6 +2,7 @@
 
 namespace Civi\WMFQueue;
 
+use Civi\WMFHelper\Database;
 use Civi\WMFHelper\QueueContext;
 use SmashPig\Core\DataStores\QueueWrapper;
 use SmashPig\Core\SequenceGenerators\Factory;
@@ -56,7 +57,7 @@ abstract class QueueConsumer extends BaseQueueConsumer {
       $this->handleWMFException($message, $newException, $logId);
       return;
     }
-    if ($ex instanceof DBQueryException && in_array($ex->getDBErrorMessage(), ['deadlock', 'database lock timeout'], TRUE)) {
+    if (Database::isDatabaseContention($ex)) {
       $newException = new WMFException(WMFException::DATABASE_CONTENTION, 'Contribution not saved due to database load', $ex->getErrorData(), $ex);
       \Civi::log('wmf')->error(
         'WMFQueue: Message not saved due to database load: {message} {error}',

@@ -24,7 +24,7 @@ class SaveTest extends TestCase {
   use WMFEnvironmentTrait;
   use EntityTrait;
 
-  private ?int $addressSaveErrorCode = NULL;
+  private ?\DB_Error $addressSaveError = NULL;
 
   /**
    * Clean up after test.
@@ -1347,9 +1347,9 @@ class SaveTest extends TestCase {
    *
    * @dataProvider addressDBErrors
    */
-  public function testAddressDBError(string $streetAddress, int $pearErrorCode, int $expectedCode): void {
+  public function testAddressDBError(string $streetAddress, int $pearErrorCode, int $expectedCode, int $nativeCode = 0): void {
     $contactID = $this->createIndividual();
-    $this->addressSaveErrorCode = $pearErrorCode;
+    $this->addressSaveError = new \DB_Error($pearErrorCode, PEAR_ERROR_RETURN, E_USER_NOTICE, "INSERT INTO civicrm_address [nativecode=$nativeCode ** error]");
     \Civi::dispatcher()->addListener('hook_civicrm_pre', [$this, 'throwOnAddressSave']);
     $message = new DonationMessage([
       'contact_id' => $contactID,
@@ -1376,6 +1376,7 @@ class SaveTest extends TestCase {
       'updateAddress: lock timeout' => ['1 Cheese Lane', -30, WMFException::DATABASE_CONTENTION],
       'updateAddress: constraint violation' => ['1 Cheese Lane', -3, WMFException::DATABASE_CONTENTION],
       'updateAddress: syntax error' => ['1 Cheese Lane', -2, WMFException::IMPORT_CONTACT],
+      'updateAddress: auto-increment lock' => ['1 Cheese Lane', -1, WMFException::DATABASE_CONTENTION, 1467],
       'createAddress: deadlock' => ['', -31, WMFException::DATABASE_CONTENTION],
       'createAddress: syntax error' => ['', -2, WMFException::IMPORT_CONTACT],
     ];
@@ -1383,8 +1384,7 @@ class SaveTest extends TestCase {
 
   public function throwOnAddressSave(PreEvent $event): void {
     if ($event->entity === 'Address') {
-      $pearError = new \DB_Error($this->addressSaveErrorCode);
-      throw new DBQueryException($pearError->getMessage(), $pearError->getCode(), ['exception' => $pearError]);
+      throw new DBQueryException($this->addressSaveError->getMessage(), $this->addressSaveError->getCode(), ['exception' => $this->addressSaveError]);
     }
   }
 }

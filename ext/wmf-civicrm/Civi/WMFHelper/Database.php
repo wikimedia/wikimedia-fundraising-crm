@@ -57,11 +57,16 @@ class Database {
   }
 
   /**
+   * Is this database contention?
+   *
    * Constraint violations occur when data is rolled back to resolve a deadlock.
+   * 1467 "Failed to read auto-increment value" is a timeout on the table's
+   * auto-increment lock, e.g. while a large insert ... select holds it.
    */
   public static function isDatabaseContention(\Throwable $e): bool {
     return $e instanceof DBQueryException
-      && in_array($e->getDBErrorMessage(), ['constraint violation', 'deadlock', 'database lock timeout'], TRUE);
+      && (in_array($e->getDBErrorMessage(), ['constraint violation', 'deadlock', 'database lock timeout'], TRUE)
+        || $e->getSQLErrorCode() === 1467);
   }
 
 }
