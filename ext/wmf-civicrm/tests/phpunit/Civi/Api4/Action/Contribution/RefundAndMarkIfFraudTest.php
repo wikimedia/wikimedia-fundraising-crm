@@ -4,6 +4,7 @@ namespace Civi\Api4\Action\Contribution;
 
 use Civi\Api4\Activity;
 use Civi\Api4\Contribution;
+use Civi\Api4\PaymentProcessor;
 use Civi\Test\EntityTrait;
 use Civi\Test\HeadlessInterface;
 use Civi\WMFEnvironmentTrait;
@@ -46,11 +47,14 @@ class RefundAndMarkIfFraudTest extends TestCase implements HeadlessInterface {
    * @dataProvider refundProvider
    */
   public function testRefundStoresReversalIDs(string $paymentInstrument, string $providerClass, ?string $orchestratorReversalID, ?string $backendReversalID, array $expected): void {
-    $this->createTestEntity('PaymentProcessor', [
-      'name' => 'braintree',
-      'payment_processor_type_id:name' => 'smashpig_braintree',
-      'is_test' => FALSE,
-    ], 'braintree');
+    // The managed braintree processor may already exist, depending on test order.
+    if (!PaymentProcessor::get(FALSE)->addWhere('name', '=', 'braintree')->addWhere('is_test', '=', FALSE)->execute()->count()) {
+      $this->createTestEntity('PaymentProcessor', [
+        'name' => 'braintree',
+        'payment_processor_type_id:name' => 'smashpig_braintree',
+        'is_test' => FALSE,
+      ], 'braintree');
+    }
     $contribution = $this->createContribution([
       'total_amount' => 10,
       'trxn_id' => 'BRAINTREE abc123',
