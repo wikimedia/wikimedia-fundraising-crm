@@ -731,10 +731,10 @@ class Import {
   }
 
   /**
-   * Citibank settles in the original currency (EUR etc), not USD.
+   * Citibank & Engage settle in the original currency (EUR, AUD etc), not USD.
    */
   private function setOriginalCurrencySettlement(): void {
-    if ($this->getGateway() !== 'citibank') {
+    if (!in_array($this->getGateway(), ['citibank', 'engage'], TRUE)) {
       return;
     }
     $contribution = &$this->mappedRow['Contribution'];

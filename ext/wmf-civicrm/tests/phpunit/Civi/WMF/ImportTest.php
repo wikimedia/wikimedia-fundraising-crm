@@ -708,6 +708,41 @@ class ImportTest extends TestCase implements HeadlessInterface, HookInterface {
   }
 
   /**
+   * Engage international checks settle in the original currency, so the batch
+   * reference, settlement currency & settled amount come from it, not USD.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testEngageSettlesInOriginalCurrency(): void {
+    $this->createTestEntity('Contact', [
+      'contact_type' => 'Individual',
+      'first_name' => 'Jane',
+      'last_name' => 'Doe',
+      'email_primary.email' => 'jane.engage@example.com',
+    ], 'individual_1');
+    $data = $this->setupImport([
+      'Contribution.invoice_id' => 'engageaud1',
+      'Contribution.contribution_extra.gateway_account' => 'engage',
+      'Contribution.contribution_settlement.settlement_batch_reference' => '400630',
+      'Contribution.contribution_extra.original_currency' => 'AUD',
+      'Contribution.contribution_extra.original_amount' => '100',
+      'Contribution.total_amount' => '',
+      'Contribution.contact_id' => $this->ids['Contact']['individual_1'],
+    ]);
+    $this->setExchangeRate('AUD', .5);
+    $this->runImport($data, 'Individual');
+
+    $contribution = Contribution::get(FALSE)
+      ->addWhere('invoice_id', '=', 'engageaud1')
+      ->addSelect('total_amount', 'contribution_settlement.settlement_batch_reference', 'contribution_settlement.settlement_currency', 'contribution_settlement.settled_donation_amount')
+      ->execute()->single();
+    $this->assertEquals('engage_400630_AUD', $contribution['contribution_settlement.settlement_batch_reference']);
+    $this->assertEquals('AUD', $contribution['contribution_settlement.settlement_currency']);
+    $this->assertEquals(100, $contribution['contribution_settlement.settled_donation_amount']);
+    $this->assertEquals(50, $contribution['total_amount']);
+  }
+
+  /**
    * Picking a specific gateway account (rather than a plain gateway) is
    * enough on its own to derive the base gateway (backfilled onto the
    * contribution) as well as the identifier used to fix up the reference.
