@@ -1,5 +1,5 @@
 <?php
-// Provides the "Edit gateway identifiers" & "Edit settlement information" SearchKit tasks for Contribution.
+// Provides the WMF SearchKit dialog tasks - Contribution gateway/settlement edits & the Batch validate/diagnose check.
 return [
   'js' => [
     'ang/wmfSearchTasks.module.js',
