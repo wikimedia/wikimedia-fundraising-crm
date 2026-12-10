@@ -4,6 +4,7 @@ namespace Civi\Api4;
 
 use Civi\Api4\Action\WMFAudit\Parse;
 use Civi\Api4\Action\WMFAudit\Audit;
+use Civi\Api4\Action\WMFAudit\Redact;
 use Civi\Api4\Action\WMFAudit\Settle;
 use Civi\Api4\Action\WMFAudit\GenerateAdjustmentBatch;
 use Civi\Api4\Action\WMFAudit\ReserveAdjustmentBatches;
@@ -98,6 +99,18 @@ class WMFAudit extends Generic\AbstractEntity {
    */
   public static function audit(bool $checkPermissions = TRUE): Audit {
     return (new Audit(__CLASS__, __FUNCTION__))
+      ->setCheckPermissions($checkPermissions);
+  }
+
+  /**
+   * Copy audit files to the ignored directory with emails redacted.
+   *
+   * @param bool $checkPermissions
+   *
+   * @return \Civi\Api4\Action\WMFAudit\Redact
+   */
+  public static function redact(bool $checkPermissions = TRUE): Redact {
+    return (new Redact(__CLASS__, __FUNCTION__))
       ->setCheckPermissions($checkPermissions);
   }
 
