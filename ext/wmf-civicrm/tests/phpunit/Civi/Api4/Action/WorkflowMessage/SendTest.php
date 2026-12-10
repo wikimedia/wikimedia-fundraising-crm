@@ -99,4 +99,32 @@ class SendTest extends TestCase {
       ->execute());
   }
 
+  /**
+   * Test a failure recording the activity doesn't fail the send.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testActivityFailureDoesNotFailSend(): void {
+    $contactID = $this->createIndividual(['email_primary.email' => 'mouse@wikimedia.org']);
+    $contributionRecurID = $this->createTestEntity('ContributionRecur', [
+      'contact_id' => $contactID,
+      'amount' => 10,
+      'frequency_unit' => 'year',
+      'start_date' => 'now',
+      'contribution_status_id:name' => 'Pending',
+    ])['id'];
+
+    $sent = WorkflowMessage::send(FALSE)
+      ->setContactID($contactID)
+      ->setWorkflow('recurring_upgrade_message')
+      ->setTemplateParameters(['contributionRecurID' => $contributionRecurID])
+      ->setActivityType('Nonexistent')
+      ->execute()->first();
+    $this->assertTrue($sent['send_successful']);
+    $this->assertLoggedAlertThatContains('Email sent but activity not recorded');
+    $this->assertCount(0, Activity::get(FALSE)
+      ->addWhere('target_contact_id', 'CONTAINS', $contactID)
+      ->execute());
+  }
+
 }

@@ -147,7 +147,14 @@ class Send extends AbstractAction {
       if ($this->activityType === 'Email') {
         $activityValues['Email.Workflow'] = $this->workflow;
       }
-      Activity::create()->setCheckPermissions(FALSE)->setValues($activityValues)->execute();
+      // The email has gone out, so don't fail the send to avoid retrying -> resending.
+      try {
+        Activity::create()->setCheckPermissions(FALSE)->setValues($activityValues)->execute();
+      }
+      catch (\CRM_Core_Exception $e) {
+        $alertSubject = "Email sent but activity not recorded for contact {$this->contactID}, workflow {$this->workflow}";
+        \Civi::log('wmf')->alert($alertSubject . ': ' . $e->getMessage(), ['subject' => $alertSubject]);
+      }
     }
 
     foreach ($rendered as $key => $value) {
