@@ -23,6 +23,7 @@ use Civi\WMFThankYou\From;
  * @method $this setWorkflow(string $workflow) Set workflow
  * @method $this setEmail(string $email) Send to this address instead of the contact's primary email.
  * @method $this setActivityType(string $activityType) Set the activity type name, defaults to Email.
+ * @method $this setCreateActivity(bool $createActivity) Record an activity for the sent email, defaults to TRUE.
  */
 class Send extends AbstractAction {
 
@@ -51,7 +52,6 @@ class Send extends AbstractAction {
 
   /**
    * Optional source record ID for email activity
-   * The activity is only created if this is set.
    *
    * @var int|null
    */
@@ -70,6 +70,13 @@ class Send extends AbstractAction {
    * @var string
    */
   protected $activityType = 'Email';
+
+  /**
+   * Record an activity for the sent email.
+   *
+   * @var bool
+   */
+  protected $createActivity = TRUE;
 
   /**
    * Send to this address instead of the contact's primary email.
@@ -116,14 +123,14 @@ class Send extends AbstractAction {
     ];
 
     $success = \CRM_Utils_Mail::send($params);
-    if ($success && $this->activitySourceRecordID) {
+    if ($success && $this->createActivity) {
       if (trim($rendered['text'])) {
         $details = trim($rendered['text']);
       } else {
         $details = \CRM_Utils_String::htmlToText($rendered['html']);
       }
       $subject = self::getWorkflowTemplateTitle($this->workflow) . ': ' . $rendered['subject'];
-      if (strcasecmp($toEmail, $primaryEmail) !== 0) {
+      if (mb_strtolower($toEmail) !== mb_strtolower((string) $primaryEmail)) {
         $subject .= ' (sent to ' . $toEmail . ')';
       }
       $activityValues = [
