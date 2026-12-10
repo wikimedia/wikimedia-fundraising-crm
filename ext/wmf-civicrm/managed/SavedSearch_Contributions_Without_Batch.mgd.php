@@ -1,0 +1,128 @@
+<?php
+use CRM_Wmf_ExtensionUtil as E;
+
+/**
+ * Contributions with no Batch matching their settlement batch reference.
+ */
+return [
+  [
+    'name' => 'SavedSearch_Contributions_Without_Batch',
+    'entity' => 'SavedSearch',
+    'cleanup' => 'unused',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'name' => 'Contributions_Without_Batch',
+        'label' => E::ts('Contributions without a batch'),
+        'api_entity' => 'Contribution',
+        'api_params' => [
+          'version' => 4,
+          'select' => [
+            'id',
+            'receive_date',
+            'contact_id.sort_name',
+            'total_amount',
+            'financial_type_id:label',
+            'contribution_status_id:label',
+            'contribution_settlement.settlement_batch_reference',
+            'settled_total_amount',
+            'contribution_settlement.settlement_currency',
+            'Gift_Information.import_batch_number',
+            'contribution_extra.original_currency',
+            'contribution_extra.original_amount',
+            'contribution_extra.gateway',
+            'contribution_extra.gateway_account',
+            'contribution_extra.backend_processor',
+            'payment_instrument_id:label',
+            'Gift_Data.Channel:label',
+          ],
+          'orderBy' => [],
+          'where' => [
+            ['receive_date', '>', '2026-09-30'],
+            ['receive_date', '<', 'now - 6 day'],
+            ['batch.id', 'IS NULL'],
+            [
+              'OR',
+              [
+                ['contribution_extra.gateway', 'IS EMPTY'],
+                ['contribution_extra.gateway', 'NOT IN', ['paypal', 'gravy', 'adyen', 'dlocal', 'braintree', 'paypal_ec']],
+              ],
+            ],
+            ['financial_type_id:name', '!=', 'In Kind'],
+          ],
+          'groupBy' => [],
+          'join' => [
+            ['Batch AS batch', 'LEFT', ['contribution_settlement.settlement_batch_reference', '=', 'batch.name']],
+          ],
+          'having' => [],
+        ],
+      ],
+      'match' => ['name'],
+    ],
+  ],
+  [
+    'name' => 'SavedSearch_Contributions_Without_Batch_SearchDisplay_Contributions_Without_Batch_Table',
+    'entity' => 'SearchDisplay',
+    'cleanup' => 'unused',
+    'update' => 'unmodified',
+    'params' => [
+      'version' => 4,
+      'values' => [
+        'name' => 'Contributions_Without_Batch_Table',
+        'label' => E::ts('Contributions without a batch'),
+        'saved_search_id.name' => 'Contributions_Without_Batch',
+        'type' => 'table',
+        'settings' => [
+          'description' => NULL,
+          'sort' => [['receive_date', 'DESC']],
+          'limit' => 50,
+          'pager' => [],
+          'placeholder' => 5,
+          'actions' => TRUE,
+          'classes' => ['table', 'table-striped'],
+          'columnMode' => 'custom',
+          'actions_display_mode' => 'menu',
+          'tally' => ['label' => E::ts('Totals'), 'header' => TRUE, 'footer' => FALSE],
+          'columns' => [
+            [
+              'type' => 'field',
+              'key' => 'id',
+              'label' => E::ts('Contribution ID'),
+              'sortable' => TRUE,
+              'tally' => ['fn' => 'COUNT'],
+              'link' => [
+                'path' => '',
+                'entity' => 'Contribution',
+                'action' => 'view',
+                'join' => '',
+                'target' => 'crm-popup',
+                'task' => '',
+              ],
+              'title' => E::ts('View Contribution'),
+            ],
+            ['type' => 'field', 'key' => 'receive_date', 'label' => E::ts('Contribution Date'), 'sortable' => TRUE],
+            ['type' => 'field', 'key' => 'contact_id.sort_name', 'label' => E::ts('Contact Sort Name'), 'sortable' => TRUE],
+            ['type' => 'field', 'key' => 'total_amount', 'label' => E::ts('Total Amount'), 'sortable' => TRUE, 'tally' => ['fn' => 'SUM']],
+            ['type' => 'field', 'key' => 'financial_type_id:label', 'label' => E::ts('Financial Type'), 'sortable' => TRUE],
+            ['type' => 'field', 'key' => 'contribution_status_id:label', 'label' => E::ts('Contribution Status'), 'sortable' => TRUE],
+            ['type' => 'field', 'key' => 'contribution_settlement.settlement_batch_reference', 'label' => E::ts('Settlement Batch Reference'), 'sortable' => TRUE],
+            ['type' => 'field', 'key' => 'settled_total_amount', 'label' => E::ts('Settled total amount'), 'sortable' => TRUE, 'tally' => ['fn' => 'SUM']],
+            ['type' => 'field', 'key' => 'contribution_settlement.settlement_currency', 'label' => E::ts('Settlement Currency'), 'sortable' => TRUE],
+            ['type' => 'field', 'key' => 'Gift_Information.import_batch_number', 'label' => E::ts('Batch Number'), 'sortable' => TRUE],
+            ['type' => 'field', 'key' => 'contribution_extra.original_currency', 'label' => E::ts('Original Currency Received'), 'sortable' => TRUE],
+            ['type' => 'field', 'key' => 'contribution_extra.original_amount', 'label' => E::ts('Original Amount Received (unconverted)'), 'sortable' => TRUE, 'tally' => ['fn' => 'SUM']],
+            ['type' => 'field', 'key' => 'contribution_extra.gateway', 'label' => E::ts('Gateway'), 'sortable' => TRUE],
+            ['type' => 'field', 'key' => 'contribution_extra.gateway_account', 'label' => E::ts('Gateway Account Name'), 'sortable' => TRUE],
+            ['type' => 'field', 'key' => 'contribution_extra.backend_processor', 'label' => E::ts('Backend Processor'), 'sortable' => TRUE],
+            ['type' => 'field', 'key' => 'payment_instrument_id:label', 'label' => E::ts('Payment Method'), 'sortable' => TRUE],
+            ['type' => 'field', 'key' => 'Gift_Data.Channel:label', 'label' => E::ts('Channel'), 'sortable' => TRUE],
+          ],
+          'headerCount' => TRUE,
+          'button' => E::ts('Search'),
+        ],
+      ],
+      'match' => ['saved_search_id', 'name'],
+    ],
+  ],
+];
