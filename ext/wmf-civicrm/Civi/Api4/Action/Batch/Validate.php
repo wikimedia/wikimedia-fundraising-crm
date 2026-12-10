@@ -5,6 +5,7 @@ namespace Civi\Api4\Action\Batch;
 use Civi\Api4\Action\WMFAudit\GenerateBatch;
 use Civi\Api4\Generic\BasicBatchAction;
 use Civi\Api4\WMFAudit;
+use Civi\WMFBatch\JournalGenerator;
 
 class Validate extends BasicBatchAction {
 
@@ -43,6 +44,7 @@ class Validate extends BasicBatchAction {
       ->setEmailSummaryAddress('')
       ->setId($item['id'])
       ->execute()->first() ?? [];
+    $record['files'] = (new JournalGenerator($item))->getFilesOnDisk();
     $isValid = !empty($record['is_valid']);
 
     if (in_array($statusBefore, ['validated', 'Exported'], TRUE) && !$isValid) {

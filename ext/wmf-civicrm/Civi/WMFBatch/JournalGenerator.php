@@ -795,6 +795,19 @@ GROUP BY s.settlement_batch_reference
   }
 
   /**
+   * The batch's generated files on disk (journals, details & transfers).
+   *
+   * @return array{final: string[], draft: string[]}
+   */
+  public function getFilesOnDisk(): array {
+    $files = ['final' => [], 'draft' => []];
+    foreach (glob(\Civi::settings()->get('wmf_audit_intact_files') . '/' . $this->getSafeFileName($this->batch['name']) . '_*.csv') ?: [] as $file) {
+      $files[str_ends_with($file, self::DRAFT_SUFFIX . '.csv') ? 'draft' : 'final'][] = $file;
+    }
+    return $files;
+  }
+
+  /**
    * Remove the batch's files, draft & final.
    *
    * For use before regenerating an unlocked batch, when no file on disk is

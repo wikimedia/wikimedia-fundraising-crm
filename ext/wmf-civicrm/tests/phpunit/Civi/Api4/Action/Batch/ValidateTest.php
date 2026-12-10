@@ -91,6 +91,20 @@ class ValidateTest extends BaseAuditTestCase {
   }
 
   /**
+   * The batch's generated files are listed - finalised once exported.
+   */
+  public function testValidateListsGeneratedFiles(): void {
+    [$batchID] = $this->exportBatch('adyen_4193_USD');
+    $files = Batch::validate(FALSE)->addWhere('id', '=', $batchID)->execute()->first()['files'];
+    $this->assertEquals([], $files['draft']);
+    $finalFiles = [];
+    foreach ($files['final'] as $file) {
+      $finalFiles[] = basename($file);
+    }
+    $this->assertEquals(['adyen_4193_USD_details.csv', 'adyen_4193_USD_journals.csv'], $finalFiles);
+  }
+
+  /**
    * A GL code change with no adjustment to account for it is flagged, even
    * though the batch's totals still add up.
    */
