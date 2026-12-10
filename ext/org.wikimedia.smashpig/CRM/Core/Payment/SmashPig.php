@@ -433,6 +433,7 @@ class CRM_Core_Payment_SmashPig extends CRM_Core_Payment {
       ->setSelect([
         'trxn_id',
         'payment_token_id.token',
+        'contribution_recur_smashpig.processor_contact_id',
       ])
       ->execute()
       ->first();
@@ -449,6 +450,7 @@ class CRM_Core_Payment_SmashPig extends CRM_Core_Payment {
     if ($provider instanceof IDeleteRecurringPaymentTokenProvider) {
       return $provider->deleteRecurringPaymentToken([
         'recurring_payment_token' => $recurringPayment['payment_token_id.token'],
+        'processor_contact_id' => $recurringPayment['contribution_recur_smashpig.processor_contact_id'],
       ]);
     } elseif ($provider instanceof IRecurringPaymentProfileProvider) {
       $result = $provider->cancelSubscription([

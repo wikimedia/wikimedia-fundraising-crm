@@ -1,0 +1,2 @@
+<p>Dear {contact.first_name},</p>
+<p>Placeholder text for the legal notification.</p>

@@ -13,7 +13,6 @@ use CRM_Wmf_ExtensionUtil as E;
  * URL params:
  *   workflow - symbolic workflow name
  *   crid - ContributionRecur ID
- *   activity_source_record_id - optional source record ID, activity only created if set
  */
 class CRM_Wmf_Form_WorkflowMessagePreviewAndSend extends CRM_Core_Form {
 
@@ -31,11 +30,6 @@ class CRM_Wmf_Form_WorkflowMessagePreviewAndSend extends CRM_Core_Form {
    * @var string|null
    */
   protected ?string $workflow = NULL;
-
-  /**
-   * @var int|null
-   */
-  protected ?int $activitySourceRecordID = NULL;
 
   public function buildQuickForm(): void {
     if (!$this->getWorkflow() || !$this->getContributionRecurID()) {
@@ -91,10 +85,8 @@ class CRM_Wmf_Form_WorkflowMessagePreviewAndSend extends CRM_Core_Form {
         ->setContactID($this->contactID)
         ->setWorkflow($this->getWorkflow())
         ->setEmail($this->getSubmittedValue('email'))
-        ->setTemplateParameters(['contributionRecurID' => $this->getContributionRecurID()]);
-      if ($this->getActivitySourceRecordID()) {
-        $send->setActivitySourceRecordID($this->getActivitySourceRecordID());
-      }
+        ->setTemplateParameters(['contributionRecurID' => $this->getContributionRecurID()])
+        ->setActivitySourceRecordID($this->getContributionRecurID());
       if ($this->getWorkflow() === 'annual_recurring_prenotification') {
         $send->setActivityType('Recurring Prenotification');
       }
@@ -122,13 +114,6 @@ class CRM_Wmf_Form_WorkflowMessagePreviewAndSend extends CRM_Core_Form {
       $this->contributionRecurID = (int) CRM_Utils_Request::retrieve('crid', 'Integer', $this);
     }
     return $this->contributionRecurID;
-  }
-
-  protected function getActivitySourceRecordID(): ?int {
-    if (!$this->activitySourceRecordID) {
-      $this->activitySourceRecordID = CRM_Utils_Request::retrieve('activity_source_record_id', 'Integer', $this);
-    }
-    return $this->activitySourceRecordID;
   }
 
 }
