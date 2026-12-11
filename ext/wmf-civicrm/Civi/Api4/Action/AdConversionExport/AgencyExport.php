@@ -75,7 +75,8 @@ class AgencyExport extends AbstractAction {
         'utm_medium' => $conversion['utm_medium'],
         // Only the banner or email name, without the landing page and payment method.
         'utm_source' => $conversion['utm_source'] === NULL ? NULL : explode('.', $conversion['utm_source'])[0],
-        'is_new_contact' => strtotime($conversion['contact_created_date']) >= strtotime($conversion['receive_date']) - self::NEW_CONTACT_SECONDS ? 1 : 0,
+        'is_new_contact' => $conversion['contact_created_date'] !== NULL
+          && strtotime($conversion['contact_created_date']) >= strtotime($conversion['receive_date']) - self::NEW_CONTACT_SECONDS ? 1 : 0,
         'date' => $conversion['receive_date'],
         'otg_amount' => $this->formatAmount($conversion['otg_amount']),
         'monthly_amount' => $this->formatAmount($conversion['monthly_amount']),

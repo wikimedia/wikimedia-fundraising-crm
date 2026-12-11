@@ -23,6 +23,11 @@ class AgencyExportTest extends TestCase implements HeadlessInterface {
     'address_primary.state_province_id:name' => 'California',
   ];
 
+  public function setUp(): void {
+    parent::setUp();
+    $this->setSetting('wmf_ad_conversion_appeals', ['paidsocial']);
+  }
+
   /**
    * One-time donation from a new contact is exported with its tracking details.
    */

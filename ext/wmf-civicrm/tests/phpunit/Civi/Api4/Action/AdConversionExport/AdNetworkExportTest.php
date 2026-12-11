@@ -40,6 +40,7 @@ class AdNetworkExportTest extends TestCase implements HeadlessInterface {
 
   public function setUp(): void {
     parent::setUp();
+    $this->setSetting('wmf_ad_conversion_appeals', ['paidsocial']);
     $this->mockGoogle(fn() => new Response(200, [], '{}'));
     $this->mockMeta(fn() => new Response(200, [], '{"events_received": 1}'));
   }
