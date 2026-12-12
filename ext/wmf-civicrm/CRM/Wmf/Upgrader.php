@@ -6317,6 +6317,44 @@ v.channel IS NULL AND c.id = 131486342;",
   }
 
   /**
+   * Set provided_by_donor on employer relationships created from online
+   * donations between August 2025 and T421187, while messages from Gravy
+   * (job-runner), the audit and listeners were not flagged.
+   *
+   * A relationship counts as from the donation form if the donor has a
+   * contribution from one of those sources in the day before it was created.
+   *
+   * @return bool
+   */
+  public function upgrade_5340(): bool {
+    $relationshipIDs = array_column(CRM_Core_DAO::executeQuery("
+      SELECT r.id
+      FROM civicrm_relationship r
+        INNER JOIN civicrm_relationship_type rt ON rt.id = r.relationship_type_id AND rt.name_a_b = 'Employee of'
+        LEFT JOIN civicrm_value_relationship_metadata rm ON rm.entity_id = r.id
+      WHERE r.created_date >= '2025-08-01' AND r.created_date < '2026-03-27'
+        AND (rm.provided_by_donor = 0 OR rm.provided_by_donor IS NULL)
+        AND EXISTS (
+          SELECT 1
+          FROM civicrm_contribution c
+            INNER JOIN wmf_contribution_extra x ON x.entity_id = c.id
+          WHERE c.contact_id = r.contact_id_a
+            AND c.receive_date BETWEEN r.created_date - INTERVAL 1 DAY AND r.created_date + INTERVAL 1 HOUR
+            AND (x.source_type IN ('payments', 'job-runner', 'audit', 'listener') OR x.source_name = 'pendingresolver')
+        )
+    ")->fetchAll(), 'id');
+
+    foreach (array_chunk($relationshipIDs, 1000) as $batch) {
+      $this->queueSQL('
+        INSERT INTO civicrm_value_relationship_metadata (entity_id, provided_by_donor)
+        SELECT id, 1 FROM civicrm_relationship WHERE id IN (' . implode(',', $batch) . ')
+        ON DUPLICATE KEY UPDATE provided_by_donor = 1'
+      );
+    }
+    return TRUE;
+  }
+
+  /**
    * Add a Prospect contact reference field limited to relationship managers, if not already added.
    *
    * Core adds a custom field's column and foreign key in one ALTER, which
