@@ -4,24 +4,15 @@ This extension is intended as a catch-all for WMF functionality that does not fi
 The goal is over time to move functionality from the drupal modules and to eventually
 discontinue them to facilitate our move away from Drupal 7 & reduce CMS dependence.
 
-## Requirements
+## GL code allocation
 
-* PHP v7.0+
-* CiviCRM 5.27+
+The primary documentation for gl_codes and finance integration in on [wikitech](https://wikitech.wikimedia.org/wiki/Fundraising/Data_and_flow/Intacct)
+but the flow chart assets are checked in here
 
-## Installation (Web UI)
+`Civi\WMFHook\GLCode::getGLCode()` sets `Gift_Data.gl_code` on each contribution.
+The first matching step decides the code. Source: [docs/gl_code_allocation.mermaid](docs/gl_code_allocation.mermaid).
 
-This extension has not yet been published for installation via the web UI.
-
-## Installation (CLI, Zip)
-
-Sysadmins and developers may download the `.zip` file for this extension and
-install it with the command-line tool [cv](https://github.com/civicrm/cv).
-
-```bash
-cd <extension-dir>
-cv dl wmf-civicrm@https://github.com/FIXME/wmf-civicrm/archive/master.zip
-```
+![GL code allocation](images/gl_code_allocation.svg)
 
 ## Installation (CLI, Git)
 
