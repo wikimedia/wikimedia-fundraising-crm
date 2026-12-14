@@ -113,6 +113,8 @@ final class FinanceConstants {
     43488,
     // Unrestricted - Alternative and Other.
     43489,
+    // Planned Gifts (bequests, retirement checks).
+    43461,
     self::GL_MAJOR_GIFTS_RESTRICTED,
   ];
 
