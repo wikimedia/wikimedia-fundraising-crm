@@ -129,7 +129,10 @@ final class FinanceConstants {
   /**
    * Intacct nsp::funding dimension keys, by GLDIMFUNDING label.
    *
-   * Same in both instances - see FinanceIntegration.getFields.
+   * Same in both instances - see FinanceIntegration.getFields. Per Finance
+   * only revenue (43xxx) lines are ever restricted - an endowment gift's in
+   * both instances, & a restricted gift's. Fee, cash, balancing & transfer
+   * (27375 / 11110) lines are always Unrestricted.
    */
   const FUNDING_DIMENSION_KEYS = [
     'Temporarily Restricted' => 10002,

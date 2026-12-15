@@ -51,7 +51,8 @@ class JournalWriter {
    */
   private function writeReversalJournal(array $row): void {
     $this->sourceWriter->insertOne(array_merge($row, ['DEBIT' => $row['CREDIT'], 'CREDIT' => $row['DEBIT']]));
-    $this->sourceWriter->insertOne(array_merge($row, ['ACCT_NO' => $this->getBalancingAccount($this->sourceInstance)]));
+    // Only revenue lines are restricted - see FinanceConstants::FUNDING_DIMENSION_KEYS.
+    $this->sourceWriter->insertOne(array_merge($row, ['ACCT_NO' => $this->getBalancingAccount($this->sourceInstance), 'GLDIMFUNDING' => 'Unrestricted']));
   }
 
   /**
@@ -65,7 +66,7 @@ class JournalWriter {
       // Vendor code is optional - e.g. wire & ach have no vendor in Intacct.
       'GLENTRY_VENDORID' => (string) ($this->gatewayAccount['vendor_code_' . $this->destinationInstance] ?? ''),
     ]);
-    $balancingRow = array_merge($row, ['ACCT_NO' => $this->getBalancingAccount($this->destinationInstance), 'DEBIT' => $row['CREDIT'], 'CREDIT' => $row['DEBIT']]);
+    $balancingRow = array_merge($row, ['ACCT_NO' => $this->getBalancingAccount($this->destinationInstance), 'DEBIT' => $row['CREDIT'], 'CREDIT' => $row['DEBIT'], 'GLDIMFUNDING' => 'Unrestricted']);
     $this->destinationWriter->insertOne($row);
     $this->destinationWriter->insertOne($balancingRow);
   }

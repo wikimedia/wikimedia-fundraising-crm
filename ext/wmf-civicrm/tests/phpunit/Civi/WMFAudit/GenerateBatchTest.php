@@ -288,6 +288,39 @@ class GenerateBatchTest extends BaseAuditTestCase {
   }
 
   /**
+   * Only an endowment gift's revenue lines are restricted - in the
+   * foundation journal & the transfer - its cash & payable / receivable
+   * lines are not.
+   */
+  public function testOnlyRevenueLinesAreRestricted(): void {
+    $prefix = 'adyen_359';
+    $batchName = "{$prefix}_USD";
+    $this->createQueueContribution([
+      'financial_type_id:name' => 'Endowment Gift',
+      'contribution_settlement.settlement_batch_reference' => $batchName,
+      'contribution_settlement.settlement_date' => '2026-01-26',
+    ]);
+    $this->createBatch($batchName, 'USD', '2026-01-26', 10, 1);
+    $csvFiles = WMFAudit::generateBatch(FALSE)
+      ->setBatchPrefix($prefix)
+      ->setIsDryRun(TRUE)
+      ->setIsOutputCsv(TRUE)
+      ->execute()->first()['csv'];
+
+    foreach (['journal_file', 'journal_foundation_to_endowment', 'journal_endowment_from_foundation'] as $key) {
+      $reader = Reader::from($csvFiles[$key]['file']);
+      $reader->setHeaderOffset(0);
+      $funding = [];
+      foreach ($reader as $row) {
+        $funding[$row['ACCT_NO']] = $row['GLDIMFUNDING'];
+      }
+      foreach ($funding as $account => $value) {
+        $this->assertEquals(str_starts_with((string) $account, '43') ? 'Temporarily Restricted' : 'Unrestricted', $value, "$key account $account");
+      }
+    }
+  }
+
+  /**
    * A major gift transferred to the endowment keeps its account there.
    */
   public function testEndowmentJournalKeepsMajorGiftAccount(): void {
