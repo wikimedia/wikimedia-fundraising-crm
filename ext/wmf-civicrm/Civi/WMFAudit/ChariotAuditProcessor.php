@@ -37,6 +37,18 @@ class ChariotAuditProcessor extends BaseAuditProcessor {
     return $this->sortByModifiedDate($file);
   }
 
+  /**
+   * One file per deposit, e.g. 20260502081216-Groundswell-1000.00-deposit_01kqkvxnj5mc751be13egn6j6p.csv for
+   * batch chariot_01kqkvxnj5mc751be13egn6j6p_USD.
+   */
+  public function getFilesForSettlementBatch(string $batchName): array {
+    $depositID = explode('_', $batchName)[1] ?? '';
+    if (!preg_match('/^[a-z0-9]+$/', $depositID)) {
+      return parent::getFilesForSettlementBatch($batchName);
+    }
+    return ['primary' => $this->findAuditFiles(["*deposit_{$depositID}.csv*"]), 'other' => []];
+  }
+
   protected function regexForFilesToProcess(): string {
     return '/.csv/';
   }

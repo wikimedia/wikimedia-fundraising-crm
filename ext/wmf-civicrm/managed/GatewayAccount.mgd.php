@@ -511,7 +511,7 @@ return [
         // No vendor code for direct ACH transfers.
         'vendor_code_foundation' => NULL,
         'vendor_code_endowment' => NULL,
-        'balancing_account_foundation' => '11250',
+        'balancing_account_foundation' => '11252',
       ],
       'match' => [
         'name',
@@ -533,7 +533,7 @@ return [
         // No vendor code for direct ACH transfers.
         'vendor_code_foundation' => NULL,
         'vendor_code_endowment' => NULL,
-        'balancing_account_foundation' => '11250',
+        'balancing_account_foundation' => '11252',
       ],
       'match' => [
         'name',
@@ -555,7 +555,7 @@ return [
         // No vendor code for direct bank check deposits.
         'vendor_code_foundation' => NULL,
         'vendor_code_endowment' => NULL,
-        'balancing_account_foundation' => '11250',
+        'balancing_account_foundation' => '11252',
       ],
       'match' => [
         'name',
@@ -577,7 +577,7 @@ return [
         // No vendor code for direct bank check deposits.
         'vendor_code_foundation' => NULL,
         'vendor_code_endowment' => NULL,
-        'balancing_account_foundation' => '11250',
+        'balancing_account_foundation' => '11252',
       ],
       'match' => [
         'name',

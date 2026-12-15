@@ -1,0 +1,70 @@
+flowchart TD
+    START([Donation]) --> R1
+
+    R1{Restricted?} -- Y --> G43428
+    R1 -- N --> RPG{Planned gift or QCD?}
+    RPG -- Y --> G43461
+    RPG -- N --> R2{Chapter?}
+    R2 -- Y --> G43440
+    R2 -- N --> R3w{Workplace?}
+    R3w -- Y --> G43488
+    R3w -- N --> R3{Relationship manager?}
+    R3 -- Y --> G43485
+    R3 -- N --> R4a{MG associated?}
+
+    R4a -- Y --> R4b{"≥$10k?"}
+    R4a -- N --> R6a
+    R4b -- Y --> G43485
+    R4b -- N --> R6a{Subsequent recurring?}
+
+    R6a -- Y --> R6b{"≥$1k annual?"}
+    R6a -- N --> R8a
+    R6b -- Y --> G43487
+    R6b -- N --> R6c{"≥$84 monthly?"}
+    R6c -- Y --> G43487
+    R6c -- N --> G43480
+
+    R8a{"≥$10k?"} -- Y --> R8b{DAF?}
+    R8a -- N --> R9a
+    R8b -- Y --> G43485
+    R8b -- N --> R8c{White mail?}
+    R8c -- Y --> G43485
+    R8c -- N --> R8d{Other offline?}
+    R8d -- Y --> G43485
+    R8d -- N --> R9a{DAF?}
+
+    R9a -- Y --> R9b{"≥$1k?"}
+    R9a -- N --> R10a
+    R9b -- Y --> G43486
+    R9b -- N --> R9c{MG associated?}
+    R9c -- Y --> G43486
+    R9c -- N --> R10a{White mail?}
+
+    R10a -- Y --> R10c
+    R10a -- N --> R10b{Other offline?}
+    R10b -- Y --> R10c{"≥$1k?"}
+    R10b -- N --> R11
+    R10c -- Y --> G43489
+    R10c -- N --> R10d{MG associated?}
+    R10d -- Y --> G43489
+    R10d -- N --> R11{MG associated?}
+
+    R11 -- Y --> G43487
+    R11 -- N --> BYCH([By channel])
+
+    G43428["43428<br/>MG - Restricted"]
+    G43440["43440<br/>Chapter Gifts"]
+    G43461["43461<br/>Planned Gifts"]
+    G43480["43480<br/>Online Recurring Contributions"]
+    G43485["43485<br/>MG - Large ($10K+) #amp; Assigned"]
+    G43486["43486<br/>MG - Donor Advised Funds #lt;$10K"]
+    G43487["43487<br/>MG - #lt;$10K"]
+    G43488["43488<br/>MG - Workplace Giving"]
+    G43489["43489<br/>MG - Alternative and Other"]
+
+    classDef gl fill:#E1F5EE,stroke:#0F6E56,color:#085041
+    classDef fallback fill:#FAEEDA,stroke:#854F0B,color:#633806
+    classDef new fill:#EEEAFB,stroke:#5B47B0,stroke-width:2px,color:#33276E
+    class G43428,G43440,G43480,G43485,G43486,G43487,G43488,G43489 gl
+    class BYCH fallback
+    class RPG,G43461 new

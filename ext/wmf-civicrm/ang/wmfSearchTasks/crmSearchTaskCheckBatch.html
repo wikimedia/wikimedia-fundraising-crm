@@ -1,0 +1,35 @@
+<div id="bootstrap-theme" crm-dialog="crmSearchTask">
+  <form name="crmSearchTaskCheckBatchForm" ng-controller="crmSearchTaskCheckBatch as $ctrl">
+    <p>
+      {{:: ts('Validate checks the batch totals & GL codes. Diagnose also compares the batch with its audit file, which is slower.') }}
+    </p>
+    <div ng-if="$ctrl.running" class="crm-search-task-progress">
+      <i class="fa fa-spin fa-spinner"></i> {{ $ctrl.running === 'diagnose' ? ts('Diagnosing...') : ts('Validating...') }}
+    </div>
+    <div ng-if="$ctrl.error" class="alert alert-danger">{{ $ctrl.error }}</div>
+    <div ng-if="$ctrl.result">
+      <div class="alert" ng-class="$ctrl.result.is_valid ? 'alert-success' : 'alert-warning'">
+        <strong>{{ $ctrl.result.is_valid ? ts('Valid') : ts('Not valid') }}</strong>
+      </div>
+      <ul>
+        <li ng-repeat="line in $ctrl.summary track by $index">{{ line }}</li>
+      </ul>
+      <div ng-if="$ctrl.result.files">
+        <h5>{{:: ts('Generated files') }}</h5>
+        <p ng-if="!$ctrl.result.files.final.length && !$ctrl.result.files.draft.length">{{:: ts('None') }}</p>
+        <ul>
+          <li ng-repeat="file in $ctrl.result.files.final">{{ file }}</li>
+          <li ng-repeat="file in $ctrl.result.files.draft">{{ file }} <em>({{:: ts('draft') }})</em></li>
+        </ul>
+      </div>
+      <details>
+        <summary>{{:: ts('Full result') }}</summary>
+        <pre>{{ $ctrl.result | json }}</pre>
+      </details>
+    </div>
+
+    <crm-dialog-button text="ts('Close')" icons="{primary: 'fa-times'}" on-click="$ctrl.done()" disabled="$ctrl.running"></crm-dialog-button>
+    <crm-dialog-button text="ts('Diagnose')" icons="{primary: $ctrl.running === 'diagnose' ? 'fa-spin fa-spinner' : 'fa-stethoscope'}" on-click="$ctrl.check('diagnose')" disabled="$ctrl.running"></crm-dialog-button>
+    <crm-dialog-button text="ts('Validate')" icons="{primary: $ctrl.running === 'validate' ? 'fa-spin fa-spinner' : 'fa-check'}" on-click="$ctrl.check('validate')" disabled="$ctrl.running"></crm-dialog-button>
+  </form>
+</div>

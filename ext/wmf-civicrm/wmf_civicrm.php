@@ -253,6 +253,14 @@ function wmf_civicrm_civicrm_searchKitTasks(array &$tasks, bool $checkPermission
         'continueOnError' => TRUE,
       ],
     ];
+    $tasks['Batch']['check_batch'] = [
+      'title' => E::ts('Validate / Diagnose (show result)'),
+      'icon' => 'fa-stethoscope',
+      'module' => 'wmfSearchTasks',
+      'uiDialog' => ['templateUrl' => '~/wmfSearchTasks/crmSearchTaskCheckBatch.html'],
+      // Single record only - the result is shown in the dialog.
+      'number' => '=== 1',
+    ];
     $tasks['Batch']['generate_batch'] = [
       'title' => E::ts('Generate Batch'),
       'entity' => 'Batch',
