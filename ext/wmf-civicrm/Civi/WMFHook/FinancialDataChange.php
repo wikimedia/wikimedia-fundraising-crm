@@ -9,14 +9,16 @@ use Civi\API\Event\PrepareEvent;
 use Civi\Api4\Generic\AbstractSaveAction;
 use Civi\Core\Event\PreEvent;
 use Civi\WMFBatch\FinanceConstants;
+use Civi\WMFBatch\JournalGenerator;
 
 class FinancialDataChange {
 
   /**
    * Implements hook_civicrm_pre().
    *
-   * When a contribution's financial_type_id or Gift_Data.gl_code is
-   * corrected after it has already been settled into a batch, record a
+   * When a contribution's financial_type_id, Gift_Data.gl_code or
+   * Gift_Data.Donor_Specified is corrected after it has already been
+   * settled into a batch, & that changes how it is journaled, record a
    * FinancialDataAdjustment so the correction can later be turned into a
    * reversal + recreation journal (see the GL Code & Financial Type
    * Correction Plan).
@@ -25,12 +27,12 @@ class FinancialDataChange {
     if ($event->action !== 'edit' || !$event->id) {
       return;
     }
-    if (!$event->hasValue('financial_type_id') && !$event->hasValue('Gift_Data.gl_code')) {
+    if (!$event->hasValue('financial_type_id') && !$event->hasValue('Gift_Data.gl_code') && !$event->hasValue('Gift_Data.Donor_Specified')) {
       return;
     }
     $current = Contribution::get(FALSE)
       ->addWhere('id', '=', $event->id)
-      ->addSelect('financial_type_id', 'Gift_Data.gl_code', 'contribution_settlement.settlement_batch_reference')
+      ->addSelect('financial_type_id', 'Gift_Data.gl_code', 'Gift_Data.Donor_Specified', 'contribution_settlement.settlement_batch_reference')
       ->execute()->single();
 
     $batchReference = $current['contribution_settlement.settlement_batch_reference'];
@@ -46,7 +48,16 @@ class FinancialDataChange {
     $isEndowmentAfter = $financialTypeIDAfter === $endowmentFinancialTypeID;
     $isEndowmentChange = $financialTypeIDAfter !== $financialTypeIDBefore && ($isEndowmentBefore || $isEndowmentAfter);
 
-    if ((!$isGlCodeChange && !$isEndowmentChange) || empty($batchReference)) {
+    $donorSpecifiedAfter = $event->hasValue('Gift_Data.Donor_Specified') ? $event->getValue('Gift_Data.Donor_Specified') : $current['Gift_Data.Donor_Specified'];
+    $basisBefore = JournalGenerator::getFundDesignationBasis($isEndowmentBefore, $glCodeBefore, $current['Gift_Data.Donor_Specified']);
+    $basisAfter = JournalGenerator::getFundDesignationBasis($isEndowmentAfter, $glCodeAfter, $donorSpecifiedAfter);
+    // Only board designated is journaled differently - donor specified &
+    // blank are journaled alike.
+    $board = FinanceConstants::FUND_DESIGNATION_BASIS_BOARD_DESIGNATED;
+    // Clearing the GL code records nothing, as for a GL code change.
+    $isBoardDesignatedChange = !empty($glCodeAfter) && ($basisBefore === $board) !== ($basisAfter === $board);
+
+    if ((!$isGlCodeChange && !$isEndowmentChange && !$isBoardDesignatedChange) || empty($batchReference)) {
       return;
     }
 
@@ -56,6 +67,8 @@ class FinancialDataChange {
       'gl_code_after' => $glCodeAfter,
       'is_endowment_before' => $isEndowmentBefore,
       'is_endowment_after' => $isEndowmentAfter,
+      'fund_designation_basis_before' => $basisBefore,
+      'fund_designation_basis_after' => $basisAfter,
     ];
 
     // Locking (rather than just checking the batch status) guards against

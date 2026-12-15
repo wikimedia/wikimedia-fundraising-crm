@@ -54,6 +54,8 @@ class FinancialDataChangeTest extends TestCase implements HeadlessInterface {
     $this->assertEquals('GL43485', $adjustment['gl_code_after']);
     $this->assertFalse((bool) $adjustment['is_endowment_before']);
     $this->assertFalse((bool) $adjustment['is_endowment_after']);
+    $this->assertEmpty($adjustment['fund_designation_basis_before']);
+    $this->assertEmpty($adjustment['fund_designation_basis_after']);
     // Filled by apiPrepare, not the hook.
     $this->assertNotEmpty($adjustment['created_date']);
     $this->assertNotEmpty($adjustment['modified_date']);
@@ -225,6 +227,77 @@ class FinancialDataChangeTest extends TestCase implements HeadlessInterface {
     $this->assertEquals('pending', $adjustment['status']);
     $this->assertEquals('GL43482', $adjustment['gl_code_before']);
     $this->assertEquals('GL43487', $adjustment['gl_code_after']);
+  }
+
+  /**
+   * Donor Specified on a board designated planned gift takes it out of
+   * board designated, so its journals change - an adjustment records the
+   * basis before & after.
+   */
+  public function testDonorSpecifiedOnBoardDesignatedGiftCreatesAdjustment(): void {
+    $contributionID = $this->createExportedPlannedGift('planned');
+
+    Contribution::update(FALSE)
+      ->addWhere('id', '=', $contributionID)
+      ->addValue('Gift_Data.Donor_Specified', '1')
+      ->execute();
+
+    $adjustment = $this->getAdjustment($contributionID);
+    $this->assertEquals('pending', $adjustment['status']);
+    $this->assertEquals(['GL43461', 'GL43461'], [$adjustment['gl_code_before'], $adjustment['gl_code_after']]);
+    $this->assertTrue((bool) $adjustment['is_endowment_before']);
+    $this->assertTrue((bool) $adjustment['is_endowment_after']);
+    $this->assertEquals('board_designated', $adjustment['fund_designation_basis_before']);
+    $this->assertEquals('donor_specified', $adjustment['fund_designation_basis_after']);
+  }
+
+  /**
+   * Donor Specified on any other endowment gift is journaled as before, so
+   * no adjustment.
+   */
+  public function testDonorSpecifiedOnOtherEndowmentGiftCreatesNoAdjustment(): void {
+    $batchName = $this->createExportedBatch();
+    $contributionID = $this->createSettledContribution($batchName, ['financial_type_id:name' => 'Endowment Gift']);
+
+    Contribution::update(FALSE)
+      ->addWhere('id', '=', $contributionID)
+      ->addValue('Gift_Data.Donor_Specified', '1')
+      ->execute();
+
+    $this->assertNull($this->getAdjustment($contributionID));
+  }
+
+  /**
+   * Clearing a board designated gift's GL code records nothing, as for any
+   * other GL code.
+   */
+  public function testClearingBoardDesignatedGlCodeCreatesNoAdjustment(): void {
+    $contributionID = $this->createExportedPlannedGift('cleared');
+
+    Contribution::update(FALSE)
+      ->addWhere('id', '=', $contributionID)
+      ->addValue('Gift_Data.gl_code', '')
+      ->execute();
+
+    $this->assertNull($this->getAdjustment($contributionID));
+  }
+
+  /**
+   * An endowment gift coded GL43461 with no Donor Specified, in an
+   * Exported batch.
+   *
+   * @return int
+   *   The contribution ID.
+   */
+  private function createExportedPlannedGift(string $identifier): int {
+    // Coded before its batch exists, so that change records nothing.
+    $contributionID = $this->createSettledContribution('adyen_' . $identifier . '_USD', ['financial_type_id:name' => 'Endowment Gift']);
+    Contribution::update(FALSE)
+      ->addWhere('id', '=', $contributionID)
+      ->addValue('Gift_Data.gl_code', 'GL43461')
+      ->execute();
+    $this->createExportedBatch($identifier);
+    return $contributionID;
   }
 
   private function getGlCode(int $contributionID): ?string {

@@ -584,7 +584,22 @@ GROUP BY s.settlement_batch_reference
   }
 
   /**
-   * The row's fund_designation_basis - see FinanceConstants.
+   * A contribution's fund_designation_basis - see FinanceConstants.
+   *
+   * The same rule as getFundDesignationBasisClause(), for one contribution.
+   */
+  public static function getFundDesignationBasis(bool $isEndowmentGift, ?string $glCode, ?string $donorSpecified): string {
+    if ((string) $donorSpecified !== '') {
+      return FinanceConstants::FUND_DESIGNATION_BASIS_DONOR_SPECIFIED;
+    }
+    if ($isEndowmentGift && $glCode === 'GL' . FinanceConstants::GL_PLANNED_GIFTS) {
+      return FinanceConstants::FUND_DESIGNATION_BASIS_BOARD_DESIGNATED;
+    }
+    return '';
+  }
+
+  /**
+   * The row's fund_designation_basis - see getFundDesignationBasis().
    *
    * An empty Donor Specified is NULL or '' - neither is <> ''.
    */

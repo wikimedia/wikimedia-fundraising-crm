@@ -6414,6 +6414,19 @@ v.channel IS NULL AND c.id = 131486342;",
   }
 
   /**
+   * Add fund_designation_basis_before & _after to FinancialDataAdjustment.
+   *
+   * Bug: T447894
+   *
+   * @return bool
+   * @throws \CRM_Core_Exception
+   */
+  public function upgrade_5350(): bool {
+    civicrm_api4('WMFConfig', 'SyncCustomFields');
+    return TRUE;
+  }
+
+  /**
    * Add a Prospect contact reference field limited to relationship managers, if not already added.
    *
    * Core adds a custom field's column and foreign key in one ALTER, which
