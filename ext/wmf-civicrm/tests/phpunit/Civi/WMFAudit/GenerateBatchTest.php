@@ -443,6 +443,39 @@ class GenerateBatchTest extends BaseAuditTestCase {
   }
 
   /**
+   * A financial type that doesn't match Donor Specified is warned of - the
+   * financial type drives the journals - without invalidating the batch.
+   */
+  public function testFundDesignationMismatchIsWarnedOf(): void {
+    $prefix = 'adyen_357';
+    $batchName = "{$prefix}_USD";
+    // Foundation exists on prod but isn't a managed option.
+    $this->createTestEntity('OptionValue', [
+      'option_group_id.name' => 'Gift_Data_Donor_Specified',
+      'label' => 'Foundation',
+      'name' => 'Foundation',
+      'value' => '2',
+    ]);
+    $settlement = [
+      'contribution_settlement.settlement_batch_reference' => $batchName,
+      'contribution_settlement.settlement_date' => '2026-01-24',
+    ];
+    $foundationSpecifiedID = $this->createQueueContribution(['financial_type_id:name' => 'Endowment Gift', 'Gift_Data.Donor_Specified' => '2'] + $settlement);
+    $endowmentSpecifiedID = $this->createQueueContribution(['financial_type_id:name' => 'Cash', 'Gift_Data.Donor_Specified' => '1'] + $settlement);
+    // Matching - no warning.
+    $this->createQueueContribution(['financial_type_id:name' => 'Endowment Gift', 'Gift_Data.Donor_Specified' => '1'] + $settlement);
+
+    $result = $this->runGenerate($batchName, 'USD', '2026-01-24', 30.00, 3, $prefix)->first();
+
+    $this->assertTrue($result['is_valid']);
+    $this->assertEquals([
+      $foundationSpecifiedID => 'Endowment Gift, but the donor specified the foundation',
+      $endowmentSpecifiedID => 'Cash, but the donor specified the endowment',
+    ], $result['fund_designation_mismatches']);
+    $this->assertStringContainsString('correct the financial type', $result['explanation']);
+  }
+
+  /**
    * A board designated planned gift banked to the foundation stays its
    * revenue & is granted to the endowment, which holds it as Board
    * Designated - the transfer pair with Grant Expense & Board Designated.

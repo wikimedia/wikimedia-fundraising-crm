@@ -5,6 +5,7 @@ namespace Civi\WMFBatch;
 use Brick\Money\Money;
 use Civi\Api4\Batch;
 use Civi\Api4\BatchFinancialBreakdown;
+use Civi\Api4\Contribution;
 use Civi\Api4\CustomValue;
 
 /**
@@ -170,7 +171,49 @@ class BatchValidator {
         ->addWhere('id', '=', $batch['id'])
         ->execute();
     }
+    $this->warnOfFundDesignationMismatches($result);
     return $result;
+  }
+
+  /**
+   * Warn of contributions whose financial type (where the money goes) doesn't
+   * match the Donor Specified fund (where the donor said it should go).
+   *
+   * The financial type drives the journals, so it needs correcting - this
+   * doesn't make the batch invalid.
+   */
+  private function warnOfFundDesignationMismatches(array &$result): void {
+    $mismatches = Contribution::get(FALSE)
+      ->addSelect('id', 'financial_type_id:name', 'Gift_Data.Donor_Specified')
+      ->addClause('OR',
+        ['contribution_settlement.settlement_batch_reference', '=', $this->batch['name']],
+        ['contribution_settlement.settlement_batch_reversal_reference', '=', $this->batch['name']]
+      )
+      ->addClause('OR',
+        ['AND', [['financial_type_id:name', '=', 'Endowment Gift'], ['Gift_Data.Donor_Specified', '=', FinanceConstants::DONOR_SPECIFIED_FOUNDATION]]],
+        ['AND', [['financial_type_id:name', '!=', 'Endowment Gift'], ['Gift_Data.Donor_Specified', '=', FinanceConstants::DONOR_SPECIFIED_ENDOWMENT_FUND]]]
+      )
+      ->execute();
+    $result['fund_designation_mismatches'] = [];
+    foreach ($mismatches as $contribution) {
+      $result['fund_designation_mismatches'][$contribution['id']] = $contribution['Gift_Data.Donor_Specified'] === FinanceConstants::DONOR_SPECIFIED_FOUNDATION
+        ? 'Endowment Gift, but the donor specified the foundation'
+        : $contribution['financial_type_id:name'] . ', but the donor specified the endowment';
+    }
+    if (!$result['fund_designation_mismatches']) {
+      return;
+    }
+    $message = 'The financial type does not match Donor Specified for contribution(s) '
+      . implode(', ', array_keys($result['fund_designation_mismatches']))
+      . ' - correct the financial type to journal them to the right entity.';
+    $result['explanation'] = trim(($result['explanation'] ?? '') . ' ' . $message);
+    $this->log($this->batch['name'] . ': ' . $message);
+    \Civi::log('wmf')->alert('{subject} {message}', [
+      'subject' => $this->batch['name'] . ' has contributions whose financial type does not match Donor Specified',
+      'message' => $message,
+      'batch' => $this->batch['name'],
+      'mismatches' => $result['fund_designation_mismatches'],
+    ]);
   }
 
   /**

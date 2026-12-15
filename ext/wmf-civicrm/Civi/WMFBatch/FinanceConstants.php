@@ -142,6 +142,12 @@ final class FinanceConstants {
   const string FUND_DESIGNATION_BASIS_BOARD_DESIGNATED = 'board_designated';
 
   /**
+   * Gift_Data.Donor_Specified values.
+   */
+  const string DONOR_SPECIFIED_ENDOWMENT_FUND = '1';
+  const string DONOR_SPECIFIED_FOUNDATION = '2';
+
+  /**
    * Board designated planned gifts: the foundation grants the revenue to the
    * endowment (Grant Expense), which holds it as Board Designated donations.
    */
