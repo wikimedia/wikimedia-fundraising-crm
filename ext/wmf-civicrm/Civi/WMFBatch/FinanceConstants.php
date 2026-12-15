@@ -134,11 +134,18 @@ final class FinanceConstants {
    * both instances, & a restricted gift's. Fee, cash, balancing & transfer
    * (27375 / 11110) lines are always Unrestricted.
    */
-  const FUNDING_DIMENSION_KEYS = [
-    'Temporarily Restricted' => 10002,
-    'Permanently Restricted' => 10003,
-    'Unrestricted' => 10004,
+  const array FUNDING_DIMENSION_KEYS = [
+    self::FUNDING_TEMPORARILY_RESTRICTED => 10002,
+    self::FUNDING_PERMANENTLY_RESTRICTED => 10003,
+    self::FUNDING_UNRESTRICTED => 10004,
   ];
+
+  /**
+   * GLDIMFUNDING labels.
+   */
+  const string FUNDING_TEMPORARILY_RESTRICTED = 'Temporarily Restricted';
+  const string FUNDING_PERMANENTLY_RESTRICTED = 'Permanently Restricted';
+  const string FUNDING_UNRESTRICTED = 'Unrestricted';
 
   const BALANCING_ACCOUNT_HARD_CODED = 'determined_in_code';
 

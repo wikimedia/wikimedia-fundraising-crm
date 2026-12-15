@@ -361,6 +361,7 @@ class JournalGenerator {
     $deptIDClause = $this->getDeptIDClause();
     $feeDeptIDClause = $this->getFeeDeptIDClause();
     $restrictionsClause = $this->getRestrictionsClause();
+    $unrestricted = "'" . FinanceConstants::FUNDING_UNRESTRICTED . "'";
     $dateDescription = $this->batch['date_description'];
     $gatewayLevelTrxnExcludeClause = ' AND ' . $this->getGatewayLevelTransactionExcludeClause() . ' AND ' . $this->getGatewayLevelTransactionExcludeAdjustmentClause();
     $gatewayLevelTrxnIncludeClause = ' AND ' . $this->getGatewayLevelTrxnIncludeClause();
@@ -428,7 +429,7 @@ SELECT
     IF(c.financial_type_id =  $endowmentFinancialType , 1, 0) as is_endowment,
     COUNT(*) as item_count,
     'donation_fee' as row_type,
-    'Unrestricted' as GLDIMFUNDING
+    $unrestricted as GLDIMFUNDING
 FROM civicrm_value_contribution_settlement s
   LEFT JOIN civicrm_contribution c ON c.id = s.entity_id
   LEFT JOIN civicrm_value_1_gift_data_7 gift ON c.id = gift.entity_id
@@ -455,7 +456,7 @@ SELECT
     IF(c.financial_type_id =  $endowmentFinancialType , 1, 0) as is_endowment,
     COUNT(*) as item_count,
     'donation_fee' as row_type,
-    'Unrestricted' as GLDIMFUNDING
+    $unrestricted as GLDIMFUNDING
 FROM civicrm_value_contribution_settlement s
   LEFT JOIN civicrm_contribution c ON c.id = s.entity_id
   LEFT JOIN civicrm_value_1_gift_data_7 gift ON c.id = gift.entity_id
@@ -482,7 +483,7 @@ SELECT
     0 as is_endowment,
     COUNT(*) as item_count,
     'invoice_fee' as row_type,
-    'Unrestricted' as GLDIMFUNDING
+    $unrestricted as GLDIMFUNDING
 FROM civicrm_value_contribution_settlement s
   LEFT JOIN civicrm_contribution c ON c.id = s.entity_id
   LEFT JOIN civicrm_value_1_gift_data_7 gift ON c.id = gift.entity_id
@@ -509,7 +510,7 @@ SELECT
     0 as is_endowment,
     COUNT(*) as item_count,
     'adjustment' as row_type,
-    'Unrestricted' as GLDIMFUNDING
+    $unrestricted as GLDIMFUNDING
 FROM civicrm_value_contribution_settlement s
   LEFT JOIN civicrm_contribution c ON c.id = s.entity_id
   LEFT JOIN civicrm_value_1_gift_data_7 gift ON c.id = gift.entity_id
@@ -613,7 +614,7 @@ GROUP BY s.settlement_batch_reference
    * @return string
    */
   private function getRestrictionsClause(): string {
-    return 'IF(' . $this->getIsRestrictedGift() . ", 'Temporarily Restricted', 'Unrestricted')";
+    return 'IF(' . $this->getIsRestrictedGift() . ", '" . FinanceConstants::FUNDING_TEMPORARILY_RESTRICTED . "', '" . FinanceConstants::FUNDING_UNRESTRICTED . "')";
   }
 
   /**

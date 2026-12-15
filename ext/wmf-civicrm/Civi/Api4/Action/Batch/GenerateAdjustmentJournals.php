@@ -214,7 +214,7 @@ class GenerateAdjustmentJournals extends AbstractAction {
       'EXCH_RATE_DATE' => $date,
       'STATE' => 'Draft',
       // Mirrors what the settlement journal's restrictions clause produces.
-      'GLDIMFUNDING' => 'Unrestricted',
+      'GLDIMFUNDING' => FinanceConstants::FUNDING_UNRESTRICTED,
       'GLENTRY_VENDORID' => $this->getVendorCode($batch, $isEndowmentSide),
       'DESCRIPTION' => 'GL correction ' . $batch['name'],
       'MEMO' => $this->getMemo($batch, $adjustment, $date),
