@@ -1277,6 +1277,9 @@ class GenerateBatchTest extends BaseAuditTestCase {
     // 27375 = GL_BALANCING_ACCOUNT_WMF_INSTANCE.
     $balancingRows = array_values(array_filter($rows, fn($r) => (string) ($r['ACCT_NO'] ?? '') === '27375'));
     $this->assertNotEmpty($balancingRows, 'Expected a balancing row using the WMF instance balancing account');
+    // Foundation lines take the DEPT_ID of the revenue account (43481), as
+    // in a foundation batch journal.
+    $this->assertEquals(['CC-1005'], array_values(array_unique(array_column($rows, 'DEPT_ID'))));
   }
 
   /**

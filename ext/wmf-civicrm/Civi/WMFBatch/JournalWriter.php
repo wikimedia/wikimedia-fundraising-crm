@@ -9,8 +9,8 @@ use League\Csv\Writer;
  * instance (foundation or endowment) and replacing them in the other one.
  *
  * Each journal gets a balancing row and the replacement rows take the
- * destination's location & vendor, and no cost centre. The account is the
- * same in both instances.
+ * destination's location, vendor & DEPT_ID (none in the endowment). The
+ * account is the same in both instances.
  */
 class JournalWriter {
 
@@ -62,7 +62,7 @@ class JournalWriter {
   private function writeReplacementJournal(array $row): void {
     $row = array_merge($row, [
       'LOCATION_ID' => $this->isEndowment($this->destinationInstance) ? FinanceConstants::LOCATION_ID_ENDOWMENT : FinanceConstants::LOCATION_ID_WMF,
-      'DEPT_ID' => '',
+      'DEPT_ID' => $this->isEndowment($this->destinationInstance) ? '' : JournalGenerator::getFoundationDeptID($row['ACCT_NO']),
       // Vendor code is optional - e.g. wire & ach have no vendor in Intacct.
       'GLENTRY_VENDORID' => (string) ($this->gatewayAccount['vendor_code_' . $this->destinationInstance] ?? ''),
     ]);

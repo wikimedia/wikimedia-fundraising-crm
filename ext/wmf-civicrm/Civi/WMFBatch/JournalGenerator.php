@@ -603,6 +603,14 @@ GROUP BY s.settlement_batch_reference
   }
 
   /**
+   * DEPT_ID for a foundation line coded to $account - the rule
+   * getDeptIDClause() applies in SQL. Endowment lines have none.
+   */
+  public static function getFoundationDeptID(string|int $account): string {
+    return in_array((int) $account, FinanceConstants::GL_MAJOR_GIFTS_ACCOUNTS, TRUE) ? 'CC-1004' : 'CC-1005';
+  }
+
+  /**
    * Cost centre for fee, invoice-fee & adjustment rows: CC-1014, or none on
    * endowment journals (CC-1014 is not a valid department there - T444243).
    */

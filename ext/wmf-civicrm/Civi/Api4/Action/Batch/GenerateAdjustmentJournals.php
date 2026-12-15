@@ -228,11 +228,10 @@ class GenerateAdjustmentJournals extends AbstractAction {
       'DATE' => $date,
       'ACCT_NO' => $account,
       'LOCATION_ID' => $isEndowmentSide ? FinanceConstants::LOCATION_ID_ENDOWMENT : FinanceConstants::LOCATION_ID_WMF,
-      // Same rule as getDeptIDClause: no cost centre on endowment journals,
-      // and otherwise it follows the account this line is coded to - so the
-      // reversal keeps the old code's centre and the new line takes the new
-      // code's.
-      'DEPT_ID' => $isEndowmentSide ? '' : (in_array((int) $account, FinanceConstants::GL_MAJOR_GIFTS_ACCOUNTS, TRUE) ? 'CC-1004' : 'CC-1005'),
+      // As in batch journals: none on endowment lines, otherwise it follows
+      // the account this line is coded to - so the reversal keeps the old
+      // code's DEPT_ID and the new line takes the new code's.
+      'DEPT_ID' => $isEndowmentSide ? '' : JournalGenerator::getFoundationDeptID($account),
       'DOCUMENT' => $batch['name'],
       'DEBIT' => $debit,
       'CREDIT' => $credit,
