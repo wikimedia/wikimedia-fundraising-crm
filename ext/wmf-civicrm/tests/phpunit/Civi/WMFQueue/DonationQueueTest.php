@@ -2097,6 +2097,8 @@ class DonationQueueTest extends BaseQueueTestCase {
       'initial_scheme_transaction_id' => 'FlargBlarg12345',
       'payment_service_id' => 'test-service-uuid-1234',
       'user_ip' => '123.232.232',
+      'processor_contact_id' => 'ing-123',
+      'backend_processor_contact_id' => 'pay-456',
     ];
     $this->processMessage($msg, 'Donation', 'test');
     $contribution = $this->getContributionForMessage($msg);
@@ -2104,6 +2106,8 @@ class DonationQueueTest extends BaseQueueTestCase {
       ->addSelect('contribution_recur_smashpig.initial_scheme_transaction_id')
       ->addSelect('contribution_recur_smashpig.original_country:abbr')
       ->addSelect('contribution_recur_smashpig.payment_service_id')
+      ->addSelect('contribution_recur_smashpig.processor_contact_id')
+      ->addSelect('contribution_recur_smashpig.backend_processor_contact_id')
       ->addWhere('id', '=', $contribution['contribution_recur_id'])
       ->execute()
       ->first();
@@ -2118,6 +2122,14 @@ class DonationQueueTest extends BaseQueueTestCase {
     $this->assertEquals(
       'test-service-uuid-1234',
       $recurRecord['contribution_recur_smashpig.payment_service_id']
+    );
+    $this->assertEquals(
+      'ing-123',
+      $recurRecord['contribution_recur_smashpig.processor_contact_id']
+    );
+    $this->assertEquals(
+      'pay-456',
+      $recurRecord['contribution_recur_smashpig.backend_processor_contact_id']
     );
   }
 

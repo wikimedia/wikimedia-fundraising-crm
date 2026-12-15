@@ -921,6 +921,22 @@ class Message {
         'label' => E::ts('Fee Amount given by the individual expecting to be matched in the settled currency'),
         'used_for' => 'audit message, offline gifts',
       ],
+      'processor_contact_id' => [
+        'name' => 'processor_contact_id',
+        'description' => 'Processor-side ID for the donor',
+        'data_type' => 'String',
+        'used_for' => 'Donation',
+        'api_entity' => 'ContributionRecur',
+        'api_field' => 'contribution_recur_smashpig.processor_contact_id',
+      ],
+      'backend_processor_contact_id' => [
+        'name' => 'backend_processor_contact_id',
+        'description' => 'Backend processor-side ID for the donor',
+        'data_type' => 'String',
+        'used_for' => 'Donation',
+        'api_entity' => 'ContributionRecur',
+        'api_field' => 'contribution_recur_smashpig.backend_processor_contact_id',
+      ],
     ];
     $contactFields = Contact::getFields(FALSE)
       ->setLoadOptions(TRUE)
