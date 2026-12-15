@@ -251,7 +251,7 @@ return [
         'vendor_code_foundation' => 'V06128',
         // When we go to production value is V05004
         'vendor_code_endowment' => 'V05003',
-        'balancing_account_foundation' => '11250',
+        'balancing_account_foundation' => '10953',
       ],
       'match' => [
         'name',
