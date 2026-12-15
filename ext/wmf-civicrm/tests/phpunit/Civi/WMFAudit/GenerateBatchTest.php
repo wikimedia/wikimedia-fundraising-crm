@@ -288,9 +288,9 @@ class GenerateBatchTest extends BaseAuditTestCase {
   }
 
   /**
-   * In the endowment instance major gifts are journalled to the restricted account (43428).
+   * A major gift transferred to the endowment keeps its account there.
    */
-  public function testEndowmentJournalRemapsMajorGiftsToRestricted(): void {
+  public function testEndowmentJournalKeepsMajorGiftAccount(): void {
     $prefix = 'adyen_343';
     $batchName = "{$prefix}_USD";
     $currency = 'USD';
@@ -317,8 +317,8 @@ class GenerateBatchTest extends BaseAuditTestCase {
     $reader = Reader::from($result[0]['csv']['journal_endowment_from_foundation']['file']);
     $reader->setHeaderOffset(0);
     $accounts = array_column(iterator_to_array($reader), 'ACCT_NO');
-    $this->assertContains('43428', $accounts);
-    $this->assertNotContains('43487', $accounts);
+    $this->assertContains('43487', $accounts);
+    $this->assertNotContains('43428', $accounts);
   }
 
   /**

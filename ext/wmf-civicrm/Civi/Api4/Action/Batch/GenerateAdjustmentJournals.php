@@ -139,12 +139,6 @@ class GenerateAdjustmentJournals extends AbstractAction {
     }
 
     // Different entities - the transfer that settlement would have made.
-    // In endowment journals all major gifts are treated as restricted; the
-    // settlement code does not do the reverse remap on the way back, so
-    // neither do we (see JournalWriter::writeReplacementJournal()).
-    if ($toIsEndowment && in_array((int) $toAccount, FinanceConstants::GL_MAJOR_GIFTS_ACCOUNTS, TRUE)) {
-      $toAccount = (string) FinanceConstants::GL_MAJOR_GIFTS_RESTRICTED;
-    }
     return [
       [
         'instance' => $fromIsEndowment ? 'endowment' : 'foundation',

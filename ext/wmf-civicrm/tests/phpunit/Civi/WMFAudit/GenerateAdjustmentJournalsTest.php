@@ -110,10 +110,10 @@ class GenerateAdjustmentJournalsTest extends BaseAuditTestCase {
   }
 
   /**
-   * On the way to endowment a major gift is restricted whatever it was on
-   * the foundation side - matching JournalWriter::writeReplacementJournal().
+   * A major gift moved to the endowment keeps its account there - matching
+   * JournalWriter::writeReplacementJournal().
    */
-  public function testMajorGiftIsRestrictedOnTheEndowmentSide(): void {
+  public function testMajorGiftKeepsItsAccountOnTheEndowmentSide(): void {
     $batchName = $this->reserve([
       // 43485 = Major Gifts - Unrestricted.
       'gl_code_before' => 'GL43481',
@@ -125,8 +125,7 @@ class GenerateAdjustmentJournalsTest extends BaseAuditTestCase {
     $journals = Batch::generateAdjustmentJournals(FALSE)->setName($batchName)->execute()->first();
 
     $to = $this->readRows($journals['csv']['endowment_instance']['file']);
-    // 43428 = Major Gifts - Restricted.
-    $this->assertEquals('43428', $to[0]['ACCT_NO']);
+    $this->assertEquals('43485', $to[0]['ACCT_NO']);
   }
 
   /**
