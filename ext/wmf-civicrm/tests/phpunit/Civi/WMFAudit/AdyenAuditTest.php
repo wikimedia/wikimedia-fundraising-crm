@@ -964,6 +964,7 @@ class AdyenAuditTest extends BaseAuditTestCase {
         'settled_reversal_amount' => '',
         'settled_fee_amount' => '-0.18',
         'settled_fee_reversal_amount' => '',
+        'fund_designation_basis' => '',
     ], $line, 'incorrect value from file ' . $path);
   }
 

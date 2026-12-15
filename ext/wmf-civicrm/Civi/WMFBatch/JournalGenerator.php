@@ -292,12 +292,17 @@ class JournalGenerator {
     }
     $reader = Reader::from($file);
     $reader->setHeaderOffset(0);
-    $exported = self::getComparableRowsByContribution(iterator_to_array($reader->getRecords(), FALSE));
+    $fields = ['type', 'journal:ACCT_NO', 'is_endowment', 'DEBIT', 'CREDIT'];
+    // Details files from before fund_designation_basis was added don't have it.
+    if (in_array('fund_designation_basis', $reader->getHeader(), TRUE)) {
+      $fields[] = 'fund_designation_basis';
+    }
+    $exported = self::getComparableRowsByContribution(iterator_to_array($reader->getRecords(), FALSE), $fields);
     $currentRows = [];
     foreach ($this->getDetailData($this->getRenderedSql()) as $row) {
       $currentRows[] = self::reOrderFields($row);
     }
-    $current = self::getComparableRowsByContribution($currentRows);
+    $current = self::getComparableRowsByContribution($currentRows, $fields);
     $changes = [];
     foreach (array_keys($exported + $current) as $contributionID) {
       if (($exported[$contributionID] ?? []) !== ($current[$contributionID] ?? [])) {
@@ -315,8 +320,7 @@ class JournalGenerator {
    * contribution's settled_* fields, which also pick up e.g. a refund
    * settled later in another batch.
    */
-  private static function getComparableRowsByContribution(array $rows): array {
-    $fields = ['type', 'journal:ACCT_NO', 'is_endowment', 'DEBIT', 'CREDIT'];
+  private static function getComparableRowsByContribution(array $rows, array $fields): array {
     $byContribution = [];
     foreach ($rows as $row) {
       $comparable = [];
@@ -368,6 +372,7 @@ class JournalGenerator {
     $gatewayLevelTrxnIncludeClause = ' AND ' . $this->getGatewayLevelTrxnIncludeClause();
     $endowmentFinancialType = \CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'financial_type_id', 'Endowment Gift');
     $feeAccountCodeClause = $this->getFeeAccountCode();
+    $fundDesignationBasisClause = $this->getFundDesignationBasisClause();
 
     return "SELECT
     CONCAT('Contribution Revenue ', '{$dateDescription}') as DESCRIPTION,
@@ -379,6 +384,7 @@ class JournalGenerator {
     s.settlement_currency as CURRENCY,
     '' as GLENTRY_PROJECTID,
     IF(c.financial_type_id = $endowmentFinancialType , 1, 0) as is_endowment,
+    $fundDesignationBasisClause as fund_designation_basis,
     COUNT(*) as item_count,
     'donation' as row_type,
     $restrictionsClause as GLDIMFUNDING
@@ -388,7 +394,7 @@ FROM civicrm_value_contribution_settlement s
 WHERE (%1 = s.settlement_batch_reference)
   AND (COALESCE(settled_donation_amount, 0) <> 0)
   AND is_template = 0
-GROUP BY gift.gl_code, CASE WHEN c.financial_type_id = $endowmentFinancialType THEN 1 ELSE 0 END
+GROUP BY gift.gl_code, CASE WHEN c.financial_type_id = $endowmentFinancialType THEN 1 ELSE 0 END, fund_designation_basis
 
 UNION ALL
   SELECT
@@ -402,6 +408,7 @@ UNION ALL
     s.settlement_currency as CURRENCY,
     '' as GLENTRY_PROJECTID,
     IF(c.financial_type_id = $endowmentFinancialType , 1, 0) as is_endowment,
+    $fundDesignationBasisClause as fund_designation_basis,
     COUNT(*) as item_count,
     'refund' as row_type,
     $restrictionsClause as GLDIMFUNDING
@@ -411,7 +418,7 @@ FROM civicrm_value_contribution_settlement s
 WHERE (%1 = s.settlement_batch_reversal_reference)
   AND (COALESCE(settled_reversal_amount, 0) <> 0)
   AND is_template = 0
-GROUP BY gift.gl_code, CASE WHEN c.financial_type_id = $endowmentFinancialType THEN 1 ELSE 0 END
+GROUP BY gift.gl_code, CASE WHEN c.financial_type_id = $endowmentFinancialType THEN 1 ELSE 0 END, fund_designation_basis
 
 UNION ALL
 
@@ -428,6 +435,7 @@ SELECT
     s.settlement_currency as CURRENCY,
     IF(c.financial_type_id =  $endowmentFinancialType , 'FR-EI-EN', '') as GLENTRY_PROJECTID,
     IF(c.financial_type_id =  $endowmentFinancialType , 1, 0) as is_endowment,
+    '' as fund_designation_basis,
     COUNT(*) as item_count,
     'donation_fee' as row_type,
     $unrestricted as GLDIMFUNDING
@@ -455,6 +463,7 @@ SELECT
     s.settlement_currency as CURRENCY,
     IF(c.financial_type_id =  $endowmentFinancialType , 'FR-EI-EN', '') as GLENTRY_PROJECTID,
     IF(c.financial_type_id =  $endowmentFinancialType , 1, 0) as is_endowment,
+    '' as fund_designation_basis,
     COUNT(*) as item_count,
     'donation_fee' as row_type,
     $unrestricted as GLDIMFUNDING
@@ -482,6 +491,7 @@ SELECT
     s.settlement_currency as CURRENCY,
     '' as GLENTRY_PROJECTID,
     0 as is_endowment,
+    '' as fund_designation_basis,
     COUNT(*) as item_count,
     'invoice_fee' as row_type,
     $unrestricted as GLDIMFUNDING
@@ -509,6 +519,7 @@ SELECT
     s.settlement_currency as CURRENCY,
     '' as GLENTRY_PROJECTID,
     0 as is_endowment,
+    '' as fund_designation_basis,
     COUNT(*) as item_count,
     'adjustment' as row_type,
     $unrestricted as GLDIMFUNDING
@@ -570,6 +581,19 @@ GROUP BY s.settlement_batch_reference
    */
   private function getGLCodeClause(): string {
     return 'SUBSTRING(gift.gl_code, 3)';
+  }
+
+  /**
+   * The row's fund_designation_basis - see FinanceConstants.
+   *
+   * An empty Donor Specified is NULL or '' - neither is <> ''.
+   */
+  private function getFundDesignationBasisClause(): string {
+    $endowmentFinancialType = array_column(\Civi::entity('Contribution')->getOptions('financial_type_id'), 'id', 'name')['Endowment Gift'];
+    return "CASE
+      WHEN gift.donor_specified_340 <> '' THEN '" . FinanceConstants::FUND_DESIGNATION_BASIS_DONOR_SPECIFIED . "'
+      WHEN c.financial_type_id = $endowmentFinancialType AND gift.gl_code = 'GL" . FinanceConstants::GL_PLANNED_GIFTS . "' THEN '" . FinanceConstants::FUND_DESIGNATION_BASIS_BOARD_DESIGNATED . "'
+      ELSE '' END";
   }
 
   /**

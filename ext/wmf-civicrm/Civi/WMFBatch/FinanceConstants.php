@@ -127,6 +127,21 @@ final class FinanceConstants {
   const GL_MAJOR_GIFTS_RESTRICTED = 43428;
 
   /**
+   * Planned Gifts (bequests, retirement checks).
+   */
+  const int GL_PLANNED_GIFTS = 43461;
+
+  /**
+   * Why a contribution's money is in its fund - its fund_designation_basis.
+   *
+   * Donor specified: Gift_Data.Donor_Specified is set. Board designated: a
+   * planned gift for the endowment that the donor didn't specify, so the
+   * board's Remit of Planned Gifts resolution put it there. Otherwise blank.
+   */
+  const string FUND_DESIGNATION_BASIS_DONOR_SPECIFIED = 'donor_specified';
+  const string FUND_DESIGNATION_BASIS_BOARD_DESIGNATED = 'board_designated';
+
+  /**
    * Intacct nsp::funding dimension keys, by GLDIMFUNDING label.
    *
    * Same in both instances - see FinanceIntegration.getFields. Per Finance

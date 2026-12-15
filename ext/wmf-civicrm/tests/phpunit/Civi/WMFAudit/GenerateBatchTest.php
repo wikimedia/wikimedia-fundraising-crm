@@ -397,6 +397,52 @@ class GenerateBatchTest extends BaseAuditTestCase {
   }
 
   /**
+   * Planned gifts on the same account are split by why they are in their
+   * fund - board designated, donor specified or neither.
+   */
+  public function testRowsGroupByFundDesignationBasis(): void {
+    $prefix = 'adyen_354';
+    $batchName = "{$prefix}_USD";
+    $settlementDate = '2026-01-22';
+    $contributions = [
+      'board_designated' => ['financial_type_id:name' => 'Endowment Gift'],
+      'donor_specified' => ['financial_type_id:name' => 'Endowment Gift', 'Gift_Data.Donor_Specified' => '1'],
+      '' => ['financial_type_id:name' => 'Cash'],
+    ];
+    foreach ($contributions as $contribution) {
+      $contributionID = $this->createQueueContribution($contribution + [
+        'contribution_settlement.settlement_batch_reference' => $batchName,
+        'contribution_settlement.settlement_date' => $settlementDate,
+      ]);
+      // GLCode sets the code on create - nothing calculates GL43461 yet.
+      Contribution::update(FALSE)->addWhere('id', '=', $contributionID)->addValue('Gift_Data.gl_code', 'GL43461')->execute();
+    }
+
+    $this->createBatch($batchName, 'USD', $settlementDate, 30.00, 3);
+    $result = WMFAudit::generateBatch(FALSE)
+      ->setBatchPrefix($prefix)
+      ->setIsDryRun(TRUE)
+      ->setIsOutputRows(TRUE)
+      ->setIsOutputCsv(TRUE)
+      ->execute();
+    $bases = [];
+    foreach ($result[0]['csv_rows'] as $row) {
+      if ($row['row_type'] === 'donation') {
+        $bases[$row['fund_designation_basis']] = [(string) $row['ACCT_NO'], (int) $row['is_endowment'], (int) $row['item_count']];
+      }
+    }
+    $this->assertEquals([
+      'board_designated' => ['43461', 1, 1],
+      'donor_specified' => ['43461', 1, 1],
+      '' => ['43461', 0, 1],
+    ], $bases);
+
+    $reader = Reader::from($result[0]['csv']['detail_file']['file']);
+    $reader->setHeaderOffset(0);
+    $this->assertEqualsCanonicalizing(array_keys($contributions), array_column(iterator_to_array($reader), 'fund_designation_basis'));
+  }
+
+  /**
    * Rows group by account, not fund - a restricted fund has its own account.
    */
   public function testSameGlCodeGroupsAcrossFunds(): void {
