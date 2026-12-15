@@ -79,6 +79,11 @@ class GenerateAdjustmentJournalsTest extends BaseAuditTestCase {
     // 11110 = GL_BALANCING_ACCOUNT_ENDOWMENT_INSTANCE.
     $this->assertRow($to[1], '11110', '10.00', '0.00', '300-END', '');
     $this->assertBalances($to);
+    // Funded as in a batch journal: the reversed foundation revenue was
+    // unrestricted, the endowment gift's revenue is restricted, & payable /
+    // receivable lines never are.
+    $this->assertEquals(['Unrestricted', 'Unrestricted'], array_column($from, 'GLDIMFUNDING'));
+    $this->assertEquals(['Temporarily Restricted', 'Unrestricted'], array_column($to, 'GLDIMFUNDING'));
 
     $breakdown = (array) BatchFinancialBreakdown::get(FALSE)
       ->addWhere('batch_id.name', '=', $batchName)
@@ -142,6 +147,20 @@ class GenerateAdjustmentJournalsTest extends BaseAuditTestCase {
     $rows = $this->readRows($journals['csv']['foundation']['file']);
     $this->assertRow($rows[0], '43481', '10.00', '0.00', '100-WMF', 'CC-1005');
     $this->assertRow($rows[1], '43485', '0.00', '10.00', '100-WMF', 'CC-1004');
+  }
+
+  /**
+   * Recoding a foundation gift to GL43428 restricts only the new revenue
+   * line.
+   */
+  public function testRecodeToRestrictedMajorGiftIsRestricted(): void {
+    $batchName = $this->reserve(['gl_code_before' => 'GL43485', 'gl_code_after' => 'GL43428']);
+
+    $journals = Batch::generateAdjustmentJournals(FALSE)->setName($batchName)->execute()->first();
+
+    $rows = $this->readRows($journals['csv']['foundation']['file']);
+    $this->assertEquals(['43485', '43428'], array_column($rows, 'ACCT_NO'));
+    $this->assertEquals(['Unrestricted', 'Temporarily Restricted'], array_column($rows, 'GLDIMFUNDING'));
   }
 
   /**

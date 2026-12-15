@@ -163,7 +163,7 @@ class GenerateAdjustmentJournals extends AbstractAction {
         'remote_descriptor' => $toIsEndowment ? 'to_endowment' : 'to_foundation',
         'rows' => [
           $this->row($batch, $adjustment, $fromAccount, $amount, $zero, $fromIsEndowment),
-          $this->row($batch, $adjustment, $this->balancingAccount($fromIsEndowment), $zero, $amount, $fromIsEndowment),
+          $this->row($batch, $adjustment, $this->balancingAccount($fromIsEndowment), $zero, $amount, $fromIsEndowment, TRUE),
         ],
       ],
       [
@@ -172,7 +172,7 @@ class GenerateAdjustmentJournals extends AbstractAction {
         'remote_descriptor' => $toIsEndowment ? 'endowment_instance' : 'foundation',
         'rows' => [
           $this->row($batch, $adjustment, $toAccount, $zero, $amount, $toIsEndowment),
-          $this->row($batch, $adjustment, $this->balancingAccount($toIsEndowment), $amount, $zero, $toIsEndowment),
+          $this->row($batch, $adjustment, $this->balancingAccount($toIsEndowment), $amount, $zero, $toIsEndowment, TRUE),
         ],
       ],
     ];
@@ -190,12 +190,38 @@ class GenerateAdjustmentJournals extends AbstractAction {
   }
 
   /**
+   * A line's GLDIMFUNDING - the restriction a batch journal gives it, see
+   * JournalGenerator::getRestrictionsClause().
+   *
+   * Only revenue lines are restricted - an endowment gift's, or a GL43428
+   * major gifts restricted one's. Balancing (27375 / 11110) lines never are.
+   * So correcting a $10 GL43481 gift from the foundation to the endowment
+   * journals:
+   *
+   *   100-WMF  Dr 43481  10  Unrestricted
+   *   100-WMF  Cr 27375  10  Unrestricted
+   *   300-END  Cr 43481  10  Temporarily Restricted
+   *   300-END  Dr 11110  10  Unrestricted
+   *
+   * and recoding a foundation gift from GL43485 to GL43428:
+   *
+   *   100-WMF  Dr 43485  10  Unrestricted
+   *   100-WMF  Cr 43428  10  Temporarily Restricted
+   */
+  private function getRestriction(int $account, bool $isEndowmentGift, bool $isBalancingRow): string {
+    if ($isBalancingRow) {
+      return FinanceConstants::FUNDING_UNRESTRICTED;
+    }
+    return ($isEndowmentGift || $account === FinanceConstants::GL_MAJOR_GIFTS_RESTRICTED) ? FinanceConstants::FUNDING_TEMPORARILY_RESTRICTED : FinanceConstants::FUNDING_UNRESTRICTED;
+  }
+
+  /**
    * One journal line. Columns not set here are written blank - see
    * JournalGenerator::createJournalCsvWriter().
    *
    * @throws \CRM_Core_Exception
    */
-  private function row(array $batch, array $adjustment, string $account, string $debit, string $credit, bool $isEndowmentSide): array {
+  private function row(array $batch, array $adjustment, string $account, string $debit, string $credit, bool $isEndowmentSide, bool $isBalancingRow = FALSE): array {
     $date = date('m/d/Y', strtotime($batch['batch_data.settlement_date']));
     return [
       'JOURNAL' => 'CREV',
@@ -213,8 +239,7 @@ class GenerateAdjustmentJournals extends AbstractAction {
       'CURRENCY' => $batch['batch_data.settlement_currency'],
       'EXCH_RATE_DATE' => $date,
       'STATE' => 'Draft',
-      // Mirrors what the settlement journal's restrictions clause produces.
-      'GLDIMFUNDING' => FinanceConstants::FUNDING_UNRESTRICTED,
+      'GLDIMFUNDING' => $this->getRestriction((int) $account, $isEndowmentSide, $isBalancingRow),
       'GLENTRY_VENDORID' => $this->getVendorCode($batch, $isEndowmentSide),
       'DESCRIPTION' => 'GL correction ' . $batch['name'],
       'MEMO' => $this->getMemo($batch, $adjustment, $date),
