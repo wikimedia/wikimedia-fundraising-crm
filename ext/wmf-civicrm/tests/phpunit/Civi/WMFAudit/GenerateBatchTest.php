@@ -524,6 +524,36 @@ class GenerateBatchTest extends BaseAuditTestCase {
   }
 
   /**
+   * A board designated planned gift's breakdown records that it is board
+   * designated, so it is told apart from a donor specified one on the same
+   * GL code & fund.
+   */
+  public function testBreakdownRecordsBoardDesignated(): void {
+    $prefix = 'adyen_358';
+    $batchName = "{$prefix}_USD";
+    foreach (['', '1'] as $donorSpecified) {
+      $contributionID = $this->createQueueContribution([
+        'financial_type_id:name' => 'Endowment Gift',
+        'Gift_Data.Donor_Specified' => $donorSpecified,
+        'contribution_settlement.settlement_batch_reference' => $batchName,
+        'contribution_settlement.settlement_date' => '2026-01-25',
+      ]);
+      Contribution::update(FALSE)->addWhere('id', '=', $contributionID)->addValue('Gift_Data.gl_code', 'GL43461')->execute();
+    }
+    // The batch journal, then the transfer out & in.
+    $this->addBatchWebResponses('20.00');
+    $this->addBatchWebResponses('20.00');
+    $this->addBatchWebResponses('20.00');
+    $this->runGenerateWithGuzzle($batchName, 'USD', '2026-01-25', 20, 2, $prefix);
+
+    $breakdown = [];
+    foreach (BatchFinancialBreakdown::get(FALSE)->addWhere('batch_id.name', '=', $batchName)->addOrderBy('is_board_designated')->execute() as $row) {
+      $breakdown[] = [$row['gl_code'], $row['is_endowment'], $row['is_board_designated'], $row['amount'], $row['item_count']];
+    }
+    $this->assertEquals([['43461', TRUE, FALSE, 10, 1], ['43461', TRUE, TRUE, 10, 1]], $breakdown);
+  }
+
+  /**
    * Generate (dry run) a batch holding one $10 board designated planned gift.
    *
    * @return array

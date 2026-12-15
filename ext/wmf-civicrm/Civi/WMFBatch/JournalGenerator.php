@@ -134,11 +134,57 @@ class JournalGenerator {
   }
 
   /**
-   * Donations less refunds per GL code & fund in the batch's final details
+   * The key a donation is totalled under in BatchFinancialBreakdown & the GL
+   * code check - e.g. '43481 annual_fund', '43461 endowment_fund board_designated'.
+   */
+  public static function getBreakdownKey(string|int $glCode, bool $isEndowment, bool $isBoardDesignated = FALSE): string {
+    return $glCode . ' ' . ($isEndowment ? 'endowment_fund' : 'annual_fund') . ($isBoardDesignated ? ' board_designated' : '');
+  }
+
+  /**
+   * Is this fund_designation_basis board designated - see
+   * BatchFinancialBreakdown.is_board_designated.
+   */
+  public static function isBoardDesignatedBasis(?string $fundDesignationBasis): bool {
+    return $fundDesignationBasis === FinanceConstants::FUND_DESIGNATION_BASIS_BOARD_DESIGNATED;
+  }
+
+  /**
+   * Donations less refunds & how many, per breakdown key - what
+   * BatchFinancialBreakdown records.
+   *
+   * @return array[]
+   *   Keyed by getBreakdownKey(), each with gl_code, is_endowment,
+   *   is_board_designated, amount (Money) & item_count.
+   */
+  public function getBreakdownTotals(array $journalRows): array {
+    $totals = [];
+    foreach ($journalRows as $row) {
+      if (!self::isRevenue($row) || empty($row['ACCT_NO'])) {
+        continue;
+      }
+      $isEndowment = (bool) $row['is_endowment'];
+      $isBoardDesignated = self::isBoardDesignatedBasis($row['fund_designation_basis'] ?? '');
+      $key = self::getBreakdownKey($row['ACCT_NO'], $isEndowment, $isBoardDesignated);
+      $totals[$key] ??= [
+        'gl_code' => (string) $row['ACCT_NO'],
+        'is_endowment' => $isEndowment,
+        'is_board_designated' => $isBoardDesignated,
+        'amount' => Money::zero($this->batch['batch_data.settlement_currency']),
+        'item_count' => 0,
+      ];
+      $totals[$key]['amount'] = $totals[$key]['amount']->plus($row['CREDIT'] ?: 0)->minus($row['DEBIT'] ?: 0);
+      $totals[$key]['item_count'] += (int) $row['item_count'];
+    }
+    return $totals;
+  }
+
+  /**
+   * Donations less refunds per breakdown key in the batch's final details
    * file - what was exported.
    *
    * @return float[]
-   *   Keyed by e.g. '43481 annual_fund'.
+   *   Keyed by getBreakdownKey().
    *
    * @throws \CRM_Core_Exception
    * @throws \League\Csv\Exception
@@ -152,7 +198,7 @@ class JournalGenerator {
       if (!in_array($row['type'], $revenueTypes, TRUE) || empty($row['journal:ACCT_NO'])) {
         continue;
       }
-      $key = $row['journal:ACCT_NO'] . ' ' . ($row['is_endowment'] ? 'endowment_fund' : 'annual_fund');
+      $key = self::getBreakdownKey($row['journal:ACCT_NO'], (bool) $row['is_endowment'], self::isBoardDesignatedBasis($row['fund_designation_basis'] ?? ''));
       $totals[$key] = ($totals[$key] ?? 0) + (float) $row['CREDIT'] - (float) $row['DEBIT'];
     }
     return $totals;
@@ -163,7 +209,7 @@ class JournalGenerator {
    * final details file, & the contribution's donations less refunds there.
    *
    * @return array[]
-   *   Keyed by contribution id, each with 'account' (e.g. '43481 annual_fund')
+   *   Keyed by contribution id, each with 'account' (its getBreakdownKey())
    *   & 'amount'.
    *
    * @throws \CRM_Core_Exception
@@ -177,7 +223,7 @@ class JournalGenerator {
         continue;
       }
       $contributionID = $row['contribution_id'];
-      $accounts[$contributionID]['account'] = $row['journal:ACCT_NO'] . ' ' . ($row['is_endowment'] ? 'endowment_fund' : 'annual_fund');
+      $accounts[$contributionID]['account'] = self::getBreakdownKey($row['journal:ACCT_NO'], (bool) $row['is_endowment'], self::isBoardDesignatedBasis($row['fund_designation_basis'] ?? ''));
       $accounts[$contributionID]['amount'] = ($accounts[$contributionID]['amount'] ?? 0) + (float) $row['CREDIT'] - (float) $row['DEBIT'];
     }
     return $accounts;

@@ -109,8 +109,8 @@ class GenerateAdjustmentJournals extends AbstractAction {
     BatchFinancialBreakdown::delete(FALSE)->addWhere('batch_id', '=', $batch['id'])->execute();
     BatchFinancialBreakdown::save(FALSE)
       ->setRecords([
-        ['gl_code' => (string) $adjustment['gl_code_before'], 'is_endowment' => !empty($adjustment['is_endowment_before']), 'amount' => (string) $amount->negated()->getAmount(), 'item_count' => 1],
-        ['gl_code' => (string) $adjustment['gl_code_after'], 'is_endowment' => !empty($adjustment['is_endowment_after']), 'amount' => (string) $amount->getAmount(), 'item_count' => 1],
+        ['gl_code' => (string) $adjustment['gl_code_before'], 'is_endowment' => !empty($adjustment['is_endowment_before']), 'is_board_designated' => JournalGenerator::isBoardDesignatedBasis($adjustment['fund_designation_basis_before'] ?? ''), 'amount' => (string) $amount->negated()->getAmount(), 'item_count' => 1],
+        ['gl_code' => (string) $adjustment['gl_code_after'], 'is_endowment' => !empty($adjustment['is_endowment_after']), 'is_board_designated' => JournalGenerator::isBoardDesignatedBasis($adjustment['fund_designation_basis_after'] ?? ''), 'amount' => (string) $amount->getAmount(), 'item_count' => 1],
       ])
       ->setDefaults(['batch_id' => $batch['id']])
       ->execute();

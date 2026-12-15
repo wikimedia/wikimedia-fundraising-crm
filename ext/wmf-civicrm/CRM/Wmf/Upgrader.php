@@ -6427,6 +6427,28 @@ v.channel IS NULL AND c.id = 131486342;",
   }
 
   /**
+   * Add BatchFinancialBreakdown.is_board_designated, & to its unique index.
+   *
+   * Bug: T447894
+   *
+   * @return bool
+   * @throws \CRM_Core_Exception
+   */
+  public function upgrade_5355(): bool {
+    $fields = (require E::path('schema/BatchFinancialBreakdown.entityType.php'))['getFields']();
+    E::schema()->alterSchemaField('BatchFinancialBreakdown', 'is_board_designated', $fields['is_board_designated'], 'AFTER `is_endowment`');
+    // Add the new index first - the old one is what the batch_id foreign key
+    // uses, so it can't be dropped until another index starts with batch_id.
+    if (!CRM_Core_BAO_SchemaHandler::checkIfIndexExists('civicrm_batch_financial_breakdown', 'UI_batch_gl_code_endowment_board_designated')) {
+      CRM_Core_DAO::executeQuery('ALTER TABLE civicrm_batch_financial_breakdown ADD UNIQUE INDEX UI_batch_gl_code_endowment_board_designated (batch_id, gl_code, is_endowment, is_board_designated)');
+    }
+    if (CRM_Core_BAO_SchemaHandler::checkIfIndexExists('civicrm_batch_financial_breakdown', 'UI_batch_gl_code_endowment')) {
+      CRM_Core_DAO::executeQuery('ALTER TABLE civicrm_batch_financial_breakdown DROP INDEX UI_batch_gl_code_endowment');
+    }
+    return TRUE;
+  }
+
+  /**
    * Add a Prospect contact reference field limited to relationship managers, if not already added.
    *
    * Core adds a custom field's column and foreign key in one ALTER, which

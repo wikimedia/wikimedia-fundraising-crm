@@ -240,7 +240,7 @@ class BatchValidator {
     }
     $journaled = [];
     foreach (BatchFinancialBreakdown::get(FALSE)->addWhere('batch_id', '=', $this->batch['id'])->execute() as $row) {
-      $key = $row['gl_code'] . ' ' . ($row['is_endowment'] ? 'endowment_fund' : 'annual_fund');
+      $key = JournalGenerator::getBreakdownKey($row['gl_code'], (bool) $row['is_endowment'], (bool) $row['is_board_designated']);
       $journaled[$key] = ($journaled[$key] ?? 0) + $row['amount'];
     }
     if (!$journaled) {
@@ -255,10 +255,8 @@ class BatchValidator {
     }
     $adjustments = $this->getAdjustments();
     $current = [];
-    foreach ($journalGenerator->getAccountTotals($journalRows) as $account => $totals) {
-      foreach (['annual_fund', 'endowment_fund'] as $fund) {
-        $current[$account . ' ' . $fund] = (float) (string) $totals[$fund]->getAmount();
-      }
+    foreach ($journalGenerator->getBreakdownTotals($journalRows) as $key => $totals) {
+      $current[$key] = (float) (string) $totals['amount']->getAmount();
     }
     $adjusted = $journaled;
     foreach ($adjustments as $adjustment) {
@@ -295,7 +293,7 @@ class BatchValidator {
    */
   private function getAdjustments(): array {
     $rows = (array) CustomValue::get('FinancialDataAdjustment', FALSE)
-      ->addSelect('id', 'entity_id', 'gl_code_before', 'gl_code_after', 'is_endowment_before', 'is_endowment_after', 'status')
+      ->addSelect('id', 'entity_id', 'gl_code_before', 'gl_code_after', 'is_endowment_before', 'is_endowment_after', 'fund_designation_basis_before', 'fund_designation_basis_after', 'status')
       ->addWhere('original_batch', '=', $this->batch['name'])
       ->addWhere('status', '!=', 'cancelled')
       ->addOrderBy('id')
@@ -315,12 +313,12 @@ class BatchValidator {
       // starts from the account in the exported file.
       $from = empty($row['gl_code_before'])
         ? ($exported['account'] ?? '')
-        : substr($row['gl_code_before'], 2) . ' ' . (empty($row['is_endowment_before']) ? 'annual_fund' : 'endowment_fund');
+        : JournalGenerator::getBreakdownKey(mb_substr($row['gl_code_before'], 2), !empty($row['is_endowment_before']), JournalGenerator::isBoardDesignatedBasis($row['fund_designation_basis_before']));
       $adjustments[] = [
         'id' => $row['id'],
         'contribution_id' => $contributionID,
         'from' => $from,
-        'to' => substr((string) $row['gl_code_after'], 2) . ' ' . (empty($row['is_endowment_after']) ? 'annual_fund' : 'endowment_fund'),
+        'to' => JournalGenerator::getBreakdownKey(mb_substr((string) $row['gl_code_after'], 2), !empty($row['is_endowment_after']), JournalGenerator::isBoardDesignatedBasis($row['fund_designation_basis_after'])),
         'amount' => $exported['amount'] ?? 0,
         'status' => $row['status'],
       ];

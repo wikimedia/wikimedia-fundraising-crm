@@ -420,23 +420,16 @@ class GenerateBatch extends AbstractAction {
   }
 
   /**
-   * Record the donation total (less refunds) journaled per GL code & fund.
+   * Record the donation total (less refunds) journaled per GL code, fund &
+   * whether board designated.
    *
    * @throws \CRM_Core_Exception
    */
   private function recordFinancialBreakdown(): void {
     $records = [];
-    foreach ($this->batchSummary[$this->batch['name']]['accounts'] ?? [] as $account => $totals) {
-      foreach (['annual_fund' => FALSE, 'endowment_fund' => TRUE] as $fund => $isEndowment) {
-        if ($totals['item_count'][$fund]) {
-          $records[] = [
-            'batch_id' => $this->batch['id'],
-            'gl_code' => (string) $account,
-            'is_endowment' => $isEndowment,
-            'amount' => (string) $totals[$fund]->getAmount(),
-            'item_count' => $totals['item_count'][$fund],
-          ];
-        }
+    foreach ($this->batchSummary[$this->batch['name']]['breakdown'] ?? [] as $totals) {
+      if ($totals['item_count']) {
+        $records[] = ['batch_id' => $this->batch['id'], 'amount' => (string) $totals['amount']->getAmount()] + $totals;
       }
     }
     // Replace rather than merge - a re-export may no longer have every combination.
@@ -492,6 +485,7 @@ class GenerateBatch extends AbstractAction {
       $batchJournalWriter = $this->getBatchJournalWriter();
       $batchJournalWriter->insertAll($csv_rows);
       $this->batchSummary[$batchName]['accounts'] = $journalGenerator->getAccountTotals($csv_rows);
+      $this->batchSummary[$batchName]['breakdown'] = $journalGenerator->getBreakdownTotals($csv_rows);
       $detailedData = $this->getDetailData($renderedSql);
 
       foreach ($detailedData as $row) {
