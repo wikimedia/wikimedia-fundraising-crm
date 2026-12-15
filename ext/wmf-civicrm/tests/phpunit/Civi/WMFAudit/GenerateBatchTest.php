@@ -325,7 +325,7 @@ class GenerateBatchTest extends BaseAuditTestCase {
         $funding[$row['ACCT_NO']] = $row['GLDIMFUNDING'];
       }
       foreach ($funding as $account => $value) {
-        $this->assertEquals(str_starts_with((string) $account, '43') ? 'Temporarily Restricted' : 'Unrestricted', $value, "$key account $account");
+        $this->assertEquals(FinanceConstants::isIncomeAccount((int) $account) ? 'Temporarily Restricted' : 'Unrestricted', $value, "$key account $account");
       }
     }
   }

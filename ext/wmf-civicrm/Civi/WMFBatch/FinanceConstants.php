@@ -227,4 +227,12 @@ final class FinanceConstants {
     'cckendowment' => 60932,
   ];
 
+  /**
+   * Is the GL account an income (43xxx) account - the only kind that can be
+   * restricted, see FUNDING_DIMENSION_KEYS.
+   */
+  public static function isIncomeAccount(int $account): bool {
+    return $account >= 43000 && $account <= 43999;
+  }
+
 }

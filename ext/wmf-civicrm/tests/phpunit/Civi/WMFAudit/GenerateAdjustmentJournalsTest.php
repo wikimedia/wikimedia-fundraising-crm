@@ -170,6 +170,153 @@ class GenerateAdjustmentJournalsTest extends BaseAuditTestCase {
   }
 
   /**
+   * A foundation planned gift made board designated is granted to the
+   * endowment, which holds it as Board Designated - the transfer pair, with
+   * the revenue recoded as restricted.
+   */
+  public function testFoundationToBoardDesignatedIsAGrantTransfer(): void {
+    $journals = $this->generate([
+      'gl_code_before' => 'GL43461',
+      'gl_code_after' => 'GL43461',
+      'is_endowment_after' => TRUE,
+      'fund_designation_basis_after' => 'board_designated',
+    ]);
+
+    $this->assertEquals(['foundation_to_endowment', 'endowment_from_foundation'], array_keys($journals['csv']));
+    $this->assertEquals(['foundation_to_endowment', 'endowment_from_foundation'], array_column($journals['csv'], 'journal_type'));
+    $this->assertEquals([
+      ['43461', '10.00', '0.00', '100-WMF', 'CC-1004', 'Unrestricted'],
+      ['43461', '0.00', '10.00', '100-WMF', 'CC-1004', 'Temporarily Restricted'],
+      ['60333', '10.00', '0.00', '100-WMF', 'CC-1004', 'Unrestricted'],
+      ['27375', '0.00', '10.00', '100-WMF', 'CC-1004', 'Unrestricted'],
+    ], $this->readLines($journals['csv']['foundation_to_endowment']['file']));
+    $this->assertEquals([
+      ['43433', '0.00', '10.00', '300-END', '', 'Temporarily Restricted'],
+      ['11110', '10.00', '0.00', '300-END', '', 'Unrestricted'],
+    ], $this->readLines($journals['csv']['endowment_from_foundation']['file']));
+  }
+
+  /**
+   * Board designating a donor specified endowment gift moves no cash between
+   * entities: the foundation records the revenue it grants, the endowment
+   * moves its revenue to Board Designated - the board designated pair.
+   */
+  public function testEndowmentToBoardDesignatedIsTheBoardDesignatedPair(): void {
+    $journals = $this->generate([
+      'gl_code_before' => 'GL43461',
+      'gl_code_after' => 'GL43461',
+      'is_endowment_before' => TRUE,
+      'is_endowment_after' => TRUE,
+      'fund_designation_basis_before' => 'donor_specified',
+      'fund_designation_basis_after' => 'board_designated',
+    ]);
+
+    $this->assertEquals(['foundation_board_designated', 'endowment_board_designated'], array_keys($journals['csv']));
+    $this->assertEquals(['b', 'b'], array_column($journals['csv'], 'suffix'));
+    $this->assertEquals([
+      ['43461', '0.00', '10.00', '100-WMF', 'CC-1004', 'Temporarily Restricted'],
+      ['60333', '10.00', '0.00', '100-WMF', 'CC-1004', 'Unrestricted'],
+    ], $this->readLines($journals['csv']['foundation_board_designated']['file']));
+    $this->assertEquals([
+      ['43461', '10.00', '0.00', '300-END', '', 'Temporarily Restricted'],
+      ['43433', '0.00', '10.00', '300-END', '', 'Temporarily Restricted'],
+    ], $this->readLines($journals['csv']['endowment_board_designated']['file']));
+
+    // Same GL code & fund - told apart by is_board_designated.
+    $breakdown = [];
+    foreach (BatchFinancialBreakdown::get(FALSE)->addWhere('batch_id.name', '=', $journals['rows'][0]['rows'][0]['DOCUMENT'])->addOrderBy('amount')->execute() as $row) {
+      $breakdown[] = [$row['gl_code'], $row['is_endowment'], $row['is_board_designated'], $row['amount']];
+    }
+    $this->assertEquals([['43461', TRUE, FALSE, -10], ['43461', TRUE, TRUE, 10]], $breakdown);
+  }
+
+  /**
+   * The donor specifying a board designated gift for the endowment is the
+   * reverse.
+   */
+  public function testBoardDesignatedToDonorSpecifiedReversesTheBoardDesignatedPair(): void {
+    $journals = $this->generate([
+      'gl_code_before' => 'GL43461',
+      'gl_code_after' => 'GL43461',
+      'is_endowment_before' => TRUE,
+      'is_endowment_after' => TRUE,
+      'fund_designation_basis_before' => 'board_designated',
+      'fund_designation_basis_after' => 'donor_specified',
+    ]);
+
+    $this->assertEquals([
+      ['43461', '10.00', '0.00', '100-WMF', 'CC-1004', 'Temporarily Restricted'],
+      ['60333', '0.00', '10.00', '100-WMF', 'CC-1004', 'Unrestricted'],
+    ], $this->readLines($journals['csv']['foundation_board_designated']['file']));
+    $this->assertEquals([
+      ['43433', '10.00', '0.00', '300-END', '', 'Temporarily Restricted'],
+      ['43461', '0.00', '10.00', '300-END', '', 'Temporarily Restricted'],
+    ], $this->readLines($journals['csv']['endowment_board_designated']['file']));
+    $this->assertStringContainsString('board_designated to donor_specified', $this->readRows($journals['csv']['foundation_board_designated']['file'])[0]['MEMO']);
+  }
+
+  /**
+   * Recoding an endowment gift stays in the endowment, even where the new
+   * code's DEPT_ID differs - the foundation's payable just follows the
+   * revenue, so isn't journaled.
+   */
+  public function testEndowmentRecodeStaysInTheEndowment(): void {
+    $journals = $this->generate([
+      'gl_code_before' => 'GL43481',
+      'gl_code_after' => 'GL43461',
+      'is_endowment_before' => TRUE,
+      'is_endowment_after' => TRUE,
+      'fund_designation_basis_before' => 'donor_specified',
+      'fund_designation_basis_after' => 'donor_specified',
+    ]);
+
+    $this->assertEquals(['primary_journal'], array_keys($journals['csv']));
+    $this->assertEquals([
+      ['43481', '10.00', '0.00', '300-END', '', 'Temporarily Restricted'],
+      ['43461', '0.00', '10.00', '300-END', '', 'Temporarily Restricted'],
+    ], $this->readLines($journals['csv']['primary_journal']['file']));
+  }
+
+  /**
+   * An endowment gift recoded to GL43461 with no Donor Specified becomes
+   * board designated - the board designated pair, not a transfer.
+   */
+  public function testEndowmentRecodedToBoardDesignatedIsTheBoardDesignatedPair(): void {
+    $journals = $this->generate([
+      'gl_code_before' => 'GL43481',
+      'gl_code_after' => 'GL43461',
+      'is_endowment_before' => TRUE,
+      'is_endowment_after' => TRUE,
+      'fund_designation_basis_after' => 'board_designated',
+    ]);
+
+    $this->assertEquals(['foundation_board_designated', 'endowment_board_designated'], array_keys($journals['csv']));
+    $this->assertEquals([
+      ['43461', '0.00', '10.00', '100-WMF', 'CC-1004', 'Temporarily Restricted'],
+      ['60333', '10.00', '0.00', '100-WMF', 'CC-1004', 'Unrestricted'],
+    ], $this->readLines($journals['csv']['foundation_board_designated']['file']));
+    $this->assertEquals([
+      ['43481', '10.00', '0.00', '300-END', '', 'Temporarily Restricted'],
+      ['43433', '0.00', '10.00', '300-END', '', 'Temporarily Restricted'],
+    ], $this->readLines($journals['csv']['endowment_board_designated']['file']));
+  }
+
+  private function generate(array $adjustment): array {
+    return Batch::generateAdjustmentJournals(FALSE)->setName($this->reserve($adjustment))->execute()->first();
+  }
+
+  /**
+   * A journal file's lines as [ACCT_NO, DEBIT, CREDIT, LOCATION_ID, DEPT_ID, GLDIMFUNDING].
+   */
+  private function readLines(string $file): array {
+    $lines = [];
+    foreach ($this->readRows($file) as $row) {
+      $lines[] = [$row['ACCT_NO'], $row['DEBIT'], $row['CREDIT'], $row['LOCATION_ID'], $row['DEPT_ID'], $row['GLDIMFUNDING']];
+    }
+    return $lines;
+  }
+
+  /**
    * Settled contribution, exported batch, pending correction, reserved.
    * Returns the adjustment batch's name.
    */
