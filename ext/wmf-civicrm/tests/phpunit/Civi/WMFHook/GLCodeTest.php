@@ -19,7 +19,10 @@ class GLCodeTest extends TestCase {
       'Workplace Giving' => [['Gift_Data.Channel' => 'Workplace Giving', 'total_amount' => 10, 'Gift_Data.Appeal' => 'MGGO26'], 'GL43488'],
       'Workplace Giving 10000 major gifts appeal' => [['Gift_Data.Channel' => 'Workplace Giving', 'total_amount' => 10000, 'Gift_Data.Appeal' => 'MGGO26'], 'GL43488'],
       'Chapter Gifts' => [['Gift_Data.Channel' => 'Chapter Gifts', 'total_amount' => 10000, 'Gift_Data.Appeal' => 'MGGO26'], 'GL43440'],
-      'Planned Giving 10000' => [['Gift_Data.Channel' => 'Planned Giving', 'total_amount' => 10000], 'GL43485'],
+      'Planned Giving 10000' => [['Gift_Data.Channel' => 'Planned Giving', 'total_amount' => 10000], 'GL43461'],
+      'Planned Giving major gifts appeal' => [['Gift_Data.Channel' => 'Planned Giving', 'total_amount' => 10, 'Gift_Data.Appeal' => 'MGGO26'], 'GL43461'],
+      'Retirement Fund' => [['Gift_Data.Campaign' => 'Retirement Fund', 'Gift_Data.Channel' => 'Direct Mail Upload', 'total_amount' => 10000], 'GL43461'],
+      'Restricted planned gift' => [['Gift_Data.Fund' => 'Restricted - Foundation', 'Gift_Data.Channel' => 'Planned Giving'], 'GL43428'],
       'Direct Solicitation under 10000' => [['Gift_Data.Channel' => 'Direct Solicitation', 'total_amount' => 10], 'GL43487'],
       '10000 not major gifts' => [['total_amount' => 10000, 'Gift_Data.Channel' => 'Email'], 'GL43482'],
       'DAF 10000' => [['total_amount' => 10000, 'Gift_Data.Campaign' => 'Donor Advised Fund', 'Gift_Data.Channel' => 'Email'], 'GL43485'],
@@ -53,12 +56,13 @@ class GLCodeTest extends TestCase {
       'DAF' => [['total_amount' => 1000, 'Gift_Data.Campaign' => 'Donor Advised Fund', 'Gift_Data.Channel' => 'Email'], 'GL43485'],
       'Direct Solicitation' => [['total_amount' => 10, 'Gift_Data.Channel' => 'Direct Solicitation'], 'GL43485'],
       'Workplace Giving' => [['total_amount' => 10000, 'Gift_Data.Channel' => 'Workplace Giving', 'Gift_Data.Campaign' => 'Matching Gift'], 'GL43488'],
+      'Planned Giving' => [['total_amount' => 10, 'Gift_Data.Channel' => 'Planned Giving'], 'GL43461'],
     ];
   }
 
   /**
    * A donor with a relationship manager outranks the DAF and offline channel
-   * rules, but not Workplace Giving.
+   * rules, but not Workplace Giving or planned gifts.
    *
    * @dataProvider relationshipManagerProvider
    */
