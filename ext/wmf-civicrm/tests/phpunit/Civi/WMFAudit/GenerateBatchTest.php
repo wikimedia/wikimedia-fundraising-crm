@@ -4,6 +4,7 @@ namespace Civi\WMFAudit;
 
 use Civi\Api4\Batch;
 use Civi\Api4\BatchFinancialBreakdown;
+use Civi\Api4\BatchJournal;
 use Civi\Api4\Contribution;
 use Civi\Api4\GatewayAccount;
 use Civi\Api4\Generic\Result;
@@ -275,6 +276,15 @@ class GenerateBatchTest extends BaseAuditTestCase {
     $this->assertEquals('https://example.org', $batch['batch_data.remote_url_endowment_instance']);
     $this->assertEquals('https://example.org', $batch['batch_data.remote_url_to_endowment']);
     $this->assertEquals('https://example.org', $batch['batch_data.remote_url_foundation']);
+    $journals = (array) BatchJournal::get(FALSE)
+      ->addWhere('batch_id', '=', $batch['id'])
+      ->addSelect('journal_type', 'instance', 'suffix', 'remote_url')
+      ->execute()->indexBy('journal_type');
+    $this->assertEquals([
+      'primary_journal' => ['journal_type' => 'primary_journal', 'instance' => 'foundation', 'suffix' => '', 'remote_url' => 'https://example.org'],
+      'foundation_to_endowment' => ['journal_type' => 'foundation_to_endowment', 'instance' => 'foundation', 'suffix' => 'e', 'remote_url' => 'https://example.org'],
+      'endowment_from_foundation' => ['journal_type' => 'endowment_from_foundation', 'instance' => 'endowment', 'suffix' => 'e', 'remote_url' => 'https://example.org'],
+    ], array_map(fn($journal) => array_diff_key($journal, ['id' => 1]), $journals));
     $this->assertEquals(10, $batch['batch_data.amount_journaled_to_endowment']);
     $this->assertEquals(20, $batch['batch_data.amount_journaled_to_foundation']);
 
@@ -838,10 +848,32 @@ class GenerateBatchTest extends BaseAuditTestCase {
     $this->addBatchWebResponses('10.00');
     $journalFile = $this->runGenerateWithGuzzle($batchName, 'USD', '2026-02-01', 10, 1, $prefix)[0]['csv']['journal_file']['file'];
 
-    $this->assertStringEndsWith($batchName . '_journals.csv', $journalFile);
+    $this->assertStringEndsWith($batchName . '_primary_journal.csv', $journalFile);
     $this->assertFileExists($journalFile);
     $this->assertFileDoesNotExist(substr($journalFile, 0, -strlen('.csv')) . '.draft.csv');
     $this->assertCount(1, BatchFinancialBreakdown::get(FALSE)->addWhere('batch_id', '=', $this->ids['Batch'][$batchName])->execute());
+  }
+
+  /**
+   * A primary journal written as _journals.csv, before it was named for its
+   * journal type, is renamed when the exported batch is re-pushed.
+   */
+  public function testLegacyPrimaryJournalFileIsRenamed(): void {
+    $prefix = 'adyen_3536';
+    $batchName = 'adyen_3536_USD';
+    $this->createSettledContribution($batchName, 10.00);
+    $this->addBatchWebResponses('10.00');
+    $journalFile = $this->runGenerateWithGuzzle($batchName, 'USD', '2026-02-01', 10, 1, $prefix)[0]['csv']['journal_file']['file'];
+    $legacyFile = substr($journalFile, 0, -strlen('primary_journal.csv')) . 'journals.csv';
+    rename($journalFile, $legacyFile);
+
+    Batch::update(FALSE)->addWhere('name', '=', $batchName)->addValue('status_id:name', 'validated')->execute();
+    $this->addExistingJournalWebResponses('10.00');
+    $result = $this->generateWithGuzzle($prefix);
+    $this->assertEquals($journalFile, $result[0]['csv']['journal_file']['file']);
+    $this->assertFileExists($journalFile);
+    $this->assertFileDoesNotExist($legacyFile);
+    $this->assertEquals('Exported', $this->getBatchStatus($batchName));
   }
 
   /**
@@ -855,7 +887,7 @@ class GenerateBatchTest extends BaseAuditTestCase {
     $this->addBatchWebResponses('99.00');
     $journalFile = $this->runGenerateWithGuzzle($batchName, 'USD', '2026-02-01', 10, 1, $prefix)[0]['csv']['journal_file']['file'];
 
-    $this->assertStringEndsWith($batchName . '_journals.draft.csv', $journalFile);
+    $this->assertStringEndsWith($batchName . '_primary_journal.draft.csv', $journalFile);
     $this->assertFileExists($journalFile);
     $this->assertFileDoesNotExist(substr($journalFile, 0, -strlen('.draft.csv')) . '.csv');
     $this->assertCount(0, BatchFinancialBreakdown::get(FALSE)->addWhere('batch_id', '=', $this->ids['Batch'][$batchName])->execute());
@@ -916,7 +948,7 @@ class GenerateBatchTest extends BaseAuditTestCase {
   }
 
   private function getDraftJournalPath(string $batchName): string {
-    return \Civi::settings()->get('wmf_audit_intact_files') . '/' . $batchName . '_journals.draft.csv';
+    return \Civi::settings()->get('wmf_audit_intact_files') . '/' . $batchName . '_primary_journal.draft.csv';
   }
 
   /**
@@ -938,9 +970,13 @@ class GenerateBatchTest extends BaseAuditTestCase {
   }
 
   private function markPushed(string $batchName, string $status): void {
-    Batch::update(FALSE)
+    $batchID = Batch::update(FALSE)
       ->addWhere('name', '=', $batchName)
       ->setValues(['batch_data.remote_identifier_foundation' => '456', 'status_id:name' => $status])
+      ->execute()->single()['id'];
+    BatchJournal::save(FALSE)
+      ->addRecord(['batch_id' => $batchID, 'journal_type' => 'primary_journal', 'instance' => 'foundation', 'remote_identifier' => '456'])
+      ->setMatch(['batch_id', 'journal_type'])
       ->execute();
   }
 
@@ -1280,6 +1316,48 @@ class GenerateBatchTest extends BaseAuditTestCase {
     // Foundation lines take the DEPT_ID of the revenue account (43481), as
     // in a foundation batch journal.
     $this->assertEquals(['CC-1005'], array_values(array_unique(array_column($rows, 'DEPT_ID'))));
+  }
+
+  /**
+   * An endowment-gateway batch's journals are recorded as the endowment
+   * primary journal plus the transfer pair to the foundation.
+   */
+  public function testEndowmentGatewayRecordsItsJournals(): void {
+    $prefix = 'endowtest_345';
+    $batchName = "{$prefix}_USD";
+    $this->createTestEntity('GatewayAccount', [
+      'name' => 'endowtest',
+      'gateway' => 'endowtest',
+      'label' => 'Endowment Test Gateway',
+      'is_endowment' => 1,
+      'balancing_account_foundation' => '11250',
+    ]);
+    $this->createQueueContribution([
+      'financial_type_id:name' => 'Cash',
+      'Gift_Data.Channel' => 'Mobile Banner',
+      'Gift_Data.Fund' => 'Unrestricted',
+      'Gift_Data.is_major_gift' => 0,
+      'contribution_settlement.settlement_batch_reference' => $batchName,
+      'contribution_settlement.settled_donation_amount' => 10.00,
+      'contribution_settlement.settlement_currency' => 'USD',
+      'contribution_settlement.settlement_date' => '2026-01-31',
+    ]);
+    // Primary journal, then the transfer out & in.
+    $this->addBatchWebResponses('10.00');
+    $this->addBatchWebResponses('10.00');
+    $this->addBatchWebResponses('10.00');
+    $this->runGenerateWithGuzzle($batchName, 'USD', '2026-01-31', 10, 1, $prefix);
+
+    $batchID = Batch::get(FALSE)->addWhere('name', '=', $batchName)->execute()->single()['id'];
+    $journals = (array) BatchJournal::get(FALSE)
+      ->addWhere('batch_id', '=', $batchID)
+      ->addSelect('journal_type', 'instance', 'suffix')
+      ->execute()->indexBy('journal_type');
+    $this->assertEquals([
+      'primary_journal' => ['journal_type' => 'primary_journal', 'instance' => 'endowment', 'suffix' => ''],
+      'endowment_to_foundation' => ['journal_type' => 'endowment_to_foundation', 'instance' => 'endowment', 'suffix' => 'f'],
+      'foundation_from_endowment' => ['journal_type' => 'foundation_from_endowment', 'instance' => 'foundation', 'suffix' => 'f'],
+    ], array_map(fn($journal) => array_diff_key($journal, ['id' => 1]), $journals));
   }
 
   /**

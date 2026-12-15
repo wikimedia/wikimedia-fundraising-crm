@@ -198,7 +198,7 @@ class GenerateBatch extends AbstractAction {
 
       case BatchState::BROKEN:
         $record['state_explanation'] = $state->getExplanation();
-        if (file_exists($this->getFilePath($batch['name'], 'journals'))) {
+        if (file_exists($this->getFilePath($batch['name'], 'primary_journal'))) {
           $this->handleExportLockedBatch($batch, $record);
         }
         elseif (!$this->isDryRun) {
@@ -391,7 +391,7 @@ class GenerateBatch extends AbstractAction {
    * Push this batch's generated journals to Intacct.
    *
    * @return array with 'is_uploaded' (bool), 'remote' (per-journal remote
-   *   info, keyed by remote_descriptor) and, on failure, 'upload_errors' -
+   *   info, keyed by journal type) and, on failure, 'upload_errors' -
    *   merge these into the caller's $record for this batch.
    *
    * @throws \CRM_Core_Exception
@@ -557,7 +557,7 @@ class GenerateBatch extends AbstractAction {
    * @return Writer
    */
   private function getBatchJournalWriter(string $batchName): Writer {
-    return JournalGenerator::createJournalCsvWriter($this->getFilePath($batchName, 'journals', TRUE));
+    return JournalGenerator::createJournalCsvWriter($this->getFilePath($batchName, 'primary_journal', TRUE));
   }
 
   private function getFilePath(string $batchName, string $type, bool $isDraft = FALSE): string {

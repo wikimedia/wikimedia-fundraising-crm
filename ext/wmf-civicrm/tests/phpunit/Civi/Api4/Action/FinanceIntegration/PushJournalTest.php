@@ -3,6 +3,7 @@
 namespace Civi\Api4\Action\FinanceIntegration;
 
 use Civi\Api4\Batch;
+use Civi\Api4\BatchJournal;
 use Civi\Api4\FinanceIntegration;
 use Civi\FinanceIntegration\Connection;
 use Civi\Test\EntityTrait;
@@ -60,12 +61,15 @@ class PushJournalTest extends TestCase implements HeadlessInterface {
       ->setJournalFile($this->journalFile)
       ->setBatchName(self::BATCH_NAME)
       ->setCiviBatchName(self::BATCH_NAME)
-      ->setRemoteDescriptor('foundation')
+      ->setJournalType('primary_journal')
       ->execute();
 
     $batch = $this->getBatch();
     $this->assertEquals('https://example.org', $batch['batch_data.remote_url_foundation']);
     $this->assertEquals(456, $batch['batch_data.remote_identifier_foundation']);
+    $journal = BatchJournal::get(FALSE)->addWhere('batch_id', '=', $batch['id'])->execute()->single();
+    $this->assertEquals(['primary_journal', 'foundation', '', '456', 'https://example.org', 1], [$journal['journal_type'], $journal['instance'], $journal['suffix'], $journal['remote_identifier'], $journal['remote_url'], $journal['exchange_rate']]);
+    $this->assertNotEmpty($journal['confirmed_date']);
     $this->assertEquals(1, $batch['batch_data.exchange_rate']);
     $this->assertEquals('Intacct', $batch['batch_data.exchange_rate_source']);
     $this->assertEmpty($batch['batch_data.amount_journaled_to_endowment'], 'Journaled amounts are the generator\'s to record, not the push\'s');
@@ -74,11 +78,11 @@ class PushJournalTest extends TestCase implements HeadlessInterface {
   }
 
   /**
-   * The remote descriptor picks which remote_url_x/remote_identifier_x pair
-   * the journal lands in - a transfer journal to the endowment instance
-   * should not overwrite the foundation journal's fields.
+   * The journal type picks which remote_url_x/remote_identifier_x pair the
+   * journal lands in - a transfer journal to the endowment instance should
+   * not overwrite the foundation journal's fields.
    */
-  public function testRemoteDescriptorSelectsTheFieldPair(): void {
+  public function testJournalTypeSelectsTheFieldPair(): void {
     $this->createBatch(['batch_data.remote_url_foundation' => 'https://example.org/foundation']);
     $this->mockConfirmedJournal();
 
@@ -86,13 +90,39 @@ class PushJournalTest extends TestCase implements HeadlessInterface {
       ->setJournalFile($this->journalFile)
       ->setBatchName(self::BATCH_NAME . 'e')
       ->setCiviBatchName(self::BATCH_NAME)
-      ->setRemoteDescriptor('to_endowment')
+      ->setJournalType('foundation_to_endowment')
       ->execute();
 
     $batch = $this->getBatch();
     $this->assertEquals('https://example.org', $batch['batch_data.remote_url_to_endowment']);
     $this->assertEquals(456, $batch['batch_data.remote_identifier_to_endowment']);
     $this->assertEquals('https://example.org/foundation', $batch['batch_data.remote_url_foundation']);
+    $journal = BatchJournal::get(FALSE)->addWhere('batch_id', '=', $batch['id'])->execute()->single();
+    $this->assertEquals(['foundation_to_endowment', 'e'], [$journal['journal_type'], $journal['suffix']], 'The suffix is what the Intacct name adds to the batch name');
+  }
+
+  /**
+   * Confirming a journal again - e.g. re-pushing an exported batch - updates
+   * its remote fields but keeps when it was first confirmed.
+   */
+  public function testReconfirmedJournalKeepsItsFirstConfirmedDate(): void {
+    $this->createBatch();
+    $batchID = $this->getBatch()['id'];
+    BatchJournal::create(FALSE)
+      ->setValues(['batch_id' => $batchID, 'journal_type' => 'primary_journal', 'instance' => 'foundation', 'remote_identifier' => '123', 'confirmed_date' => '2026-01-05 10:00:00'])
+      ->execute();
+    $this->mockConfirmedJournal();
+
+    FinanceIntegration::pushJournal(FALSE)
+      ->setJournalFile($this->journalFile)
+      ->setBatchName(self::BATCH_NAME)
+      ->setCiviBatchName(self::BATCH_NAME)
+      ->setJournalType('primary_journal')
+      ->execute();
+
+    $journal = BatchJournal::get(FALSE)->addWhere('batch_id', '=', $batchID)->execute()->single();
+    $this->assertEquals('456', $journal['remote_identifier']);
+    $this->assertEquals('2026-01-05 10:00:00', $journal['confirmed_date']);
   }
 
   /**
@@ -112,6 +142,7 @@ class PushJournalTest extends TestCase implements HeadlessInterface {
     $batch = $this->getBatch();
     $this->assertEmpty($batch['batch_data.remote_url_foundation']);
     $this->assertEmpty($batch['batch_data.exchange_rate_source']);
+    $this->assertCount(0, BatchJournal::get(FALSE)->addWhere('batch_id', '=', $batch['id'])->execute());
   }
 
   /**

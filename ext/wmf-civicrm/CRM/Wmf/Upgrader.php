@@ -6355,6 +6355,65 @@ v.channel IS NULL AND c.id = 131486342;",
   }
 
   /**
+   * Create the BatchJournal table & backfill it from the batch_data
+   * remote_identifier_* / remote_url_* field pairs.
+   *
+   * Journal types match the journal file types (JournalGenerator::getFilePath()).
+   * A transfer's source journal is pushed before its destination, so where
+   * one is recorded the same-instance pair is the destination, otherwise
+   * the primary journal.
+   *
+   * Bug: T447894
+   */
+  public function upgrade_5345(): bool {
+    E::schema()->createEntityTable('schema/BatchJournal.entityType.php');
+    // upgrade_5195 copied the old 'main' fields to the 'foundation' ones only
+    // where the url was empty - finish that for identifiers it missed.
+    CRM_Core_DAO::executeQuery("
+      UPDATE civicrm_batch_data
+      SET remote_identifier_foundation = remote_identifier_main,
+        remote_url_foundation = IF(remote_url_foundation <> '', remote_url_foundation, remote_url_main)
+      WHERE remote_identifier_main <> '' AND IFNULL(remote_identifier_foundation, '') = ''");
+    CRM_Core_DAO::executeQuery("
+      UPDATE civicrm_batch_data
+      SET remote_identifier_to_foundation = remote_identifier_to_main,
+        remote_url_to_foundation = IF(remote_url_to_foundation <> '', remote_url_to_foundation, remote_url_to_main)
+      WHERE remote_identifier_to_main <> '' AND IFNULL(remote_identifier_to_foundation, '') = ''");
+
+    // NULL <> '' is not true, so these also skip NULLs. A batch's journals
+    // share its currency & posting date, so its one exchange rate is theirs.
+    // IGNORE only matters on a re-run: otherwise (batch, journal_type) can't
+    // collide, as both same-instance pairs only map to 'primary_journal' if a
+    // transfer destination was confirmed without its source, & PushToFinance
+    // pushes the source first & stops at a failure.
+    $insert = 'INSERT IGNORE INTO civicrm_batch_journal (batch_id, journal_type, instance, suffix, remote_identifier, remote_url, exchange_rate)';
+    CRM_Core_DAO::executeQuery("$insert
+      SELECT entity_id, 'foundation_to_endowment', 'foundation', 'e', remote_identifier_to_endowment, remote_url_to_endowment, exchange_rate
+      FROM civicrm_batch_data WHERE remote_identifier_to_endowment <> ''");
+    CRM_Core_DAO::executeQuery("$insert
+      SELECT entity_id, 'endowment_to_foundation', 'endowment', 'f', remote_identifier_to_foundation, remote_url_to_foundation, exchange_rate
+      FROM civicrm_batch_data WHERE remote_identifier_to_foundation <> ''");
+    // The foundation pair is the batch journal, or the transfer in when the
+    // endowment sent one.
+    CRM_Core_DAO::executeQuery("$insert
+      SELECT entity_id,
+        IF(remote_identifier_to_foundation <> '', 'foundation_from_endowment', 'primary_journal'),
+        'foundation',
+        IF(remote_identifier_to_foundation <> '', 'f', ''),
+        remote_identifier_foundation, remote_url_foundation, exchange_rate
+      FROM civicrm_batch_data WHERE remote_identifier_foundation <> ''");
+    // Likewise the endowment pair.
+    CRM_Core_DAO::executeQuery("$insert
+      SELECT entity_id,
+        IF(remote_identifier_to_endowment <> '', 'endowment_from_foundation', 'primary_journal'),
+        'endowment',
+        IF(remote_identifier_to_endowment <> '', 'e', ''),
+        remote_identifier_endowment_instance, remote_url_endowment_instance, exchange_rate
+      FROM civicrm_batch_data WHERE remote_identifier_endowment_instance <> ''");
+    return TRUE;
+  }
+
+  /**
    * Add a Prospect contact reference field limited to relationship managers, if not already added.
    *
    * Core adds a custom field's column and foreign key in one ALTER, which

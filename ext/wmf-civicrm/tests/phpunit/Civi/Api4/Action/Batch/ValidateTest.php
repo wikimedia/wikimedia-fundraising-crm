@@ -101,7 +101,7 @@ class ValidateTest extends BaseAuditTestCase {
     foreach ($files['final'] as $file) {
       $finalFiles[] = basename($file);
     }
-    $this->assertEquals(['adyen_4193_USD_details.csv', 'adyen_4193_USD_journals.csv'], $finalFiles);
+    $this->assertEquals(['adyen_4193_USD_details.csv', 'adyen_4193_USD_primary_journal.csv'], $finalFiles);
   }
 
   /**

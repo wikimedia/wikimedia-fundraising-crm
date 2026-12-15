@@ -33,10 +33,12 @@ class GenerateAdjustmentJournalsTest extends BaseAuditTestCase {
 
     $journals = Batch::generateAdjustmentJournals(FALSE)->setName($batchName)->execute()->first();
 
-    $this->assertEquals(['foundation'], array_keys($journals['csv']));
-    $journal = $journals['csv']['foundation'];
+    $this->assertEquals(['primary_journal'], array_keys($journals['csv']));
+    $journal = $journals['csv']['primary_journal'];
     $this->assertEquals('foundation', $journal['instance']);
     $this->assertEquals('', $journal['suffix']);
+    $this->assertEquals('primary_journal', $journal['journal_type']);
+    $this->assertStringEndsWith($batchName . '_primary_journal.csv', $journal['file'], 'Named by journal type, as settlement journals are');
 
     $rows = $this->readRows($journal['file']);
     $this->assertCount(2, $rows);
@@ -63,17 +65,21 @@ class GenerateAdjustmentJournalsTest extends BaseAuditTestCase {
 
     $journals = Batch::generateAdjustmentJournals(FALSE)->setName($batchName)->execute()->first();
 
-    $this->assertEquals(['to_endowment', 'endowment_instance'], array_keys($journals['csv']));
-    $this->assertEquals('foundation', $journals['csv']['to_endowment']['instance']);
-    $this->assertEquals('endowment', $journals['csv']['endowment_instance']['instance']);
+    $this->assertEquals(['foundation_to_endowment', 'endowment_from_foundation'], array_keys($journals['csv']));
+    $this->assertEquals('foundation', $journals['csv']['foundation_to_endowment']['instance']);
+    $this->assertEquals('endowment', $journals['csv']['endowment_from_foundation']['instance']);
+    $this->assertEquals('foundation_to_endowment', $journals['csv']['foundation_to_endowment']['journal_type']);
+    $this->assertEquals('endowment_from_foundation', $journals['csv']['endowment_from_foundation']['journal_type']);
+    $this->assertStringEndsWith($batchName . '_foundation_to_endowment.csv', $journals['csv']['foundation_to_endowment']['file']);
+    $this->assertStringEndsWith($batchName . '_endowment_from_foundation.csv', $journals['csv']['endowment_from_foundation']['file']);
 
-    $from = $this->readRows($journals['csv']['to_endowment']['file']);
+    $from = $this->readRows($journals['csv']['foundation_to_endowment']['file']);
     $this->assertRow($from[0], '43481', '10.00', '0.00', '100-WMF', 'CC-1005');
     // 27375 = GL_BALANCING_ACCOUNT_WMF_INSTANCE.
     $this->assertRow($from[1], '27375', '0.00', '10.00', '100-WMF', 'CC-1005');
     $this->assertBalances($from);
 
-    $to = $this->readRows($journals['csv']['endowment_instance']['file']);
+    $to = $this->readRows($journals['csv']['endowment_from_foundation']['file']);
     // Endowment journals carry no cost centre.
     $this->assertRow($to[0], '43481', '0.00', '10.00', '300-END', '');
     // 11110 = GL_BALANCING_ACCOUNT_ENDOWMENT_INSTANCE.
@@ -108,8 +114,8 @@ class GenerateAdjustmentJournalsTest extends BaseAuditTestCase {
 
     $journals = Batch::generateAdjustmentJournals(FALSE)->setName($batchName)->execute()->first();
 
-    $from = $this->readRows($journals['csv']['to_endowment']['file']);
-    $to = $this->readRows($journals['csv']['endowment_instance']['file']);
+    $from = $this->readRows($journals['csv']['foundation_to_endowment']['file']);
+    $to = $this->readRows($journals['csv']['endowment_from_foundation']['file']);
     $this->assertEquals('43481', $from[0]['ACCT_NO'], 'wmf reverses the code it was booked under');
     $this->assertEquals('43484', $to[0]['ACCT_NO'], 'endowment books the corrected code');
   }
@@ -129,7 +135,7 @@ class GenerateAdjustmentJournalsTest extends BaseAuditTestCase {
 
     $journals = Batch::generateAdjustmentJournals(FALSE)->setName($batchName)->execute()->first();
 
-    $to = $this->readRows($journals['csv']['endowment_instance']['file']);
+    $to = $this->readRows($journals['csv']['endowment_from_foundation']['file']);
     $this->assertEquals('43485', $to[0]['ACCT_NO']);
   }
 
@@ -144,7 +150,7 @@ class GenerateAdjustmentJournalsTest extends BaseAuditTestCase {
 
     $journals = Batch::generateAdjustmentJournals(FALSE)->setName($batchName)->execute()->first();
 
-    $rows = $this->readRows($journals['csv']['foundation']['file']);
+    $rows = $this->readRows($journals['csv']['primary_journal']['file']);
     $this->assertRow($rows[0], '43481', '10.00', '0.00', '100-WMF', 'CC-1005');
     $this->assertRow($rows[1], '43485', '0.00', '10.00', '100-WMF', 'CC-1004');
   }
@@ -158,7 +164,7 @@ class GenerateAdjustmentJournalsTest extends BaseAuditTestCase {
 
     $journals = Batch::generateAdjustmentJournals(FALSE)->setName($batchName)->execute()->first();
 
-    $rows = $this->readRows($journals['csv']['foundation']['file']);
+    $rows = $this->readRows($journals['csv']['primary_journal']['file']);
     $this->assertEquals(['43485', '43428'], array_column($rows, 'ACCT_NO'));
     $this->assertEquals(['Unrestricted', 'Temporarily Restricted'], array_column($rows, 'GLDIMFUNDING'));
   }

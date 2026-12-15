@@ -17,6 +17,12 @@ $urlLink = fn(string $field) => [
   'target' => '_blank',
   'task' => '',
 ];
+// A batch has at most one journal of each of these - see BatchJournal.
+$journalJoin = fn(string $alias, array $journalTypes) => [
+  "BatchJournal AS $alias", 'LEFT',
+  ['id', '=', "$alias.batch_id"],
+  ["$alias.journal_type", 'IN', $journalTypes],
+];
 
 return [
   [
@@ -50,12 +56,13 @@ return [
             'batch_data.last_attempted_validation_date',
             'batch_data.last_discrepancy',
             'batch_data.last_successful_total_verification_date',
-            'batch_data.remote_identifier_foundation',
-            'batch_data.remote_url_foundation',
-            'batch_data.remote_identifier_to_endowment',
-            'batch_data.remote_url_to_endowment',
-            'batch_data.remote_identifier_endowment_instance',
-            'batch_data.remote_url_endowment_instance',
+            'primary_journal.remote_identifier',
+            'primary_journal.remote_url',
+            'primary_journal.instance',
+            'transfer_out_journal.remote_identifier',
+            'transfer_out_journal.remote_url',
+            'transfer_in_journal.remote_identifier',
+            'transfer_in_journal.remote_url',
             'batch_data.amount_journaled_to_endowment',
             'batch_data.amount_journaled_to_foundation',
             'batch_data.exchange_rate',
@@ -66,7 +73,11 @@ return [
             ['mode_id:name', 'IN', ['Automatic Batch', 'Manual Batch']],
           ],
           'groupBy' => [],
-          'join' => [],
+          'join' => [
+            $journalJoin('primary_journal', ['primary_journal']),
+            $journalJoin('transfer_out_journal', ['foundation_to_endowment', 'endowment_to_foundation']),
+            $journalJoin('transfer_in_journal', ['endowment_from_foundation', 'foundation_from_endowment']),
+          ],
           'having' => [],
         ],
       ],
@@ -139,7 +150,7 @@ return [
                   'target' => '',
                 ],
                 [
-                  'path' => 'civicrm/batch/download?type=journals&batch=[name]',
+                  'path' => 'civicrm/batch/download?type=primary_journal&batch=[name]',
                   'icon' => 'fa-external-link',
                   'text' => E::ts('Download Journals'),
                   'style' => 'default',
@@ -230,10 +241,11 @@ return [
             ['type' => 'field', 'key' => 'batch_data.last_discrepancy', 'label' => E::ts('Discrepancy'), 'sortable' => TRUE, 'tally' => ['fn' => 'SUM']],
             ['type' => 'field', 'key' => 'batch_data.exchange_rate', 'label' => E::ts('Exchange rate to USD'), 'sortable' => TRUE],
             ['type' => 'field', 'key' => 'batch_data.amount_journaled_to_foundation', 'label' => E::ts('Amount journaled to Foundation'), 'sortable' => TRUE],
-            ['type' => 'field', 'key' => 'batch_data.remote_identifier_foundation', 'label' => E::ts('Journal to foundation'), 'sortable' => TRUE, 'link' => $urlLink('batch_data.remote_url_foundation'), 'title' => E::ts('Confirm')],
             ['type' => 'field', 'key' => 'batch_data.amount_journaled_to_endowment', 'label' => E::ts('Amount journaled to Endowment'), 'sortable' => TRUE, 'tally' => ['fn' => 'SUM']],
-            ['type' => 'field', 'key' => 'batch_data.remote_identifier_to_endowment', 'label' => E::ts('Journal to endowment'), 'sortable' => TRUE, 'link' => $urlLink('batch_data.remote_url_to_endowment')],
-            ['type' => 'field', 'key' => 'batch_data.remote_identifier_endowment_instance', 'label' => E::ts('Endowment instance journal'), 'sortable' => TRUE, 'link' => $urlLink('batch_data.remote_url_endowment_instance')],
+            ['type' => 'field', 'key' => 'primary_journal.remote_identifier', 'label' => E::ts('Primary journal'), 'sortable' => TRUE, 'link' => $urlLink('primary_journal.remote_url'), 'title' => E::ts('Confirm')],
+            ['type' => 'field', 'key' => 'primary_journal.instance', 'label' => E::ts('Primary journal instance'), 'sortable' => TRUE],
+            ['type' => 'field', 'key' => 'transfer_out_journal.remote_identifier', 'label' => E::ts('Transfer out journal'), 'sortable' => TRUE, 'link' => $urlLink('transfer_out_journal.remote_url')],
+            ['type' => 'field', 'key' => 'transfer_in_journal.remote_identifier', 'label' => E::ts('Transfer in journal'), 'sortable' => TRUE, 'link' => $urlLink('transfer_in_journal.remote_url')],
           ],
           'actions' => TRUE,
           'classes' => ['table', 'table-striped'],

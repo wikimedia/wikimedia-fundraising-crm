@@ -3,6 +3,7 @@
 namespace Civi\WMFAudit;
 
 use Civi\Api4\Batch;
+use Civi\Api4\BatchJournal;
 use Civi\Api4\CustomValue;
 use Civi\Api4\WMFAudit;
 
@@ -44,10 +45,12 @@ class GenerateAdjustmentBatchTest extends BaseAuditTestCase {
 
     $batch = Batch::get(FALSE)
       ->addWhere('name', '=', $batchName)
-      ->addSelect('status_id:name', 'batch_data.remote_url_foundation')
+      ->addSelect('id', 'status_id:name', 'batch_data.remote_url_foundation')
       ->execute()->single();
     $this->assertEquals('Exported', $batch['status_id:name']);
     $this->assertEquals('https://example.org', $batch['batch_data.remote_url_foundation']);
+    $journal = BatchJournal::get(FALSE)->addWhere('batch_id', '=', $batch['id'])->execute()->single();
+    $this->assertEquals(['primary_journal', 'foundation', '', 'https://example.org'], [$journal['journal_type'], $journal['instance'], $journal['suffix'], $journal['remote_url']]);
   }
 
   /**

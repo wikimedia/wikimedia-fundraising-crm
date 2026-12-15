@@ -81,12 +81,12 @@ class GenerateAdjustmentJournals extends AbstractAction {
     $journals = $this->getJournals($batch, $adjustment);
     $csvFiles = [];
     foreach ($journals as $journal) {
-      $csvFiles[$journal['remote_descriptor']] = [
-        'file' => $this->write($journal['rows'], $journal['remote_descriptor']),
+      $csvFiles[$journal['journal_type']] = [
+        'file' => $this->write($journal['rows'], $journal['journal_type']),
         'is_journal' => TRUE,
         'instance' => $journal['instance'],
         'suffix' => $journal['suffix'],
-        'remote_descriptor' => $journal['remote_descriptor'],
+        'journal_type' => $journal['journal_type'],
       ];
     }
     $this->recordFinancialBreakdown($batch, $adjustment);
@@ -118,7 +118,7 @@ class GenerateAdjustmentJournals extends AbstractAction {
 
   /**
    * The journals this correction needs, each {instance, suffix,
-   * remote_descriptor, rows}.
+   * journal_type, rows}.
    *
    * @param array $batch
    * @param array $adjustment
@@ -146,7 +146,7 @@ class GenerateAdjustmentJournals extends AbstractAction {
         [
           'instance' => $fromIsEndowment ? 'endowment' : 'foundation',
           'suffix' => '',
-          'remote_descriptor' => $fromIsEndowment ? 'endowment_instance' : 'foundation',
+          'journal_type' => 'primary_journal',
           'rows' => [
             $this->row($batch, $adjustment, $fromAccount, $amount, $zero, $fromIsEndowment),
             $this->row($batch, $adjustment, $toAccount, $zero, $amount, $toIsEndowment),
@@ -160,7 +160,7 @@ class GenerateAdjustmentJournals extends AbstractAction {
       [
         'instance' => $fromIsEndowment ? 'endowment' : 'foundation',
         'suffix' => $toIsEndowment ? 'e' : 'f',
-        'remote_descriptor' => $toIsEndowment ? 'to_endowment' : 'to_foundation',
+        'journal_type' => $fromIsEndowment ? 'endowment_to_foundation' : 'foundation_to_endowment',
         'rows' => [
           $this->row($batch, $adjustment, $fromAccount, $amount, $zero, $fromIsEndowment),
           $this->row($batch, $adjustment, $this->balancingAccount($fromIsEndowment), $zero, $amount, $fromIsEndowment, TRUE),
@@ -169,7 +169,7 @@ class GenerateAdjustmentJournals extends AbstractAction {
       [
         'instance' => $toIsEndowment ? 'endowment' : 'foundation',
         'suffix' => $toIsEndowment ? 'e' : 'f',
-        'remote_descriptor' => $toIsEndowment ? 'endowment_instance' : 'foundation',
+        'journal_type' => $toIsEndowment ? 'endowment_from_foundation' : 'foundation_from_endowment',
         'rows' => [
           $this->row($batch, $adjustment, $toAccount, $zero, $amount, $toIsEndowment),
           $this->row($batch, $adjustment, $this->balancingAccount($toIsEndowment), $amount, $zero, $toIsEndowment, TRUE),
@@ -274,11 +274,13 @@ class GenerateAdjustmentJournals extends AbstractAction {
   }
 
   /**
+   * Write one journal to {batch}_{journal type}.csv, as settlement files are.
+   *
    * @throws \League\Csv\CannotInsertRecord
    * @throws \League\Csv\Exception
    */
-  private function write(array $rows, string $descriptor): string {
-    $path = \Civi::settings()->get('wmf_audit_intact_files') . '/' . $this->name . '_' . $descriptor . '.csv';
+  private function write(array $rows, string $journalType): string {
+    $path = \Civi::settings()->get('wmf_audit_intact_files') . '/' . $this->name . '_' . $journalType . '.csv';
     $writer = JournalGenerator::createJournalCsvWriter($path);
     $lineNumber = 1;
     foreach ($rows as $row) {

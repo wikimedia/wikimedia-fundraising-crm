@@ -3,6 +3,7 @@
 namespace Civi\WMFBatch;
 
 use Brick\Money\Money;
+use Civi\Api4\BatchJournal;
 use Civi\Api4\GatewayAccount;
 use CRM_Core_DAO;
 use League\Csv\Reader;
@@ -737,11 +738,11 @@ GROUP BY s.settlement_batch_reference
   public function getPrimaryJournalFile(bool $isDraft = FALSE): array {
     $isEndowmentGateway = $this->isEndowmentGateway();
     return [
-      'file' => $this->getFilePath('journals', $isDraft),
+      'file' => $this->getFilePath('primary_journal', $isDraft),
       'is_journal' => TRUE,
       'instance' => $isEndowmentGateway ? 'endowment' : 'foundation',
       'suffix' => '',
-      'remote_descriptor' => $isEndowmentGateway ? 'endowment_instance' : 'foundation',
+      'journal_type' => 'primary_journal',
     ];
   }
 
@@ -762,15 +763,26 @@ GROUP BY s.settlement_batch_reference
   }
 
   /**
-   * Is a remote identifier recorded against the batch for any of its journals?
+   * Has Intacct confirmed any of the batch's journals?
+   *
+   * @throws \CRM_Core_Exception
    */
   public function hasRemoteJournal(): bool {
-    foreach ($this->batch as $key => $value) {
-      if (str_starts_with($key, 'batch_data.remote_identifier_') && !empty($value)) {
-        return TRUE;
-      }
-    }
-    return FALSE;
+    return (bool) $this->getConfirmedJournalTypes();
+  }
+
+  /**
+   * The types of the batch's journals Intacct has confirmed - see BatchJournal.
+   *
+   * @return string[]
+   * @throws \CRM_Core_Exception
+   */
+  public function getConfirmedJournalTypes(): array {
+    return BatchJournal::get(FALSE)
+      ->addSelect('journal_type')
+      ->addWhere('batch_id', '=', $this->batch['id'])
+      ->addWhere('remote_identifier', 'IS NOT EMPTY')
+      ->execute()->column('journal_type');
   }
 
   /**
@@ -787,8 +799,8 @@ GROUP BY s.settlement_batch_reference
     $to = $isEndowmentGateway ? 'foundation' : 'endowment';
     $suffix = $isEndowmentGateway ? 'f' : 'e';
     return [
-      "journal_{$from}_to_{$to}" => ['file' => $this->getFilePath("{$from}_to_{$to}", $isDraft), 'is_journal' => TRUE, 'instance' => $from, 'suffix' => $suffix, 'remote_descriptor' => $isEndowmentGateway ? 'to_foundation' : 'to_endowment'],
-      "journal_{$to}_from_{$from}" => ['file' => $this->getFilePath("{$to}_from_{$from}", $isDraft), 'is_journal' => TRUE, 'instance' => $to, 'suffix' => $suffix, 'remote_descriptor' => $isEndowmentGateway ? 'foundation' : 'endowment_instance'],
+      "journal_{$from}_to_{$to}" => ['file' => $this->getFilePath("{$from}_to_{$to}", $isDraft), 'is_journal' => TRUE, 'instance' => $from, 'suffix' => $suffix, 'journal_type' => "{$from}_to_{$to}"],
+      "journal_{$to}_from_{$from}" => ['file' => $this->getFilePath("{$to}_from_{$from}", $isDraft), 'is_journal' => TRUE, 'instance' => $to, 'suffix' => $suffix, 'journal_type' => "{$to}_from_{$from}"],
     ];
   }
 
@@ -800,7 +812,21 @@ GROUP BY s.settlement_batch_reference
    *   was sent.
    */
   public function getFilePath(string $type, bool $isDraft = FALSE): string {
-    return \Civi::settings()->get('wmf_audit_intact_files') . '/' . $this->getSafeFileName($this->batch['name']) . '_' . $type . ($isDraft ? self::DRAFT_SUFFIX : '') . '.csv';
+    return self::getRenamedLegacyFile(\Civi::settings()->get('wmf_audit_intact_files') . '/' . $this->getSafeFileName($this->batch['name']) . '_' . $type . ($isDraft ? self::DRAFT_SUFFIX : '') . '.csv');
+  }
+
+  /**
+   * Primary journal files were _journals.csv until named for their journal
+   * type - rename an old one as it's accessed, or use it as is if that fails.
+   *
+   * Temporary, until the old files have all been renamed.
+   */
+  public static function getRenamedLegacyFile(string $path): string {
+    $legacyPath = preg_replace('/_primary_journal(' . preg_quote(self::DRAFT_SUFFIX, '/') . ')?\.csv$/', '_journals$1.csv', $path);
+    if ($legacyPath === $path || file_exists($path) || !file_exists($legacyPath)) {
+      return $path;
+    }
+    return rename($legacyPath, $path) ? $path : $legacyPath;
   }
 
   /**
@@ -825,7 +851,7 @@ GROUP BY s.settlement_batch_reference
    */
   public function deleteFiles(): void {
     foreach ([TRUE, FALSE] as $isDraft) {
-      $files = [$this->getFilePath('journals', $isDraft), $this->getFilePath('details', $isDraft)];
+      $files = [$this->getFilePath('primary_journal', $isDraft), $this->getFilePath('details', $isDraft)];
       foreach ($this->getTransferJournalFiles($isDraft) as $transferFile) {
         $files[] = $transferFile['file'];
       }
