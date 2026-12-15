@@ -13,24 +13,27 @@ use Civi\WMFBatch\FinanceConstants;
 use Civi\WMFBatch\JournalGenerator;
 
 /**
- * Write the journals that correct one contribution's GL coding.
+ * Output csv files for the journals to send to Intacct when a contribution's
+ * coding changes.
  *
- * The batch comes from WMFAudit.ReserveAdjustmentBatches, which pairs it
- * with the FinancialDataAdjustment row describing what changed. The rule is
- * the same whatever changed: reverse the old line on the entity it was
- * booked to, carrying its original dimensions, and book the new line on the
- * entity it belongs to with that entity's dimensions.
+ * A change to one of the following will trigger an adjustment journal:
+ * - gl_code
+ * - destination (Foundation or Endowment)
+ * - (In progress) whether an endowment gift is designated to the endowment
+ *   by the board or by the donor - if the board designates it, the
+ *   Foundation records a grant expense.
  *
- * Which entity holds the revenue follows the contribution's endowment flag,
- * not the gateway - the gateway decides where the cash landed, and hence
- * which way a transfer runs, but an endowment gift's revenue ends up on the
- * endowment instance either way (see JournalWriter).
+ * Generally these changes are corrections based on new information that
+ * might not have been available during the initial coding (e.g. a late
+ * notification of the donor's intent). Corrections can also come from
+ * contact merges, as major gift considerations could change as a result of
+ * a merge.
  *
- * So a correction that leaves the entity alone is one journal of two lines,
- * with no contra: the cash never moved, only its coding. A correction that
- * changes entity is two journals - precisely the cross-instance transfer
- * that would have run at settlement had the contribution been coded this
- * way to begin with - with the inter-entity accounts between them.
+ * Adjustment journals can do one or more of:
+ * 1) reverse money from one gl_code and journal it to another.
+ * 2) (In progress) reverse or journal the Foundation's grant expense.
+ * 3) transfer money between the foundation and endowment - in this scenario
+ *    there are journals against both entities.
  *
  * @method $this setName(string $name)
  */
@@ -39,9 +42,9 @@ class GenerateAdjustmentJournals extends AbstractAction {
   /**
    * The adjustment Batch.name to generate journals for.
    *
-   * @required
-   *
    * @var string
+   *
+   * @required
    */
   protected string $name;
 
@@ -50,7 +53,10 @@ class GenerateAdjustmentJournals extends AbstractAction {
    *   One record: 'csv' in the shape Batch.pushToFinance takes, and the
    *   'rows' that were written.
    *
+   * @throws \Brick\Money\Exception\UnknownCurrencyException
    * @throws \CRM_Core_Exception
+   * @throws \League\Csv\CannotInsertRecord
+   * @throws \League\Csv\Exception
    */
   public function _run(Result $result): void {
     $batch = Batch::get(FALSE)
@@ -92,6 +98,10 @@ class GenerateAdjustmentJournals extends AbstractAction {
    * reversed, the new one booked - so the original batch's rows plus these
    * give the current split.
    *
+   * @param array $batch
+   * @param array $adjustment
+   *
+   * @throws \Brick\Money\Exception\UnknownCurrencyException
    * @throws \CRM_Core_Exception
    */
   private function recordFinancialBreakdown(array $batch, array $adjustment): void {
@@ -110,6 +120,11 @@ class GenerateAdjustmentJournals extends AbstractAction {
    * The journals this correction needs, each {instance, suffix,
    * remote_descriptor, rows}.
    *
+   * @param array $batch
+   * @param array $adjustment
+   *
+   * @return array
+   * @throws \Brick\Money\Exception\UnknownCurrencyException
    * @throws \CRM_Core_Exception
    */
   private function getJournals(array $batch, array $adjustment): array {
@@ -127,15 +142,17 @@ class GenerateAdjustmentJournals extends AbstractAction {
     if ($fromIsEndowment === $toIsEndowment) {
       // Same entity - reverse the old coding and book the new, nothing else.
       // No contra line: the cash is where it always was.
-      return [[
-        'instance' => $fromIsEndowment ? 'endowment' : 'foundation',
-        'suffix' => '',
-        'remote_descriptor' => $fromIsEndowment ? 'endowment_instance' : 'foundation',
-        'rows' => [
-          $this->row($batch, $adjustment, $fromAccount, $amount, $zero, $fromIsEndowment),
-          $this->row($batch, $adjustment, $toAccount, $zero, $amount, $toIsEndowment),
+      return [
+        [
+          'instance' => $fromIsEndowment ? 'endowment' : 'foundation',
+          'suffix' => '',
+          'remote_descriptor' => $fromIsEndowment ? 'endowment_instance' : 'foundation',
+          'rows' => [
+            $this->row($batch, $adjustment, $fromAccount, $amount, $zero, $fromIsEndowment),
+            $this->row($batch, $adjustment, $toAccount, $zero, $amount, $toIsEndowment),
+          ],
         ],
-      ]];
+      ];
     }
 
     // Different entities - the transfer that settlement would have made.
