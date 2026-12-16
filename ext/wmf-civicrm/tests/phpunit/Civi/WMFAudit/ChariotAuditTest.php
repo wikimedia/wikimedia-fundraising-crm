@@ -149,7 +149,7 @@ class ChariotAuditTest extends BaseAuditTestCase {
   }
 
   /**
-   * The appeal is taken from utm_medium on the DAFpay url, if present.
+   * The appeal is taken from utm_campaign or wmf_campaign on the DAFpay url, if present.
    *
    * @throws \CRM_Core_Exception
    */
@@ -161,7 +161,7 @@ class ChariotAuditTest extends BaseAuditTestCase {
       ->execute()->indexBy('trxn_id');
     $this->assertEquals('DAF25', $contributions['CHARIOT donation_234']['Gift_Data.Appeal']);
     $this->assertEquals('Direct Mail', $contributions['CHARIOT donation_234']['Gift_Data.Channel']);
-    $this->assertEquals('White Mail', $contributions['CHARIOT donation_345']['Gift_Data.Appeal']);
+    $this->assertEquals('DAF26', $contributions['CHARIOT donation_345']['Gift_Data.Appeal']);
     // An invalid channel is dropped & logged.
     $this->assertEquals('Other Offline', $contributions['CHARIOT donation_345']['Gift_Data.Channel']);
     $this->assertLoggedWarningThatContains("Invalid channel 'Nonsense' in DAFpay url for donation_345");

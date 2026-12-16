@@ -130,7 +130,7 @@ class OfflineAuditMessage extends AuditMessage {
    * @throws \CRM_Core_Exception
    */
   public function getAppeal(): string {
-    $urlAppeal = $this->getDafPayUrlParameter('utm_campaign');
+    $urlAppeal = $this->getDafPayUrlParameter('wmf_campaign') ?: $this->getDafPayUrlParameter('utm_campaign');
     if (empty($this->message['direct_mail_appeal']) && $urlAppeal) {
       $this->message['direct_mail_appeal'] = $urlAppeal;
     }
