@@ -301,7 +301,7 @@ class GenerateBatch extends AbstractAction {
    */
   private function handleExportLockedBatch(array $batch, array &$record): void {
     if ($this->getBatchValue($batch['name'], 'is_valid')) {
-      $record['csv'] = $this->getExportedJournalFiles($batch);
+      $record['csv'] = $this->getJournalGenerator($batch)->getJournalFiles();
       $this->log($batch['name'] . ' was already exported - re-pushing the existing files rather than regenerating them');
       if ($this->outputMethod === 'api') {
         $record = array_merge($record, $this->pushWithLock($batch, $record['csv'], FALSE));
@@ -310,22 +310,6 @@ class GenerateBatch extends AbstractAction {
     }
     $record['changes_since_export'] = $this->getJournalGenerator($batch)->getChangesSinceExport();
     $this->log($batch['name'] . ' was already exported but no longer validates - contributions changed since export: ' . (implode(', ', array_keys($record['changes_since_export'])) ?: 'none found'));
-  }
-
-  /**
-   * The journal files written at export, in the shape writeJournalToCsv() returns.
-   *
-   * Transfer files are only included if the export recorded a transfer, in
-   * case one is left over from an earlier, pre-export generation.
-   */
-  private function getExportedJournalFiles(array $batch): array {
-    $isEndowmentGateway = $this->batchSummary[$batch['name']]['is_endowment_gateway'];
-    $csvFiles = ['journal_file' => $this->getJournalGenerator($batch)->getPrimaryJournalFile()];
-    $transferAmount = $batch[$isEndowmentGateway ? 'batch_data.amount_journaled_to_foundation' : 'batch_data.amount_journaled_to_endowment'] ?? 0;
-    if (!(float) $transferAmount) {
-      return $csvFiles;
-    }
-    return $csvFiles + $this->getJournalGenerator($batch)->getTransferJournalFiles();
   }
 
   /**

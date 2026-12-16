@@ -771,8 +771,22 @@ GROUP BY s.settlement_batch_reference
   }
 
   /**
-   * The batch's journal files on disk - the primary journal & any transfer
-   * pair - as drafts or final files.
+   * The batch's journal files on disk, as drafts or final files. e.g. for
+   * adyen_1235_USD there will be a primary journal file and other types as
+   * relevant.
+   *
+   * [
+   *   'journal_file' => [
+   *     'file' => '/path/adyen_1235_USD_primary_journal.csv',
+   *     'is_journal' => TRUE,
+   *     'instance' => 'foundation',
+   *     'suffix' => '',
+   *     'journal_type' => 'primary_journal',
+   *   ],
+   *   // As relevant from the list below.
+   *   'journal_foundation_to_endowment' => [...],
+   *   'journal_endowment_from_foundation' => [...],
+   * ]
    *
    * @throws \CRM_Core_Exception
    */
