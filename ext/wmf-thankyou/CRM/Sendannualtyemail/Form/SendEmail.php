@@ -92,6 +92,7 @@ class CRM_Sendannualtyemail_Form_SendEmail extends CRM_Core_Form {
       ->setStartDateTime($this->getStartDate())
       ->setEndDateTime($this->getEndDate())
       ->setEmail($this->getSubmittedValue('email'))
+      ->setActivitySourceContactID(CRM_Core_Session::getLoggedInContactID())
       ->execute()->first();
     if ($sent['sent']) {
       CRM_Core_Session::setStatus('An email with all contributions from ' . date('Y-m-d H:i:s', strtotime($this->getStartDate())) . ' to ' . date('Y-m-d H:i:s', strtotime($this->getEndDate() ?: 'now')) . '  has been sent.', E::ts('Email Sent'), 'success');

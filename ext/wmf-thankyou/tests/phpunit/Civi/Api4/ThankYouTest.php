@@ -102,7 +102,8 @@ class ThankYouTest extends TestCase {
   public function testSendThankYouAddCiviMailActivity(): void {
     $this->setSetting('thank_you_add_civimail_records', TRUE);
     $this->setSetting('thank_you_civimail_rate', 1.0);
-    $result = $this->sendThankYou();
+    $staffID = $this->createIndividual([], 'staff');
+    $result = $this->sendThankYou([], $staffID);
     $this->assertNotEmpty($result);
     $activity = $this->callAPISuccess(
       'Activity',
@@ -114,11 +115,13 @@ class ThankYouTest extends TestCase {
           'activity_type_id',
           'Thank you email'
         ),
+        'return' => ['details', 'source_contact_id'],
       ]
     );
     $this->assertEquals(1, $this->getMailingCount());
     $sent = $this->getMailing(0);
     $this->assertEquals($activity['details'], $sent['html']);
+    $this->assertEquals($staffID, $activity['source_contact_id']);
   }
 
   /**
@@ -319,11 +322,12 @@ class ThankYouTest extends TestCase {
 
   /**
    * @param array $parameters customise parameters used in the ThankYou send function
+   * @param int|null $activitySourceContactID
    *
    * @return array
    * @throws \CRM_Core_Exception
    */
-  protected function sendThankYou(array $parameters = []): array {
+  protected function sendThankYou(array $parameters = [], ?int $activitySourceContactID = NULL): array {
     $mailingData = $this->getMailingData($this->getContributionID());
     $params = [
       'amount' => $mailingData['total_amount'],
@@ -362,6 +366,7 @@ class ThankYouTest extends TestCase {
       ->setContributionID($this->getContributionID())
       ->setTemplateName($templateName)
       ->setParameters($params)
+      ->setActivitySourceContactID($activitySourceContactID)
       ->execute();
     $this->assertEquals(1, $this->getMailingCount());
     return $this->getMailing(0);

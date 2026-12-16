@@ -505,18 +505,19 @@ class EOYEmailTest extends TestCase {
 
   /**
    * Test that we create activity records for each contact with a
-   * shared email.
+   * shared email, with the given source contact.
    *
    */
   public function testCreateActivityRecords(): void {
     $contactIds = $this->setUpContactsSharingEmail();
-    $mailing = $this->send();
+    $staffID = $this->createTestEntity('Contact', ['contact_type' => 'Individual', 'first_name' => 'Staff'], 'staff')['id'];
+    $mailing = $this->send(activitySourceContactID: $staffID);
     $this->assertMatchesRegularExpression('/Cancel_or_change_recurring_giving/', $mailing['html']);
     $firstContactID = reset($contactIds);
     $activity = $this->callAPISuccessGetSingle('Activity', [
       'activity_type_id' => 'wmf_eoy_receipt_sent',
       'target_contact_id' => $firstContactID,
-      'return' => ['target_contact_id', 'subject', 'details'],
+      'return' => ['source_contact_id', 'target_contact_id', 'subject', 'details'],
     ]);
 
     $this->assertEquals(
@@ -525,6 +526,7 @@ class EOYEmailTest extends TestCase {
     );
     $this->assertEquals($mailing['html'], $activity['details']);
     $this->assertEquals($contactIds, $activity['target_contact_id']);
+    $this->assertEquals($staffID, $activity['source_contact_id']);
   }
 
   /**
@@ -1150,10 +1152,11 @@ WHERE
    * @param int|null $contactID
    * @param string $startDateTime
    * @param string $endDateTime
+   * @param int|null $activitySourceContactID
    *
    * @return array
    */
-  protected function send(?int $year = 2018, ?int $contactID = NULL, $startDateTime = '', $endDateTime = ''): array {
+  protected function send(?int $year = 2018, ?int $contactID = NULL, $startDateTime = '', $endDateTime = '', ?int $activitySourceContactID = NULL): array {
     // Drop mail sent during setup, e.g. large donation notifications.
     $this->resetMailTracking();
     try {
@@ -1163,6 +1166,7 @@ WHERE
         ->setEndDateTime($endDateTime)
         ->setYear($year)
         ->setContactID($contactID)
+        ->setActivitySourceContactID($activitySourceContactID)
         ->execute();
       $this->assertEquals(1, MailFactory::singleton()->getMailer()->count());
       return $this->getFirstEmail();
