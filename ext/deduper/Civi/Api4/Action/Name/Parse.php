@@ -68,7 +68,7 @@ class Parse extends AbstractAction {
    */
   protected function parseName(string $name): array {
     $parser = new Parser();
-    $nameParser = $parser->parse($name);
+    $nameParser = $parser->parse(self::removeCurlyBraces($name));
     $partner = $nameParser->getPartner();
     $partnerField = $partner ? ['Partner.Partner' => (string) $partner] : [];
 
@@ -80,6 +80,21 @@ class Parse extends AbstractAction {
       'nick_name' => $nameParser->getNickName(),
       'suffix_id:label' => $nameParser->getSuffix(),
     ];
+  }
+
+  /**
+   * Remove curly-braced text (and stray braces) from a name.
+   *
+   * Names are copied into addressee_custom, which is parsed as a Smarty
+   * template, so e.g. 'Mr. J{but anonymous}' would fail as an unknown tag.
+   *
+   * @param string $name
+   *
+   * @return string
+   */
+  public static function removeCurlyBraces(string $name): string {
+    $name = preg_replace(['/\{[^{}]*\}/u', '/[{}]/u'], '', $name);
+    return trim(preg_replace('/\s\s+/u', ' ', $name));
   }
 
 }

@@ -154,6 +154,28 @@ class DonationMessageTest extends TestCase implements HeadlessInterface {
     $this->assertEquals(0.79, $normalized['net']);
   }
 
+  /**
+   * Curly-braced text would be parsed as Smarty in addressee_custom.
+   *
+   * @see https://phabricator.wikimedia.org/T449344
+   */
+  public function testCurlyBracesRemovedFromFullName(): void {
+    $message = new DonationMessage([
+      'gateway' => 'adyen',
+      'payment_method' => 'cc',
+      'payment_submethod' => 'visa',
+      'full_name' => 'Mr. Jo Smith{but anonymous in all public and charity listings}',
+      'country' => 'US',
+      'currency' => 'USD',
+      'gross' => '1.00',
+      'fee' => '0.21',
+    ]);
+    $normalized = $message->normalize();
+    $this->assertEquals('Mr. Jo Smith', $normalized['addressee_custom']);
+    $this->assertEquals('Mr. Jo Smith', $normalized['addressee_display']);
+    $this->assertEquals('Smith', $normalized['last_name']);
+  }
+
   public function testGetChannelInApp(): void {
     $msg = [
       'gateway' => 'adyen',

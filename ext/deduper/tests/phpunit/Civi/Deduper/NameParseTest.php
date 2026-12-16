@@ -71,6 +71,15 @@ class NameParseTest extends TestCase implements HeadlessInterface, HookInterface
         ],
       ],
 
+      'Curly-braced text removed' => [
+        'name' => 'Mr. Paul{but anonymous in all public listings} Fudge',
+        'expected' => [
+          'prefix_id:label' => 'Mr.',
+          'first_name' => 'Paul',
+          'last_name' => 'Fudge',
+        ],
+      ],
+
       'Mr. Andrew and Mrs Sally Smith' => [
         'name' => 'Mr. Andrew and Mrs Sally Smith',
         'expected' => [
@@ -428,6 +437,25 @@ class NameParseTest extends TestCase implements HeadlessInterface, HookInterface
     foreach ($expected as $key => $value) {
       $this->assertEquals($value, $result[$key], json_encode($result));
     }
+  }
+
+  /**
+   * Test curly-braced text is removed from full_name, including the addressee.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testNameParseOnCreateRemovesCurlyBraces(): void {
+    $individual = $this->createTestEntity('Contact', [
+      'contact_type' => 'Individual',
+      'full_name' => 'Bob Smith{but anonymous in all public listings}',
+    ]);
+    $contact = Contact::get(FALSE)
+      ->addSelect('first_name', 'last_name', 'addressee_display')
+      ->addWhere('id', '=', $individual['id'])
+      ->execute()->single();
+    $this->assertEquals('Bob', $contact['first_name']);
+    $this->assertEquals('Smith', $contact['last_name']);
+    $this->assertEquals('Bob Smith', $contact['addressee_display']);
   }
 
   /**
