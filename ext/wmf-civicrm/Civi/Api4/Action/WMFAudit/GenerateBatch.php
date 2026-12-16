@@ -526,6 +526,11 @@ class GenerateBatch extends AbstractAction {
             $this->batchSummary[$batchName][$transferKey] = $this->batchSummary[$batchName][$transferKey]->plus((string) ($row['CREDIT'] - $row['DEBIT']));
             $csvFiles += $journalGenerator->getTransferJournalFiles(TRUE);
           }
+          elseif (JournalGenerator::isBoardDesignated($row)) {
+            // Banked to the endowment, where its revenue already is.
+            $journalGenerator->getBoardDesignationJournalWriter()->write($row);
+            $csvFiles += $journalGenerator->getBoardDesignatedJournalFiles(TRUE);
+          }
         }
       }
       return [$csvFiles, empty($this->incompleteRows[$batchName])];

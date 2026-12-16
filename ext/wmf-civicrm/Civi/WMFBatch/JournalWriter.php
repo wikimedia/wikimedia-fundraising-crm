@@ -11,6 +11,10 @@ use League\Csv\Writer;
  * Each journal gets a balancing row and the replacement rows take the
  * destination's location, vendor & DEPT_ID (none in the endowment). The
  * account is the same in both instances.
+ *
+ * A board designated planned gift isn't the foundation's revenue moving -
+ * the foundation keeps it & grants it to the endowment: Grant Expense in
+ * place of the reversed revenue, Board Designated in place of the new.
  */
 class JournalWriter {
 
@@ -50,9 +54,15 @@ class JournalWriter {
    * @throws \League\Csv\Exception
    */
   private function writeReversalJournal(array $row): void {
-    $this->sourceWriter->insertOne(array_merge($row, ['DEBIT' => $row['CREDIT'], 'CREDIT' => $row['DEBIT']]));
+    $reversal = array_merge($row, ['DEBIT' => $row['CREDIT'], 'CREDIT' => $row['DEBIT']]);
     // Only revenue lines are restricted - see FinanceConstants::FUNDING_DIMENSION_KEYS.
-    $this->sourceWriter->insertOne(array_merge($row, ['ACCT_NO' => $this->getBalancingAccount($this->sourceInstance), 'GLDIMFUNDING' => FinanceConstants::FUNDING_UNRESTRICTED]));
+    $balancingRow = array_merge($row, ['ACCT_NO' => $this->getBalancingAccount($this->sourceInstance), 'GLDIMFUNDING' => FinanceConstants::FUNDING_UNRESTRICTED]);
+    if (JournalGenerator::isBoardDesignated($row)) {
+      $reversal = array_merge($reversal, ['ACCT_NO' => FinanceConstants::GL_GRANT_EXPENSE, 'DEPT_ID' => FinanceConstants::BOARD_DESIGNATED_DEPT_ID, 'GLDIMFUNDING' => FinanceConstants::FUNDING_UNRESTRICTED]);
+      $balancingRow['DEPT_ID'] = FinanceConstants::BOARD_DESIGNATED_DEPT_ID;
+    }
+    $this->sourceWriter->insertOne($reversal);
+    $this->sourceWriter->insertOne($balancingRow);
   }
 
   /**
@@ -67,6 +77,10 @@ class JournalWriter {
       'GLENTRY_VENDORID' => (string) ($this->gatewayAccount['vendor_code_' . $this->destinationInstance] ?? ''),
     ]);
     $balancingRow = array_merge($row, ['ACCT_NO' => $this->getBalancingAccount($this->destinationInstance), 'DEBIT' => $row['CREDIT'], 'CREDIT' => $row['DEBIT'], 'GLDIMFUNDING' => FinanceConstants::FUNDING_UNRESTRICTED]);
+    if (JournalGenerator::isBoardDesignated($row)) {
+      // Board Designated is revenue, restricted like the gift's own.
+      $row['ACCT_NO'] = FinanceConstants::GL_BOARD_DESIGNATED;
+    }
     $this->destinationWriter->insertOne($row);
     $this->destinationWriter->insertOne($balancingRow);
   }

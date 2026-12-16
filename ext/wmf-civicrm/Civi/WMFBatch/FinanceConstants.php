@@ -142,6 +142,19 @@ final class FinanceConstants {
   const string FUND_DESIGNATION_BASIS_BOARD_DESIGNATED = 'board_designated';
 
   /**
+   * Board designated planned gifts: the foundation grants the revenue to the
+   * endowment (Grant Expense), which holds it as Board Designated donations.
+   */
+  const int GL_GRANT_EXPENSE = 60333;
+  const int GL_BOARD_DESIGNATED = 43433;
+
+  /**
+   * DEPT_ID on the board designated Grant Expense & payable lines - for now,
+   * until Finance confirms it.
+   */
+  const string BOARD_DESIGNATED_DEPT_ID = 'CC-1004';
+
+  /**
    * Intacct nsp::funding dimension keys, by GLDIMFUNDING label.
    *
    * Same in both instances - see FinanceIntegration.getFields. Per Finance

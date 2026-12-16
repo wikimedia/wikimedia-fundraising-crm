@@ -11,6 +11,8 @@ $types = [
   'endowment_from_foundation' => E::ts('Transfer into the endowment, from the foundation'),
   'endowment_to_foundation' => E::ts('Transfer out of the endowment, to the foundation'),
   'foundation_from_endowment' => E::ts('Transfer into the foundation, from the endowment'),
+  'foundation_board_designated' => E::ts('Board designated - foundation grant to the endowment'),
+  'endowment_board_designated' => E::ts('Board designated - endowment revenue to Board Designated'),
 ];
 
 $entities = [

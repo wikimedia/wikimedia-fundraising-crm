@@ -443,6 +443,94 @@ class GenerateBatchTest extends BaseAuditTestCase {
   }
 
   /**
+   * A board designated planned gift banked to the foundation stays its
+   * revenue & is granted to the endowment, which holds it as Board
+   * Designated - the transfer pair with Grant Expense & Board Designated.
+   */
+  public function testBoardDesignatedGiftBankedToFoundationIsGranted(): void {
+    $csvFiles = $this->generateBoardDesignatedGift('adyen_355');
+
+    $this->assertArrayNotHasKey('journal_foundation_board_designated', $csvFiles);
+    $this->assertEquals([
+      ['60333', 10.0, 0.0, '100-WMF', 'CC-1004', 'Unrestricted'],
+      ['27375', 0.0, 10.0, '100-WMF', 'CC-1004', 'Unrestricted'],
+    ], $this->readJournalLines($csvFiles['journal_foundation_to_endowment']['file']));
+    $this->assertEquals([
+      ['43433', 0.0, 10.0, '300-END', '', 'Temporarily Restricted'],
+      ['11110', 10.0, 0.0, '300-END', '', 'Unrestricted'],
+    ], $this->readJournalLines($csvFiles['journal_endowment_from_foundation']['file']));
+  }
+
+  /**
+   * Banked to the endowment, a board designated planned gift is already its
+   * revenue - the foundation records it as revenue granted to the endowment,
+   * & the endowment moves it to Board Designated.
+   */
+  public function testBoardDesignatedGiftBankedToEndowmentIsDesignated(): void {
+    $this->createTestEntity('GatewayAccount', [
+      'name' => 'endowtest',
+      'gateway' => 'endowtest',
+      'label' => 'Endowment Test Gateway',
+      'is_endowment' => 1,
+      'vendor_code_foundation' => 'VFOUNDTEST',
+      'balancing_account_foundation' => '11250',
+    ]);
+    $csvFiles = $this->generateBoardDesignatedGift('endowtest_356');
+
+    $this->assertArrayNotHasKey('journal_endowment_to_foundation', $csvFiles);
+    $this->assertEquals(['foundation', 'b', 'foundation_board_designated'], [$csvFiles['journal_foundation_board_designated']['instance'], $csvFiles['journal_foundation_board_designated']['suffix'], $csvFiles['journal_foundation_board_designated']['journal_type']]);
+    $this->assertEquals([
+      ['60333', 10.0, 0.0, '100-WMF', 'CC-1004', 'Unrestricted'],
+      ['43461', 0.0, 10.0, '100-WMF', 'CC-1004', 'Temporarily Restricted'],
+    ], $this->readJournalLines($csvFiles['journal_foundation_board_designated']['file']));
+    $this->assertEquals('VFOUNDTEST', $this->readRows($csvFiles['journal_foundation_board_designated']['file'])[0]['GLENTRY_VENDORID']);
+    $this->assertEquals([
+      ['43461', 10.0, 0.0, '300-END', '', 'Temporarily Restricted'],
+      ['43433', 0.0, 10.0, '300-END', '', 'Temporarily Restricted'],
+    ], $this->readJournalLines($csvFiles['journal_endowment_board_designated']['file']));
+  }
+
+  /**
+   * Generate (dry run) a batch holding one $10 board designated planned gift.
+   *
+   * @return array
+   *   The batch's csv files.
+   */
+  private function generateBoardDesignatedGift(string $prefix): array {
+    $batchName = "{$prefix}_USD";
+    $contributionID = $this->createQueueContribution([
+      'financial_type_id:name' => 'Endowment Gift',
+      'contribution_settlement.settlement_batch_reference' => $batchName,
+      'contribution_settlement.settlement_date' => '2026-01-23',
+    ]);
+    // GLCode sets the code on create - nothing calculates GL43461 yet.
+    Contribution::update(FALSE)->addWhere('id', '=', $contributionID)->addValue('Gift_Data.gl_code', 'GL43461')->execute();
+    $this->createBatch($batchName, 'USD', '2026-01-23', 10.00, 1);
+    return WMFAudit::generateBatch(FALSE)
+      ->setBatchPrefix($prefix)
+      ->setIsDryRun(TRUE)
+      ->setIsOutputCsv(TRUE)
+      ->execute()->first()['csv'];
+  }
+
+  /**
+   * A journal file's lines as [ACCT_NO, DEBIT, CREDIT, LOCATION_ID, DEPT_ID, GLDIMFUNDING].
+   */
+  private function readJournalLines(string $file): array {
+    $lines = [];
+    foreach ($this->readRows($file) as $row) {
+      $lines[] = [$row['ACCT_NO'], (float) $row['DEBIT'], (float) $row['CREDIT'], $row['LOCATION_ID'], $row['DEPT_ID'], $row['GLDIMFUNDING']];
+    }
+    return $lines;
+  }
+
+  private function readRows(string $file): array {
+    $reader = Reader::from($file);
+    $reader->setHeaderOffset(0);
+    return array_values(iterator_to_array($reader));
+  }
+
+  /**
    * Rows group by account, not fund - a restricted fund has its own account.
    */
   public function testSameGlCodeGroupsAcrossFunds(): void {

@@ -786,18 +786,65 @@ GROUP BY s.settlement_batch_reference
    *   // As relevant from the list below.
    *   'journal_foundation_to_endowment' => [...],
    *   'journal_endowment_from_foundation' => [...],
+   *   'journal_foundation_board_designated' => [...],
+   *   'journal_endowment_board_designated' => [...],
    * ]
    *
    * @throws \CRM_Core_Exception
    */
   public function getJournalFiles(bool $isDraft = FALSE): array {
     $journalFiles = ['journal_file' => $this->getPrimaryJournalFile($isDraft)];
-    foreach ($this->getTransferJournalFiles($isDraft) as $key => $transferFile) {
-      if (file_exists($transferFile['file'])) {
-        $journalFiles[$key] = $transferFile;
+    foreach ($this->getTransferJournalFiles($isDraft) + $this->getBoardDesignatedJournalFiles($isDraft) as $key => $file) {
+      if (file_exists($file['file'])) {
+        $journalFiles[$key] = $file;
       }
     }
     return $journalFiles;
+  }
+
+  /**
+   * The pair of journal files for board designated gifts on an endowment
+   * gateway - see BoardDesignationJournalWriter.
+   */
+  public function getBoardDesignatedJournalFiles(bool $isDraft = FALSE): array {
+    $files = [];
+    foreach (['foundation', 'endowment'] as $instance) {
+      $journalType = $instance . '_board_designated';
+      $files['journal_' . $journalType] = ['file' => $this->getFilePath($journalType, $isDraft), 'is_journal' => TRUE, 'instance' => $instance, 'suffix' => 'b', 'journal_type' => $journalType];
+    }
+    return $files;
+  }
+
+  /**
+   * @throws \CRM_Core_Exception
+   * @throws \League\Csv\Exception
+   */
+  public function getBoardDesignationJournalWriter(): BoardDesignationJournalWriter {
+    return new BoardDesignationJournalWriter(
+      $this->getJournalTypeWriter('foundation_board_designated'),
+      $this->getJournalTypeWriter('endowment_board_designated'),
+      $this->getGatewayAccount()
+    );
+  }
+
+  /**
+   * The draft journal csv for a journal type, created once.
+   *
+   * @throws \League\Csv\Exception
+   */
+  private function getJournalTypeWriter(string $journalType): Writer {
+    if (!isset($this->writers[$journalType])) {
+      $this->writers[$journalType] = self::createJournalCsvWriter($this->getFilePath($journalType, TRUE));
+    }
+    return $this->writers[$journalType];
+  }
+
+  /**
+   * Is the row board designated revenue - see FinanceConstants.
+   */
+  public static function isBoardDesignated(array $row): bool {
+    return ($row['fund_designation_basis'] ?? '') === FinanceConstants::FUND_DESIGNATION_BASIS_BOARD_DESIGNATED
+      && in_array($row['row_type'], ['donation', 'refund'], TRUE);
   }
 
   /**
@@ -890,8 +937,8 @@ GROUP BY s.settlement_batch_reference
   public function deleteFiles(): void {
     foreach ([TRUE, FALSE] as $isDraft) {
       $files = [$this->getFilePath('primary_journal', $isDraft), $this->getFilePath('details', $isDraft)];
-      foreach ($this->getTransferJournalFiles($isDraft) as $transferFile) {
-        $files[] = $transferFile['file'];
+      foreach ($this->getTransferJournalFiles($isDraft) + $this->getBoardDesignatedJournalFiles($isDraft) as $journalFile) {
+        $files[] = $journalFile['file'];
       }
       foreach ($files as $file) {
         if (file_exists($file) && !unlink($file)) {
