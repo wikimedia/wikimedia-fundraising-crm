@@ -8,6 +8,7 @@ use Civi\Api4\Action\WMFAudit\Settle;
 use Civi\Api4\Action\WMFAudit\GenerateAdjustmentBatch;
 use Civi\Api4\Action\WMFAudit\ReserveAdjustmentBatches;
 use Civi\Api4\Action\WMFAudit\GenerateBatch;
+use Civi\Api4\Action\WMFAudit\GenerateJournalScenarios;
 use Civi\Api4\Generic\BasicGetFieldsAction;
 
 class WMFAudit extends Generic\AbstractEntity {
@@ -72,6 +73,18 @@ class WMFAudit extends Generic\AbstractEntity {
    */
   public static function generateBatch(bool $checkPermissions = TRUE): GenerateBatch {
     return (new GenerateBatch(__CLASS__, __FUNCTION__))
+      ->setCheckPermissions($checkPermissions);
+  }
+
+  /**
+   * Generate the journals for example scenarios & render them as docs.
+   *
+   * @param bool $checkPermissions
+   *
+   * @return GenerateJournalScenarios
+   */
+  public static function generateJournalScenarios(bool $checkPermissions = TRUE): GenerateJournalScenarios {
+    return (new GenerateJournalScenarios(__CLASS__, __FUNCTION__))
       ->setCheckPermissions($checkPermissions);
   }
 

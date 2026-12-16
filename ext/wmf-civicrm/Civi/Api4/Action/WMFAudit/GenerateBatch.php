@@ -757,7 +757,8 @@ class GenerateBatch extends AbstractAction {
         }
 
         $this->batches[$index] += $result;
-        $this->batches[$index]['date_description'] = $result['from_date'] === $result['to_date'] ? gmdate('m/d/Y', strtotime($result['from_date'])) : gmdate('m/d/Y', strtotime($result['from_date'])) . ' - ' . gmdate('m/d/Y', strtotime($result['to_date']));
+        // date() not gmdate() - strtotime() reads the date in local time.
+        $this->batches[$index]['date_description'] = $result['from_date'] === $result['to_date'] ? date('m/d/Y', strtotime($result['from_date'])) : date('m/d/Y', strtotime($result['from_date'])) . ' - ' . date('m/d/Y', strtotime($result['to_date']));
       }
     }
     return $this->batches;
