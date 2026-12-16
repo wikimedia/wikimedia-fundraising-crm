@@ -358,18 +358,7 @@ class DonationQueueConsumer extends TransactionalQueueConsumer {
         ];
       }
 
-      // Using custom field to hold the processor_contact_id for Adyen.
-      if (!empty($msg['processor_contact_id'])) {
-        $extra_recurring_params['contribution_recur_smashpig.processor_contact_id'] = $msg['processor_contact_id'];
-      }
-
-      if (!empty($msg['backend_processor_contact_id'])) {
-        $extra_recurring_params['contribution_recur_smashpig.backend_processor_contact_id'] = $msg['backend_processor_contact_id'];
-      }
-
-      if (!empty($msg['initial_scheme_transaction_id'])) {
-        $extra_recurring_params['contribution_recur_smashpig.initial_scheme_transaction_id'] = $msg['initial_scheme_transaction_id'];
-      }
+      $extra_recurring_params += array_filter($message->getContributionRecurCustomFields());
 
       if (!empty($msg['payment_service_id'])) {
         $extra_recurring_params['contribution_recur_smashpig.payment_service_id'] = $msg['payment_service_id'];

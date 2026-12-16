@@ -520,6 +520,43 @@ class RecurringQueueTest extends BaseQueueTestCase {
   }
 
   /**
+   * Test a recurring signup stores the processor & backend processor contact IDs.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  public function testRecurringSignupStoresProcessorContactIDs(): void {
+    $subscr_id = mt_rand();
+    $contributionTrackingRecordID = $this->addContributionTrackingRecord();
+    $this->processDonationMessage([
+      'gateway' => 'gravy',
+      'gross' => 400,
+      'original_gross' => 400,
+      'original_currency' => 'CAD',
+      'contribution_tracking_id' => $contributionTrackingRecordID,
+    ]);
+    $this->processContributionTrackingQueue();
+
+    $this->processRecurringSignup([
+      'gateway' => 'gravy',
+      'gateway_txn_id' => $subscr_id,
+      'recurring_payment_token' => mt_rand(),
+      'user_ip' => '1.1.1.1',
+      'payment_method' => 'cc',
+      'payment_submethod' => 'visa',
+      'processor_contact_id' => 'ing-123',
+      'backend_processor_contact_id' => 'pay-456',
+      'contribution_tracking_id' => $contributionTrackingRecordID,
+    ]);
+
+    $contributionRecur = ContributionRecur::get(FALSE)
+      ->addWhere('trxn_id', '=', 'RECURRING GRAVY ' . $subscr_id)
+      ->addSelect('contribution_recur_smashpig.processor_contact_id', 'contribution_recur_smashpig.backend_processor_contact_id')
+      ->execute()->single();
+    $this->assertEquals('ing-123', $contributionRecur['contribution_recur_smashpig.processor_contact_id']);
+    $this->assertEquals('pay-456', $contributionRecur['contribution_recur_smashpig.backend_processor_contact_id']);
+  }
+
+  /**
    * Test that the notification email is sent when a donation is a monthly convert
    *
    * @throws \CRM_Core_Exception

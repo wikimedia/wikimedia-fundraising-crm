@@ -364,17 +364,7 @@ class RecurringQueueConsumer extends TransactionalQueueConsumer {
         $params['invoice_id'] = $msg['order_id'];
       }
 
-      if (isset($msg['initial_scheme_transaction_id'])) {
-        $params['contribution_recur_smashpig.initial_scheme_transaction_id'] = $msg['initial_scheme_transaction_id'];
-      }
-
-      if (isset($msg['processor_contact_id'])) {
-        $params['contribution_recur_smashpig.processor_contact_id'] = $msg['processor_contact_id'];
-      }
-
-      if (isset($msg['backend_processor_contact_id'])) {
-        $params['contribution_recur_smashpig.backend_processor_contact_id'] = $msg['backend_processor_contact_id'];
-      }
+      $params += $message->getContributionRecurCustomFields();
 
       if (isset($msg['rescue_reference'])) {
         $params['contribution_recur_smashpig.rescue_reference'] = $msg['rescue_reference'];
