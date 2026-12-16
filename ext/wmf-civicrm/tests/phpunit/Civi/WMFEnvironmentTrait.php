@@ -125,12 +125,6 @@ trait WMFEnvironmentTrait {
     }
     \CRM_Core_DAO::executeQuery('DELETE FROM civicrm_mailing_spool');
     PaymentProcessor::delete(FALSE)->addWhere('name', '=', 'test_gateway')->execute();
-    // Clean up any ContributionRecurs and PaymentTokens still referencing
-    // braintree before attempting to delete the processor itself, to avoid FK
-    // constraint violations caused by earlier tests that failed mid-teardown.
-    ContributionRecur::delete(FALSE)->addWhere('payment_processor_id.name', '=', 'braintree')->execute();
-    PaymentToken::delete(FALSE)->addWhere('payment_processor_id.name', '=', 'braintree')->execute();
-    PaymentProcessor::delete(FALSE)->addWhere('name', '=', 'braintree')->execute();
     ImportStatsCollector::tearDown();
     DonationStatsCollector::tearDown();
     // Reset some SmashPig-specific things
