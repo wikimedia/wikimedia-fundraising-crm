@@ -1,7 +1,7 @@
 <?php
 // phpcs:disable
+use Civi\Api4\OptionValue;
 use Civi\Api4\PaymentProcessor;
-use CRM_SmashPig_ExtensionUtil as E;
 // phpcs:enable
 
 /**
@@ -169,6 +169,41 @@ class CRM_SmashPig_Upgrader extends CRM_Extension_Upgrader_Base {
        AND cr.payment_processor_id = %1',
       [
         1 => [ $adyenId, 'Integer']
+      ]
+    );
+    return TRUE;
+  }
+
+  /**
+   * Move PayPal-style processor_contact_id to backend_processor_contact_id for
+   * Braintree recurrings
+   * @return bool
+   */
+  public function upgrade_1110(): bool {
+    // Ensure the new field is created
+    \Civi\Api4\Managed::reconcile(FALSE)->execute();
+    $braintreeID = PaymentProcessor::get(FALSE)
+      ->addWhere('is_test', '=', 0)
+      ->addWhere('name', '=', 'braintree')
+      ->setSelect(['id'])
+      ->execute()->first()['id'];
+    $paypalID = OptionValue::get(FALSE)
+      ->addWhere('name', '=', 'paypal')
+      ->addWhere('option_group_id:name', '=', 'payment_instrument')
+      ->setSelect(['value'])
+      ->execute()->first()['value'];
+
+    // Now move the braintree / paypal contact IDs to the new one
+    CRM_Core_DAO::executeQuery(
+      'UPDATE civicrm_contribution_recur_smashpig crs
+       INNER JOIN civicrm_contribution_recur cr ON cr.id = crs.entity_id
+       SET crs.backend_processor_contact_id = crs.processor_contact_id,
+           crs.processor_contact_id = NULL
+       WHERE cr.payment_processor_id = %1
+       AND cr.payment_instrument_id = %2',
+      [
+        1 => [ $braintreeID, 'Integer'],
+        2 => [ $paypalID, 'Integer']
       ]
     );
     return TRUE;

@@ -76,6 +76,8 @@ class DonationMessage extends Message {
    *   middle_name: string,
    *   last_name: string,
    *   full_name: string,
+   *   processor_contact_id: string,
+   *   backend_processor_contact_id: string,
    *  }
    */
   protected array $message;

@@ -361,6 +361,7 @@ class JournalGenerator {
     $deptIDClause = $this->getDeptIDClause();
     $feeDeptIDClause = $this->getFeeDeptIDClause();
     $restrictionsClause = $this->getRestrictionsClause();
+    $unrestricted = "'" . FinanceConstants::FUNDING_UNRESTRICTED . "'";
     $dateDescription = $this->batch['date_description'];
     $gatewayLevelTrxnExcludeClause = ' AND ' . $this->getGatewayLevelTransactionExcludeClause() . ' AND ' . $this->getGatewayLevelTransactionExcludeAdjustmentClause();
     $gatewayLevelTrxnIncludeClause = ' AND ' . $this->getGatewayLevelTrxnIncludeClause();
@@ -428,7 +429,7 @@ SELECT
     IF(c.financial_type_id =  $endowmentFinancialType , 1, 0) as is_endowment,
     COUNT(*) as item_count,
     'donation_fee' as row_type,
-    'Unrestricted' as GLDIMFUNDING
+    $unrestricted as GLDIMFUNDING
 FROM civicrm_value_contribution_settlement s
   LEFT JOIN civicrm_contribution c ON c.id = s.entity_id
   LEFT JOIN civicrm_value_1_gift_data_7 gift ON c.id = gift.entity_id
@@ -455,7 +456,7 @@ SELECT
     IF(c.financial_type_id =  $endowmentFinancialType , 1, 0) as is_endowment,
     COUNT(*) as item_count,
     'donation_fee' as row_type,
-    'Unrestricted' as GLDIMFUNDING
+    $unrestricted as GLDIMFUNDING
 FROM civicrm_value_contribution_settlement s
   LEFT JOIN civicrm_contribution c ON c.id = s.entity_id
   LEFT JOIN civicrm_value_1_gift_data_7 gift ON c.id = gift.entity_id
@@ -482,7 +483,7 @@ SELECT
     0 as is_endowment,
     COUNT(*) as item_count,
     'invoice_fee' as row_type,
-    'Unrestricted' as GLDIMFUNDING
+    $unrestricted as GLDIMFUNDING
 FROM civicrm_value_contribution_settlement s
   LEFT JOIN civicrm_contribution c ON c.id = s.entity_id
   LEFT JOIN civicrm_value_1_gift_data_7 gift ON c.id = gift.entity_id
@@ -509,7 +510,7 @@ SELECT
     0 as is_endowment,
     COUNT(*) as item_count,
     'adjustment' as row_type,
-    'Unrestricted' as GLDIMFUNDING
+    $unrestricted as GLDIMFUNDING
 FROM civicrm_value_contribution_settlement s
   LEFT JOIN civicrm_contribution c ON c.id = s.entity_id
   LEFT JOIN civicrm_value_1_gift_data_7 gift ON c.id = gift.entity_id
@@ -602,6 +603,14 @@ GROUP BY s.settlement_batch_reference
   }
 
   /**
+   * DEPT_ID for a foundation line coded to $account - the rule
+   * getDeptIDClause() applies in SQL. Endowment lines have none.
+   */
+  public static function getFoundationDeptID(string|int $account): string {
+    return in_array((int) $account, FinanceConstants::GL_MAJOR_GIFTS_ACCOUNTS, TRUE) ? 'CC-1004' : 'CC-1005';
+  }
+
+  /**
    * Cost centre for fee, invoice-fee & adjustment rows: CC-1014, or none on
    * endowment journals (CC-1014 is not a valid department there - T444243).
    */
@@ -613,7 +622,7 @@ GROUP BY s.settlement_batch_reference
    * @return string
    */
   private function getRestrictionsClause(): string {
-    return 'IF(' . $this->getIsRestrictedGift() . ", 'Temporarily Restricted', 'Unrestricted')";
+    return 'IF(' . $this->getIsRestrictedGift() . ", '" . FinanceConstants::FUNDING_TEMPORARILY_RESTRICTED . "', '" . FinanceConstants::FUNDING_UNRESTRICTED . "')";
   }
 
   /**

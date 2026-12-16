@@ -443,6 +443,22 @@ class Message {
         'api_entity' => 'ContributionRecur',
         'api_field' => 'contribution_recur_smashpig.initial_scheme_transaction_id',
       ],
+      'processor_contact_id' => [
+        'name' => 'processor_contact_id',
+        'description' => 'Processor-side ID for the donor',
+        'data_type' => 'String',
+        'used_for' => 'Donation',
+        'api_entity' => 'ContributionRecur',
+        'api_field' => 'contribution_recur_smashpig.processor_contact_id',
+      ],
+      'backend_processor_contact_id' => [
+        'name' => 'backend_processor_contact_id',
+        'description' => 'Backend processor-side ID for the donor',
+        'data_type' => 'String',
+        'used_for' => 'Donation',
+        'api_entity' => 'ContributionRecur',
+        'api_field' => 'contribution_recur_smashpig.backend_processor_contact_id',
+      ],
       'payment_method' => [
         'name' => 'payment_method',
         'data_type' => 'String',
@@ -1257,6 +1273,20 @@ class Message {
       return $this->contributionTrackingID;
     }
     return !empty($this->message['contribution_tracking_id']) ? (int) $this->message['contribution_tracking_id'] : NULL;
+  }
+
+  /**
+   * Get the custom fields that belong on the ContributionRecur, in apiv4 style.
+   *
+   * @return array
+   * @throws \CRM_Core_Exception
+   */
+  public function getContributionRecurCustomFields(): array {
+    $recurCustomFields = (array) ContributionRecur::getFields(FALSE)
+      ->addWhere('custom_field_id', 'IS NOT EMPTY')
+      ->addSelect('name')
+      ->execute()->indexBy('name');
+    return array_intersect_key($this->getCustomFields(), $recurCustomFields);
   }
 
   /**

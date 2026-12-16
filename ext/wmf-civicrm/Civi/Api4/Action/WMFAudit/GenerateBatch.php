@@ -596,7 +596,7 @@ class GenerateBatch extends AbstractAction {
       $reversalRow['MEMO'] = implode(' | ', $memoParts);
       $reversalRow['row_type'] = 'balancing';
       // Only revenue lines are restricted - see FinanceConstants::FUNDING_DIMENSION_KEYS.
-      $reversalRow['GLDIMFUNDING'] = 'Unrestricted';
+      $reversalRow['GLDIMFUNDING'] = FinanceConstants::FUNDING_UNRESTRICTED;
       $rowsWithReversals[] = $reversalRow;
     }
     return $rowsWithReversals;
