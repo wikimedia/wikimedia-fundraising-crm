@@ -570,7 +570,7 @@ function _wmf_civicrm_get_gift_data_fields(): array {
         ['name' => 'Direct_Mail_Upload', 'label' => 'Direct Mail Upload', 'value' => 'Direct Mail Upload', 'description' => 'GL43483'],
         ['name' => 'Workplace_Giving', 'label' => 'Workplace Giving', 'value' => 'Workplace Giving', 'description' => 'GL43488'],
         ['name' => 'Direct_Solicitation', 'label' => 'Direct Solicitation', 'value' => 'Direct Solicitation', 'description' => 'GL43485'],
-        ['name' => 'Planned_Giving', 'label' => 'Planned Giving', 'value' => 'Planned Giving', 'description' => 'GL43485'],
+        ['name' => 'Planned_Giving', 'label' => 'Planned Giving', 'value' => 'Planned Giving', 'description' => 'GL43461'],
         ['name' => 'Events', 'label' => 'Events', 'value' => 'Events', 'description' => 'GL43485'],
         ['name' => 'SMS', 'label' => 'SMS', 'value' => 'SMS', 'description' => 'GL43490'],
         ['name' => 'Recurring_Gift', 'label' => 'Recurring Gift', 'value' => 'Recurring Gift', 'description' => 'GL43480'],
@@ -607,6 +607,7 @@ function _wmf_civicrm_get_gift_data_fields(): array {
       'option_values' => [
         ['name' => 'GL43428', 'label' => 'GL43428 Major Gifts - Restricted', 'value' => 'GL43428'],
         ['name' => 'GL43440', 'label' => 'GL43440 Chapter Gifts', 'value' => 'GL43440'],
+        ['name' => 'GL43461', 'label' => 'GL43461 Planned Gifts', 'value' => 'GL43461'],
         ['name' => 'GL43480', 'label' => 'GL43480 Online Recurring', 'value' => 'GL43480'],
         ['name' => 'GL43481', 'label' => 'GL43481 Online Banner', 'value' => 'GL43481'],
         ['name' => 'GL43482', 'label' => 'GL43482 Online Email', 'value' => 'GL43482'],

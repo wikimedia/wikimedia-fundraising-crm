@@ -113,23 +113,26 @@ final class FinanceConstants {
     43488,
     // Unrestricted - Alternative and Other.
     43489,
+    // Planned Gifts (bequests, retirement checks).
+    43461,
     self::GL_MAJOR_GIFTS_RESTRICTED,
   ];
 
   /**
-   * The one major gifts account that is restricted funding.
+   * The major gifts account that is restricted funding based on the value in Gift_Data.Fund being 'Restricted'.
    *
-   * GLCode codes a gift to it when the gift's fund is restricted, that
-   * taking precedence over the unrestricted codes (T409994). Endowment
-   * journals also treat every major gift as restricted whatever it was on
-   * the foundation side - see JournalWriter::writeReplacementJournal().
+   * Note that as of Dec 2026 it's unclear if this is being written entirely out of the spec
+   * or kept for the 1-2 gifts per year that truly hold very specific restrictions.
    */
   const GL_MAJOR_GIFTS_RESTRICTED = 43428;
 
   /**
    * Intacct nsp::funding dimension keys, by GLDIMFUNDING label.
    *
-   * Same in both instances - see FinanceIntegration.getFields.
+   * Same in both instances - see FinanceIntegration.getFields. Per Finance
+   * only revenue (43xxx) lines are ever restricted - an endowment gift's in
+   * both instances, & a restricted gift's. Fee, cash, balancing & transfer
+   * (27375 / 11110) lines are always Unrestricted.
    */
   const FUNDING_DIMENSION_KEYS = [
     'Temporarily Restricted' => 10002,

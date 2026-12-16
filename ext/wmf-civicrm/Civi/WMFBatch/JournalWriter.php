@@ -9,8 +9,8 @@ use League\Csv\Writer;
  * instance (foundation or endowment) and replacing them in the other one.
  *
  * Each journal gets a balancing row and the replacement rows take the
- * destination's location & vendor, and no cost centre. In the endowment
- * instance major gifts are journalled to the restricted account.
+ * destination's location & vendor, and no cost centre. The account is the
+ * same in both instances.
  */
 class JournalWriter {
 
@@ -51,7 +51,8 @@ class JournalWriter {
    */
   private function writeReversalJournal(array $row): void {
     $this->sourceWriter->insertOne(array_merge($row, ['DEBIT' => $row['CREDIT'], 'CREDIT' => $row['DEBIT']]));
-    $this->sourceWriter->insertOne(array_merge($row, ['ACCT_NO' => $this->getBalancingAccount($this->sourceInstance)]));
+    // Only revenue lines are restricted - see FinanceConstants::FUNDING_DIMENSION_KEYS.
+    $this->sourceWriter->insertOne(array_merge($row, ['ACCT_NO' => $this->getBalancingAccount($this->sourceInstance), 'GLDIMFUNDING' => 'Unrestricted']));
   }
 
   /**
@@ -65,10 +66,7 @@ class JournalWriter {
       // Vendor code is optional - e.g. wire & ach have no vendor in Intacct.
       'GLENTRY_VENDORID' => (string) ($this->gatewayAccount['vendor_code_' . $this->destinationInstance] ?? ''),
     ]);
-    $balancingRow = array_merge($row, ['ACCT_NO' => $this->getBalancingAccount($this->destinationInstance), 'DEBIT' => $row['CREDIT'], 'CREDIT' => $row['DEBIT']]);
-    if ($this->isEndowment($this->destinationInstance) && $this->isMajorGiftAccount($row['ACCT_NO'])) {
-      $row['ACCT_NO'] = $this->getRestrictedMajorGiftsAccount();
-    }
+    $balancingRow = array_merge($row, ['ACCT_NO' => $this->getBalancingAccount($this->destinationInstance), 'DEBIT' => $row['CREDIT'], 'CREDIT' => $row['DEBIT'], 'GLDIMFUNDING' => 'Unrestricted']);
     $this->destinationWriter->insertOne($row);
     $this->destinationWriter->insertOne($balancingRow);
   }
@@ -83,14 +81,6 @@ class JournalWriter {
    */
   private function getBalancingAccount(string $instance): int {
     return $this->isEndowment($instance) ? FinanceConstants::GL_BALANCING_ACCOUNT_ENDOWMENT_INSTANCE : FinanceConstants::GL_BALANCING_ACCOUNT_WMF_INSTANCE;
-  }
-
-  private function isMajorGiftAccount($accountCode): bool {
-    return in_array((int) $accountCode, FinanceConstants::GL_MAJOR_GIFTS_ACCOUNTS, TRUE);
-  }
-
-  private function getRestrictedMajorGiftsAccount(): string {
-    return (string) FinanceConstants::GL_MAJOR_GIFTS_RESTRICTED;
   }
 
 }
