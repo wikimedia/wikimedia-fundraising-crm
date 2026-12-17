@@ -32,6 +32,7 @@ use Civi\WMFThankYou\From;
  * @method $this setActivityType(string $activityType)
  * @method string getActivityType()
  * @method $this setContactID(int $contactID)
+ * @method $this setActivitySourceContactID(int $activitySourceContactID)
  * @method $this setContributionID(int $contributionID)
  * @method $this setMaxRenderAttempts(int $max)
  * @method int getMaxRenderAttempts()
@@ -83,6 +84,13 @@ class Send extends AbstractAction {
    public $recordEmailInSubject = FALSE;
 
    protected string $activityType = 'Thank you email';
+
+  /**
+   * Activity source contact, if not the donor (e.g. the user sending it).
+   *
+   * @var int|null
+   */
+  protected $activitySourceContactID = NULL;
 
   /**
    * @return mixed
@@ -416,7 +424,7 @@ class Send extends AbstractAction {
    */
   protected function createActivity(string $subject, string $html): void {
     Activity::create(FALSE)->setValues([
-      'source_contact_id' => $this->getContactID(),
+      'source_contact_id' => $this->activitySourceContactID ?? $this->getContactID(),
       'target_contact_id' => $this->getContactID(),
       'activity_type_id:name' => $this->getActivityType(),
       'activity_date_time' => 'now',

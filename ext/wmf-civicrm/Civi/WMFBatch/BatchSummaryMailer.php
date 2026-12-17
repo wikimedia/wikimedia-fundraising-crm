@@ -361,13 +361,13 @@ class BatchSummaryMailer {
       ->money(htmlspecialchars($batch['totals']['settled'], ENT_QUOTES, 'UTF-8'), $currency);
     $journalTotal = \Civi::format()
       ->money(htmlspecialchars($batch['totals']['debit'] + $batch['totals']['credit'] + $batch['totals']['fee'], ENT_QUOTES, 'UTF-8'), $currency);
-    $remoteBatch = $batch['remote']['foundation'] ?? [];
+    $remoteBatch = $batch['remote']['primary_journal'] ?? [];
     $usdJournalTotal = $currency === 'USD' ? $journalTotal : $remoteBatch['usd_journal_total'] ?? '';
     $totalInBatch = \Civi::format()
       ->money(htmlspecialchars($batch['batch']['batch_data.settled_net_amount'] ?? 0, ENT_QUOTES, 'UTF-8'), $currency);
     $numberOfTransactions = $batch['batch']['total'];
     $transactionsUrl = BatchFile::getBatchFileUrl([$batchName], 'details');
-    $journalUrl = BatchFile::getBatchFileUrl([$batchName], 'journals');
+    $journalUrl = BatchFile::getBatchFileUrl([$batchName], 'primary_journal');
     $remoteURL = $remoteBatch['url'] ?? '';
     $exchangeRate = $remoteBatch['exchange_rate'] ?? '';
     return "

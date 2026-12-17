@@ -29,6 +29,7 @@ use Exception;
  * @method $this setStartDateTime(string $dateTime)
  * @method $this setEndDateTime(string $dateTime)
  * @method $this setEmail(string $email)
+ * @method $this setActivitySourceContactID(int $activitySourceContactID)
  */
 class Send extends AbstractAction {
 
@@ -81,6 +82,13 @@ class Send extends AbstractAction {
    * @var string
    */
   protected $email;
+
+  /**
+   * Activity source contact, if not the recipient (e.g. the user sending it).
+   *
+   * @var int|null
+   */
+  protected $activitySourceContactID = NULL;
 
   /**
    * Get the year, if set.
@@ -228,7 +236,7 @@ class Send extends AbstractAction {
     $firstContactID = reset($email['contactIDs']);
     civicrm_api3('Activity', 'create', [
       'activity_type_id' => 'wmf_eoy_receipt_sent',
-      'source_contact_id' => $firstContactID,
+      'source_contact_id' => $this->activitySourceContactID ?? $firstContactID,
       'target_contact_id' => $email['contactIDs'],
       'assignee_contact_id' => $firstContactID,
       'subject' => "Sent contribution summary receipt for year " . $this->getYear() . " to {$email['to_address']}",

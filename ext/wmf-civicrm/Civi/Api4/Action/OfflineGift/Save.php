@@ -1,6 +1,7 @@
 <?php
 namespace Civi\Api4\Action\OfflineGift;
 
+use Civi\Api4\Action\Name\Parse;
 use Civi\Api4\Contribution;
 use Civi\Api4\ContributionSoft;
 use Civi\Api4\DedupeRuleGroup;
@@ -326,7 +327,7 @@ class Save extends \Civi\Api4\Action\Contribution\Save {
       $parsedName = Name::parse(FALSE)
         ->setNames([$record['full_name']])
         ->execute()->first();
-      $parsedName['addressee_custom'] = $parsedName['addressee_display'] = $record['full_name'];
+      $parsedName['addressee_custom'] = $parsedName['addressee_display'] = Parse::removeCurlyBraces($record['full_name']);
     }
     $individualID = $this->getIndividualID($parsedName + $record, $matchingGiftOrganizationID, $organizationName);
 

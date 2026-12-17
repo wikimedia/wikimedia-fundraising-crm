@@ -192,7 +192,7 @@ class BatchValidator {
    */
   private function checkGLCodes(array $journalRows): array {
     $journalGenerator = $this->getJournalGenerator();
-    if (!file_exists($journalGenerator->getFilePath('journals')) || !file_exists($journalGenerator->getFilePath('details')) || !$journalGenerator->hasRemoteJournal()) {
+    if (!file_exists($journalGenerator->getFilePath('primary_journal')) || !file_exists($journalGenerator->getFilePath('details')) || !$journalGenerator->hasRemoteJournal()) {
       return ['discrepancies' => [], 'adjustments' => []];
     }
     $journaled = [];

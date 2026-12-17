@@ -3,6 +3,7 @@
 namespace Civi\WMFQueueMessage;
 
 use Civi\API\Exception\UnauthorizedException;
+use Civi\Api4\Action\Name\Parse;
 use Civi\Api4\Contribution;
 use Civi\Api4\Name;
 use Civi\Api4\OptionValue;
@@ -228,7 +229,7 @@ class DonationMessage extends Message {
     $parsed = $this->getParsedName();
     if (!empty($parsed)) {
       $msg = array_merge(array_filter((array) $parsed), $msg);
-      $msg['addressee_custom'] = $this->cleanString($msg['full_name'], 128);
+      $msg['addressee_custom'] = $this->cleanString(Parse::removeCurlyBraces($msg['full_name']), 128);
       $msg['addressee_display'] = $msg['addressee_custom'];
     }
 

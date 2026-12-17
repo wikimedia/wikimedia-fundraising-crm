@@ -7,6 +7,7 @@ use Brick\Money\Exception\UnknownCurrencyException;
 use Brick\Money\Money;
 use Brick\Math\RoundingMode;
 use Civi\Api4\Batch;
+use Civi\Api4\BatchJournal;
 use Civi\Api4\FinanceIntegration;
 use Civi\Api4\Generic\AbstractAction;
 use Civi\Api4\Generic\Result;
@@ -25,7 +26,7 @@ use League\Csv\Reader;
  * @method $this setInstance(string $instance)
  * @method $this setBatchName(string $instance)
  * @method $this setCiviBatchName(string $civiBatchName)
- * @method $this setRemoteDescriptor(string $remoteDescriptor)
+ * @method $this setJournalType(string $journalType)
  */
 class PushJournal extends AbstractAction {
 
@@ -88,12 +89,13 @@ class PushJournal extends AbstractAction {
   protected ?string $civiBatchName = NULL;
 
   /**
-   * Which of the Batch's batch_data.remote_url_X/remote_identifier_X field
-   * pair this journal's result belongs in - e.g. 'foundation', 'endowment_instance'.
+   * The BatchJournal.journal_type this journal is recorded as once confirmed -
+   * e.g. 'primary_journal', 'foundation_to_endowment'.
+   * Needs $civiBatchName.
    *
    * @var string|null
    */
-  protected ?string $remoteDescriptor = NULL;
+  protected ?string $journalType = NULL;
 
   public function getBatchDescriptionPrefix(): ?string {
     return $this->batchDescriptionPrefix;
@@ -580,8 +582,9 @@ class PushJournal extends AbstractAction {
 
   /**
    * Write onto its CiviCRM Batch what Intacct told us about this journal,
-   * once it's confirmed valid. Does nothing if setCiviBatchName() wasn't
-   * called. Only fields this call actually learns belong here - deciding
+   * once it's confirmed valid, & save it as the batch's BatchJournal of
+   * that type. Does nothing if setCiviBatchName() wasn't called.
+   * Only fields this call actually learns belong here - deciding
    * the batch's overall status, and recording what the generator worked
    * out for itself, are both the caller's job.
    */
@@ -593,14 +596,55 @@ class PushJournal extends AbstractAction {
       'batch_data.exchange_rate' => $this->batches[$batchName]['exchange_rate'] ?? 1,
       'batch_data.exchange_rate_source' => 'Intacct',
     ];
-    if ($this->remoteDescriptor !== NULL) {
-      $values['batch_data.remote_url_' . $this->remoteDescriptor] = $this->batches[$batchName]['url'] ?? NULL;
-      $values['batch_data.remote_identifier_' . $this->remoteDescriptor] = $this->batches[$batchName]['txn_number'] ?? NULL;
-    }
-    Batch::update(FALSE)
+    $batchID = Batch::update(FALSE)
       ->addWhere('name', '=', $this->civiBatchName)
-      ->setValues($values)
-      ->execute();
+      ->setValues($values + $this->getTemporaryFields($batchName))
+      ->execute()->first()['id'] ?? NULL;
+    if ($batchID && $this->journalType !== NULL) {
+      // A re-push confirms an existing journal again - keep when it was first confirmed.
+      $existing = BatchJournal::get(FALSE)
+        ->addSelect('id', 'confirmed_date')
+        ->addWhere('batch_id', '=', $batchID)
+        ->addWhere('journal_type', '=', $this->journalType)
+        ->execute()->first();
+      BatchJournal::save(FALSE)
+        ->addRecord([
+          'id' => $existing['id'] ?? NULL,
+          'batch_id' => $batchID,
+          'journal_type' => $this->journalType,
+          'instance' => $this->instance === 'endowment' ? 'endowment' : 'foundation',
+          'suffix' => str_starts_with($this->batchName, $this->civiBatchName) ? mb_substr($this->batchName, mb_strlen($this->civiBatchName)) : '',
+          'remote_identifier' => $this->batches[$batchName]['txn_number'] ?? NULL,
+          'remote_url' => $this->batches[$batchName]['url'] ?? NULL,
+          'exchange_rate' => $this->batches[$batchName]['exchange_rate'] ?? 1,
+          'confirmed_date' => $existing['confirmed_date'] ?? date('Y-m-d H:i:s'),
+        ])
+        ->execute();
+    }
+  }
+
+  /**
+   * The batch_data.remote_url_X / remote_identifier_X pair for this journal.
+   *
+   * Temporary - BatchJournal replaces these, & they go along with the fields
+   * once Analytics have updated to use it. Journal types added since
+   * BatchJournal have none.
+   */
+  private function getTemporaryFields(string $batchName): array {
+    $isEndowment = $this->instance === 'endowment';
+    $fieldSuffix = match ($this->journalType) {
+      'primary_journal', 'foundation_from_endowment', 'endowment_from_foundation' => $isEndowment ? 'endowment_instance' : 'foundation',
+      'foundation_to_endowment' => 'to_endowment',
+      'endowment_to_foundation' => 'to_foundation',
+      default => NULL,
+    };
+    if ($fieldSuffix === NULL) {
+      return [];
+    }
+    return [
+      'batch_data.remote_url_' . $fieldSuffix => $this->batches[$batchName]['url'] ?? NULL,
+      'batch_data.remote_identifier_' . $fieldSuffix => $this->batches[$batchName]['txn_number'] ?? NULL,
+    ];
   }
 
   /**

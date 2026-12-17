@@ -2,6 +2,7 @@
 
 namespace Civi\Import;
 
+use Civi\Api4\Action\Name\Parse;
 use Civi\Api4\Name;
 use CRM_Deduper_ExtensionUtil as E;
 
@@ -40,7 +41,7 @@ class FullNameHook {
     $contact = array_filter(Name::parse(FALSE)
       ->setNames([$contact['full_name']])
       ->execute()->first()) + $contact;
-    $contact['addressee_custom'] = $contact['addressee_display'] = $contact['full_name'];
+    $contact['addressee_custom'] = $contact['addressee_display'] = Parse::removeCurlyBraces($contact['full_name']);
     unset($contact['full_name']);
   }
 

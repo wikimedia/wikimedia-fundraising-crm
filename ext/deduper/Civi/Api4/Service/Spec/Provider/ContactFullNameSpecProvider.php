@@ -3,6 +3,7 @@
 namespace Civi\Api4\Service\Spec\Provider;
 
 use Civi\API\Event\PrepareEvent;
+use Civi\Api4\Action\Name\Parse;
 use Civi\Api4\Name;
 use Civi\Api4\Service\Spec\FieldSpec;
 use Civi\Api4\Service\Spec\Provider\Generic\SpecProviderInterface;
@@ -121,6 +122,7 @@ class ContactFullNameSpecProvider extends AutoSubscriber implements SpecProvider
    * @throws \Civi\API\Exception\UnauthorizedException
    */
   public function addParsedName(string $fullName, $values) {
+    $fullName = Parse::removeCurlyBraces($fullName);
     // Parse name parts into fields if we have the full name and the name parts are
     // not otherwise specified.
     $parsedName = Name::parse(FALSE)

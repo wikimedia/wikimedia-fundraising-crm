@@ -140,6 +140,7 @@ class CRM_WmfThankyou_Form_WMFThankYou extends CRM_Core_Form {
           ->setTemplateName($this->getTemplateName())
           ->setEmail($email)
           ->setRecordEmailInSubject(strcasecmp($email, $this->_defaultValues['email']) !== 0)
+          ->setActivitySourceContactID(CRM_Core_Session::getLoggedInContactID())
           ->execute();
       }
       CRM_Core_Session::setStatus('Message sent', E::ts('Thank you Sent'), 'success');

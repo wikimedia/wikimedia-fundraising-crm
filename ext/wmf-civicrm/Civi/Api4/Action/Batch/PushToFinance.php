@@ -10,10 +10,11 @@ use Civi\Api4\Generic\Result;
 /**
  * Push one batch's generated journals to Intacct and settle its status.
  *
- * Each journal records its own remote fields on the Batch - see
- * FinanceIntegration.pushJournal. What this adds is the decision no single
- * push can make: whether every journal for the batch is now accounted for
- * (Exported), or only some of them are (Partially Exported).
+ * Each journal records itself as a BatchJournal (and its remote fields on
+ * the Batch) - see FinanceIntegration.pushJournal. What this adds is the
+ * decision no single push can make: whether every journal for the batch is
+ * now accounted for (Exported), or only some of them are (Partially
+ * Exported).
  *
  * Nothing here knows how the journals were arrived at, so a settlement
  * batch and an adjustment batch push the same way.
@@ -36,8 +37,8 @@ class PushToFinance extends AbstractAction {
 
   /**
    * The batch's generated files, in the shape writeJournalToCsv() returns -
-   * each {file, instance, suffix, remote_descriptor}. Entries flagged
-   * is_journal FALSE (e.g. the details csv) are skipped.
+   * each {file, instance, suffix, journal_type}. Entries flagged is_journal
+   * FALSE (e.g. the details csv) are skipped.
    *
    * @var array
    */
@@ -60,8 +61,8 @@ class PushToFinance extends AbstractAction {
   /**
    * @param Result $result
    *   One record: 'is_uploaded' (bool), 'remote' (per-journal remote info,
-   *   keyed by remote_descriptor), 'log' (lines for the caller's summary)
-   *   and, on failure, 'upload_errors'.
+   *   keyed by journal type), 'log' (lines for the caller's summary) and,
+   *   on failure, 'upload_errors'.
    *
    * @throws \CRM_Core_Exception
    */
@@ -70,10 +71,10 @@ class PushToFinance extends AbstractAction {
     foreach ($this->journals as $index => $journal) {
       if (empty($journal['is_journal'])) {
         // e.g. the details csv - generated alongside the journals but not
-        // pushed. Skipped before validation, since it carries no descriptor.
+        // pushed. Skipped before validation, since it carries no journal type.
         continue;
       }
-      foreach (['file', 'instance', 'remote_descriptor'] as $required) {
+      foreach (['file', 'instance', 'journal_type'] as $required) {
         if (empty($journal[$required])) {
           throw new \CRM_Core_Exception("Journal $index for batch {$this->name} is missing $required");
         }
@@ -87,7 +88,7 @@ class PushToFinance extends AbstractAction {
       foreach ($journalsToUpload as $journal) {
         foreach ($this->pushJournal($journal, $successFullUploads, count($journalsToUpload)) as $pushResult) {
           $successFullUploads++;
-          $outcome['remote'][$pushResult['remote_descriptor']] = $pushResult['remote'];
+          $outcome['remote'][$pushResult['journal_type']] = $pushResult['remote'];
           $outcome['is_uploaded'] = $pushResult['is_uploaded'];
         }
       }
@@ -121,7 +122,7 @@ class PushToFinance extends AbstractAction {
    * to know whether a given confirmation is the batch's last outstanding
    * one, so the batch can be marked Exported.
    *
-   * @return array[] zero or more {remote_descriptor, remote, is_uploaded}
+   * @return array[] zero or more {journal_type, remote, is_uploaded}
    *   results - normally one per journal, but pushJournal() can return
    *   more than one outcome for a single call.
    *
@@ -136,7 +137,7 @@ class PushToFinance extends AbstractAction {
       ->setBatchName($this->name . $journal['suffix'])
       ->setBatchDescriptionPrefix($this->batchDescriptionPrefix)
       ->setCiviBatchName($this->name)
-      ->setRemoteDescriptor($journal['remote_descriptor'])
+      ->setJournalType($journal['journal_type'])
       ->execute();
     $this->log('Journal ' . $this->name . $journal['suffix'] . ($this->isDryRun ? ' dry run checked against' : ' successfully pushed to') . ' Intacct ' . $journal['instance'] . ' instance with result ' . json_encode($apiOutcome, JSON_PRETTY_PRINT));
     $successCount = $priorSuccessCount;
@@ -150,7 +151,7 @@ class PushToFinance extends AbstractAction {
           $this->setStatus('Exported');
         }
         $results[] = [
-          'remote_descriptor' => $journal['remote_descriptor'],
+          'journal_type' => $journal['journal_type'],
           'remote' => [
             'url' => $apiBatch['url'],
             'id' => $apiBatch['remote_journal_id'],

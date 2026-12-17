@@ -8,8 +8,8 @@ use Civi\FinanceIntegration\JournalMismatchException;
 /**
  * Work out where a settlement batch is in exporting its journals to Intacct.
  *
- * The state comes from the batch's files, its remote identifiers & what
- * Intacct holds - not from the batch status.
+ * The state comes from the batch's files, its confirmed journals
+ * (BatchJournal) & what Intacct holds - not from the batch status.
  *
  * @see https://wikitech.wikimedia.org/wiki/Fundraising/Data_and_flow/Intacct
  */
@@ -72,7 +72,7 @@ class BatchState {
    */
   public function get(bool $isValid): string {
     $hasRemoteJournal = $this->journalGenerator->hasRemoteJournal();
-    if (file_exists($this->journalGenerator->getFilePath('journals'))) {
+    if (file_exists($this->journalGenerator->getFilePath('primary_journal'))) {
       if (!$hasRemoteJournal) {
         // Written before drafts existed & never pushed.
         return self::INITIAL;
@@ -81,14 +81,15 @@ class BatchState {
         $this->explanation = 'The batch no longer validates against its exported files.';
         return self::BROKEN;
       }
+      $confirmedTypes = $this->journalGenerator->getConfirmedJournalTypes();
       foreach ($this->journalGenerator->getJournalFiles() as $journal) {
-        if (empty($this->batch['batch_data.remote_identifier_' . $journal['remote_descriptor']])) {
+        if (!in_array($journal['journal_type'], $confirmedTypes, TRUE)) {
           return self::PARTIALLY_EXPORTED;
         }
       }
       return self::EXPORTED;
     }
-    if (file_exists($this->journalGenerator->getFilePath('journals', TRUE))) {
+    if (file_exists($this->journalGenerator->getFilePath('primary_journal', TRUE))) {
       return $this->getDraftState();
     }
     return $hasRemoteJournal ? self::ORPHANED_REMOTE_ID : self::INITIAL;
