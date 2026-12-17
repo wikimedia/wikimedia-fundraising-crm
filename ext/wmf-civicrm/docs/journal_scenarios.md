@@ -4,6 +4,9 @@
 
 - [journal-scenarios.md](journal-scenarios/journal-scenarios.md) - each scenario's journals as tables.
 - [intacct_journals.html](journal-scenarios/intacct_journals.html) - the same scenarios with filters - open it in a browser.
+  Links can set the filters - e.g. `intacct_journals.html?destination=foundation`,
+  `?deposit=endowment&from_destination=board_designated` or `#C20` for one scenario - and the URL keeps them as you
+  click, so copy it to link to a view.
 - [scenarios.json](journal-scenarios/scenarios.json) - the data both are built from.
 
 The `JournalScenariosTest` unit test generates the journals from the current code & fails if they differ from these
