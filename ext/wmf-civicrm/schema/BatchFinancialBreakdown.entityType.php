@@ -45,6 +45,14 @@ return [
       'title' => E::ts('Is Endowment'),
       'description' => E::ts('Endowment (rather than annual fund) donations.'),
     ],
+    'is_board_designated' => [
+      'sql_type' => 'boolean',
+      'required' => TRUE,
+      'default' => FALSE,
+      'input_type' => 'CheckBox',
+      'title' => E::ts('Is Board Designated'),
+      'description' => E::ts('Board designated planned gifts - granted by the foundation to the endowment, offset by 60333 Grant Expense.'),
+    ],
     'amount' => [
       'sql_type' => 'decimal(20,2)',
       'required' => TRUE,
@@ -64,12 +72,13 @@ return [
     ],
   ],
   'getIndices' => fn() => [
-    'UI_batch_gl_code_endowment' => [
-      'name' => 'UI_batch_gl_code_endowment',
+    'UI_batch_gl_code_endowment_board_designated' => [
+      'name' => 'UI_batch_gl_code_endowment_board_designated',
       'fields' => [
         'batch_id' => TRUE,
         'gl_code' => TRUE,
         'is_endowment' => TRUE,
+        'is_board_designated' => TRUE,
       ],
       'unique' => TRUE,
     ],

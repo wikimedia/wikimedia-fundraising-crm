@@ -122,6 +122,11 @@ class GenerateBatch extends AbstractAction {
   private array $batches;
 
   /**
+   * The batch being processed - see _run().
+   */
+  private array $batch;
+
+  /**
    * One JournalGenerator per batch, keyed by name - each is built around the
    * batch it generates for, and is shared by everything in this run that
    * works on that batch.
@@ -130,11 +135,11 @@ class GenerateBatch extends AbstractAction {
    */
   private array $journalGenerators = [];
 
-  private function getJournalGenerator(array $batch): JournalGenerator {
-    if (!isset($this->journalGenerators[$batch['name']])) {
-      $this->journalGenerators[$batch['name']] = new JournalGenerator($batch);
+  private function getJournalGenerator(): JournalGenerator {
+    if (!isset($this->journalGenerators[$this->batch['name']])) {
+      $this->journalGenerators[$this->batch['name']] = new JournalGenerator($this->batch);
     }
-    return $this->journalGenerators[$batch['name']];
+    return $this->journalGenerators[$this->batch['name']];
   }
 
   /**
@@ -149,29 +154,30 @@ class GenerateBatch extends AbstractAction {
    */
   public function _run(Result $result): void {
     foreach ($this->getBatches() as $batch) {
-      $batchedData = $this->getJournalRows($batch);
+      $this->batch = $batch;
+      $batchedData = $this->getJournalRows();
       $record = array_filter([
         'csv_rows' => $batchedData,
-        'batch' => $batch,
-        'sql' => $this->isOutputSql ? $this->getBatchValue($batch['name'], 'sql') : NULL,
+        'batch' => $this->batch,
+        'sql' => $this->isOutputSql ? $this->getBatchValue('sql') : NULL,
         'is_uploaded' => FALSE,
       ]);
 
-      $validator = new BatchValidator($batch, $this->getJournalGenerator($batch));
+      $validator = new BatchValidator($this->batch, $this->getJournalGenerator());
       $record += $validator->validate($batchedData);
       $this->log = array_merge($this->log, $validator->getLog());
-      $this->batches[$batch['name']]['is_valid'] = $validator->isValid();
-      $this->batches[$batch['name']]['status_id:name'] = $validator->getStatus();
-      $state = new BatchState($batch, $this->getJournalGenerator($batch));
+      $this->batches[$this->batch['name']]['is_valid'] = $validator->isValid();
+      $this->batches[$this->batch['name']]['status_id:name'] = $validator->getStatus();
+      $state = new BatchState($this->batch, $this->getJournalGenerator());
       try {
         $record['state'] = $state->get($validator->isValid());
       }
       catch (\Throwable $e) {
         $record['state'] = NULL;
-        $this->alert($batch['name'] . ' export state could not be worked out', $e->getMessage(), $batch['name']);
+        $this->alert($this->batch['name'] . ' export state could not be worked out', $e->getMessage());
       }
       if ($record['state']) {
-        $this->actOnState($batch, $state, $batchedData, $record);
+        $this->actOnState($state, $batchedData, $record);
       }
 
       if (!$this->isOutputRows) {
@@ -189,61 +195,61 @@ class GenerateBatch extends AbstractAction {
    * @throws \CRM_Core_Exception
    * @throws \League\Csv\Exception
    */
-  private function actOnState(array $batch, BatchState $state, array $batchedData, array &$record): void {
+  private function actOnState(BatchState $state, array $batchedData, array &$record): void {
     switch ($record['state']) {
       case BatchState::EXPORTED:
       case BatchState::PARTIALLY_EXPORTED:
-        $this->handleExportLockedBatch($batch, $record);
+        $this->handleExportLockedBatch($record);
         return;
 
       case BatchState::BROKEN:
         $record['state_explanation'] = $state->getExplanation();
-        if (file_exists($this->getFilePath($batch['name'], 'primary_journal'))) {
-          $this->handleExportLockedBatch($batch, $record);
+        if (file_exists($this->getFilePath('primary_journal'))) {
+          $this->handleExportLockedBatch($record);
         }
         elseif (!$this->isDryRun) {
-          $this->alert($batch['name'] . ' drafts do not match the journal in Intacct', $state->getExplanation(), $batch['name']);
-          $this->setNeedsAttention($batch);
+          $this->alert($this->batch['name'] . ' drafts do not match the journal in Intacct', $state->getExplanation());
+          $this->setNeedsAttention();
         }
         return;
 
       case BatchState::HUNG:
         if (!$this->isDryRun) {
-          $this->alert($batch['name'] . ' is in Intacct but its files were never finalised', 'The batch needs recovering - its draft files are being kept.', $batch['name']);
+          $this->alert($this->batch['name'] . ' is in Intacct but its files were never finalised', 'The batch needs recovering - its draft files are being kept.');
         }
         return;
 
       default:
         // Initial, Drafted or an orphaned remote identifier.
-        $this->generateAndPush($batch, $batchedData, $record);
+        $this->generateAndPush($batchedData, $record);
     }
   }
 
   /**
    * @throws \CRM_Core_Exception
    */
-  private function generateAndPush(array $batch, array $batchedData, array &$record): void {
-    if (!$this->getBatchValue($batch['name'], 'is_valid')) {
-      $this->log('Batch not valid & hence not closed ' . $batch['name']);
+  private function generateAndPush(array $batchedData, array &$record): void {
+    if (!$this->getBatchValue('is_valid')) {
+      $this->log('Batch not valid & hence not closed ' . $this->batch['name']);
       return;
     }
     if ($this->isOutputCsv) {
-      $this->resetToInitial($batch);
+      $this->resetToInitial();
     }
     try {
-      [$record['csv'], $isComplete] = $this->writeJournalToCsv($this->getRowsWithReversals($batchedData, $batch['name']), $batch);
+      [$record['csv'], $isComplete] = $this->writeJournalToCsv($this->getRowsWithReversals($batchedData));
     }
     catch (\Exception $e) {
-      $this->alert($batch['name'] . ' failed to generate journal', $e->getMessage(), $batch['name']);
+      $this->alert($this->batch['name'] . ' failed to generate journal', $e->getMessage());
       $record['validation']['journal_generation'] = $e->getMessage();
-      $record['is_valid'] = $this->batches[$batch['name']]['is_valid'] = FALSE;
+      $record['is_valid'] = $this->batches[$this->batch['name']]['is_valid'] = FALSE;
       $isComplete = FALSE;
     }
     if (!$isComplete) {
-      $this->log('Batch has missing GL data & hence not closed ' . $batch['name']);
+      $this->log('Batch has missing GL data & hence not closed ' . $this->batch['name']);
     }
     elseif ($this->outputMethod === 'api') {
-      $record = array_merge($record, $this->pushWithLock($batch, $record['csv'], TRUE));
+      $record = array_merge($record, $this->pushWithLock($record['csv'], TRUE));
     }
   }
 
@@ -255,38 +261,38 @@ class GenerateBatch extends AbstractAction {
    *
    * @throws \CRM_Core_Exception
    */
-  private function resetToInitial(array $batch): void {
-    $journalGenerator = $this->getJournalGenerator($batch);
+  private function resetToInitial(): void {
+    $journalGenerator = $this->getJournalGenerator();
     $journalGenerator->deleteFiles();
     if ($this->isDryRun || $journalGenerator->hasRemoteJournal()) {
       return;
     }
     $values = [];
-    foreach ($batch as $key => $value) {
+    foreach ($this->batch as $key => $value) {
       if (str_starts_with($key, 'batch_data.amount_journaled_to_') && $value !== NULL && $value !== '') {
         $values[$key] = NULL;
       }
     }
     if ($values) {
-      Batch::update(FALSE)->addWhere('id', '=', $batch['id'])->setValues($values)->execute();
+      Batch::update(FALSE)->addWhere('id', '=', $this->batch['id'])->setValues($values)->execute();
     }
-    BatchFinancialBreakdown::delete(FALSE)->addWhere('batch_id', '=', $batch['id'])->execute();
+    BatchFinancialBreakdown::delete(FALSE)->addWhere('batch_id', '=', $this->batch['id'])->execute();
   }
 
-  private function setNeedsAttention(array $batch): void {
+  private function setNeedsAttention(): void {
     Batch::update(FALSE)
-      ->addWhere('id', '=', $batch['id'])
+      ->addWhere('id', '=', $this->batch['id'])
       ->addValue('status_id:name', 'needs_attention')
       ->execute();
-    $this->batches[$batch['name']]['status_id:name'] = 'needs_attention';
+    $this->batches[$this->batch['name']]['status_id:name'] = 'needs_attention';
   }
 
-  private function alert(string $subject, string $message, string $batchName): void {
+  private function alert(string $subject, string $message): void {
     $this->log($subject . ': ' . $message);
     \Civi::log('wmf')->alert('{subject} {message}', [
       'subject' => $subject,
       'message' => $message,
-      'batch' => $batchName,
+      'batch' => $this->batch['name'],
     ]);
   }
 
@@ -299,33 +305,17 @@ class GenerateBatch extends AbstractAction {
    * @throws \CRM_Core_Exception
    * @throws \League\Csv\Exception
    */
-  private function handleExportLockedBatch(array $batch, array &$record): void {
-    if ($this->getBatchValue($batch['name'], 'is_valid')) {
-      $record['csv'] = $this->getExportedJournalFiles($batch);
-      $this->log($batch['name'] . ' was already exported - re-pushing the existing files rather than regenerating them');
+  private function handleExportLockedBatch(array &$record): void {
+    if ($this->getBatchValue('is_valid')) {
+      $record['csv'] = $this->getJournalGenerator()->getJournalFiles();
+      $this->log($this->batch['name'] . ' was already exported - re-pushing the existing files rather than regenerating them');
       if ($this->outputMethod === 'api') {
-        $record = array_merge($record, $this->pushWithLock($batch, $record['csv'], FALSE));
+        $record = array_merge($record, $this->pushWithLock($record['csv'], FALSE));
       }
       return;
     }
-    $record['changes_since_export'] = $this->getJournalGenerator($batch)->getChangesSinceExport();
-    $this->log($batch['name'] . ' was already exported but no longer validates - contributions changed since export: ' . (implode(', ', array_keys($record['changes_since_export'])) ?: 'none found'));
-  }
-
-  /**
-   * The journal files written at export, in the shape writeJournalToCsv() returns.
-   *
-   * Transfer files are only included if the export recorded a transfer, in
-   * case one is left over from an earlier, pre-export generation.
-   */
-  private function getExportedJournalFiles(array $batch): array {
-    $isEndowmentGateway = $this->batchSummary[$batch['name']]['is_endowment_gateway'];
-    $csvFiles = ['journal_file' => $this->getJournalGenerator($batch)->getPrimaryJournalFile()];
-    $transferAmount = $batch[$isEndowmentGateway ? 'batch_data.amount_journaled_to_foundation' : 'batch_data.amount_journaled_to_endowment'] ?? 0;
-    if (!(float) $transferAmount) {
-      return $csvFiles;
-    }
-    return $csvFiles + $this->getJournalGenerator($batch)->getTransferJournalFiles();
+    $record['changes_since_export'] = $this->getJournalGenerator()->getChangesSinceExport();
+    $this->log($this->batch['name'] . ' was already exported but no longer validates - contributions changed since export: ' . (implode(', ', array_keys($record['changes_since_export'])) ?: 'none found'));
   }
 
   /**
@@ -334,27 +324,27 @@ class GenerateBatch extends AbstractAction {
    *
    * @throws \CRM_Core_Exception
    */
-  private function pushWithLock(array $batch, array $csvFiles, bool $isRecordAmounts): array {
-    $lock = \Civi::lockManager()->acquire(FinanceConstants::BATCH_LOCK_PREFIX . $batch['name']);
+  private function pushWithLock(array $csvFiles, bool $isRecordAmounts): array {
+    $lock = \Civi::lockManager()->acquire(FinanceConstants::BATCH_LOCK_PREFIX . $this->batch['name']);
     if (!$lock->isAcquired()) {
-      $this->log('Batch locked by a pending financial data change, skipping this run ' . $batch['name']);
+      $this->log('Batch locked by a pending financial data change, skipping this run ' . $this->batch['name']);
       return [];
     }
     try {
-      $outcome = $this->pushJournalsToIntacct($batch, $csvFiles);
+      $outcome = $this->pushJournalsToIntacct($csvFiles);
       if ($isRecordAmounts && !empty($outcome['remote'])) {
         // A journal is in Intacct, so the drafts are now what was sent.
         try {
-          $this->recordAmountsJournaled($batch);
-          $this->recordFinancialBreakdown($batch);
-          $outcome['csv'] = $this->finaliseFiles($batch, $csvFiles);
+          $this->recordAmountsJournaled();
+          $this->recordFinancialBreakdown();
+          $outcome['csv'] = $this->finaliseFiles($csvFiles);
         }
         catch (\Exception $e) {
           // PushToFinance may already have set the batch Exported, which no
           // later run would pick up - needs_attention means it will be.
-          $this->log($batch['name'] . ' is in Intacct but recording it failed: ' . $e->getMessage());
-          $this->alert($batch['name'] . ' is in Intacct but recording it failed', $e->getMessage(), $batch['name']);
-          $this->setNeedsAttention($batch);
+          $this->log($this->batch['name'] . ' is in Intacct but recording it failed: ' . $e->getMessage());
+          $this->alert($this->batch['name'] . ' is in Intacct but recording it failed', $e->getMessage());
+          $this->setNeedsAttention();
           $outcome['upload_errors'] = trim(($outcome['upload_errors'] ?? '') . ' recording the pushed journal failed: ' . $e->getMessage());
         }
       }
@@ -376,8 +366,8 @@ class GenerateBatch extends AbstractAction {
    *
    * @throws \CRM_Core_Exception
    */
-  private function finaliseFiles(array $batch, array $csvFiles): array {
-    $journalGenerator = $this->getJournalGenerator($batch);
+  private function finaliseFiles(array $csvFiles): array {
+    $journalGenerator = $this->getJournalGenerator();
     foreach ($csvFiles as $key => $csvFile) {
       if ($key !== 'journal_file' && !empty($csvFile['file'])) {
         $csvFiles[$key]['file'] = $journalGenerator->finaliseFile($csvFile['file']);
@@ -396,11 +386,11 @@ class GenerateBatch extends AbstractAction {
    *
    * @throws \CRM_Core_Exception
    */
-  private function pushJournalsToIntacct(array $batch, array $journals): array {
+  private function pushJournalsToIntacct(array $journals): array {
     $outcome = Batch::pushToFinance($this->getCheckPermissions())
-      ->setName($batch['name'])
+      ->setName($this->batch['name'])
       ->setJournals($journals)
-      ->setBatchDescriptionPrefix($batch['batch_data.settlement_gateway'])
+      ->setBatchDescriptionPrefix($this->batch['batch_data.settlement_gateway'])
       ->setIsDryRun($this->isDryRun)
       ->execute()->first();
     // The action logs as it goes; fold its lines into ours so they still
@@ -418,10 +408,10 @@ class GenerateBatch extends AbstractAction {
    *
    * @throws \CRM_Core_Exception
    */
-  private function recordAmountsJournaled(array $batch): void {
-    [$amountJournaledToEndowment, $amountJournaledToFoundation] = $this->getAmountsJournaled($batch);
+  private function recordAmountsJournaled(): void {
+    [$amountJournaledToEndowment, $amountJournaledToFoundation] = $this->getAmountsJournaled();
     Batch::update(FALSE)
-      ->addWhere('name', '=', $batch['name'])
+      ->addWhere('name', '=', $this->batch['name'])
       ->setValues([
         'batch_data.amount_journaled_to_endowment' => (string) $amountJournaledToEndowment->getAmount(),
         'batch_data.amount_journaled_to_foundation' => (string) $amountJournaledToFoundation->getAmount(),
@@ -430,27 +420,20 @@ class GenerateBatch extends AbstractAction {
   }
 
   /**
-   * Record the donation total (less refunds) journaled per GL code & fund.
+   * Record the donation total (less refunds) journaled per GL code, fund &
+   * whether board designated.
    *
    * @throws \CRM_Core_Exception
    */
-  private function recordFinancialBreakdown(array $batch): void {
+  private function recordFinancialBreakdown(): void {
     $records = [];
-    foreach ($this->batchSummary[$batch['name']]['accounts'] ?? [] as $account => $totals) {
-      foreach (['annual_fund' => FALSE, 'endowment_fund' => TRUE] as $fund => $isEndowment) {
-        if ($totals['item_count'][$fund]) {
-          $records[] = [
-            'batch_id' => $batch['id'],
-            'gl_code' => (string) $account,
-            'is_endowment' => $isEndowment,
-            'amount' => (string) $totals[$fund]->getAmount(),
-            'item_count' => $totals['item_count'][$fund],
-          ];
-        }
+    foreach ($this->batchSummary[$this->batch['name']]['breakdown'] ?? [] as $totals) {
+      if ($totals['item_count']) {
+        $records[] = ['batch_id' => $this->batch['id'], 'amount' => (string) $totals['amount']->getAmount()] + $totals;
       }
     }
     // Replace rather than merge - a re-export may no longer have every combination.
-    BatchFinancialBreakdown::delete(FALSE)->addWhere('batch_id', '=', $batch['id'])->execute();
+    BatchFinancialBreakdown::delete(FALSE)->addWhere('batch_id', '=', $this->batch['id'])->execute();
     if ($records) {
       BatchFinancialBreakdown::save(FALSE)->setRecords($records)->execute();
     }
@@ -463,9 +446,9 @@ class GenerateBatch extends AbstractAction {
    *
    * @return Money[]
    */
-  private function getAmountsJournaled(array $batch): array {
-    $summary = $this->batchSummary[$batch['name']];
-    $totalDonationAmount = Money::of((string) ($batch['batch_data.settled_donation_amount'] ?? 0), $summary['currency']);
+  private function getAmountsJournaled(): array {
+    $summary = $this->batchSummary[$this->batch['name']];
+    $totalDonationAmount = Money::of((string) ($this->batch['batch_data.settled_donation_amount'] ?? 0), $summary['currency']);
     if ($summary['is_endowment_gateway']) {
       return [$totalDonationAmount->minus($summary['foundation_transfer']), $summary['foundation_transfer']];
     }
@@ -478,7 +461,6 @@ class GenerateBatch extends AbstractAction {
 
   /**
    * @param array $csv_rows
-   * @param array $batch
    *
    * @return array
    * @throws \Brick\Money\Exception\UnknownCurrencyException
@@ -487,9 +469,9 @@ class GenerateBatch extends AbstractAction {
    * @throws \League\Csv\Exception
    * @throws \CRM_Core_Exception
    */
-  private function writeJournalToCsv(array $csv_rows, array $batch): array {
-    $batchName = $batch['name'];
-    $renderedSql = $this->getBatchValue($batchName, 'sql');
+  private function writeJournalToCsv(array $csv_rows): array {
+    $batchName = $this->batch['name'];
+    $renderedSql = $this->getBatchValue('sql');
     $isEndowmentGateway = $this->batchSummary[$batchName]['is_endowment_gateway'];
     $this->batchSummary[$batchName]['endowment_transfer'] = Money::zero($this->batchSummary[$batchName]['currency']);
     $this->batchSummary[$batchName]['foundation_transfer'] = Money::zero($this->batchSummary[$batchName]['currency']);
@@ -498,12 +480,13 @@ class GenerateBatch extends AbstractAction {
       if (!$csv_rows) {
         throw new \CRM_Core_Exception('No journal rows for batch ' . $batchName);
       }
-      $journalGenerator = $this->getJournalGenerator($batch);
+      $journalGenerator = $this->getJournalGenerator();
       // The files are drafts until Intacct confirms a journal.
-      $batchJournalWriter = $this->getBatchJournalWriter($batchName);
+      $batchJournalWriter = $this->getBatchJournalWriter();
       $batchJournalWriter->insertAll($csv_rows);
       $this->batchSummary[$batchName]['accounts'] = $journalGenerator->getAccountTotals($csv_rows);
-      $detailedData = $this->getDetailData($renderedSql, $batchName);
+      $this->batchSummary[$batchName]['breakdown'] = $journalGenerator->getBreakdownTotals($csv_rows);
+      $detailedData = $this->getDetailData($renderedSql);
 
       foreach ($detailedData as $row) {
         if (empty($row['ACCT_NO'])) {
@@ -520,7 +503,7 @@ class GenerateBatch extends AbstractAction {
 
         $formattedRow = JournalGenerator::reOrderFields($row);
         if (!isset($detailWriter)) {
-          $detailWriter = $this->getDetailsWriter(array_keys($formattedRow), $batchName);
+          $detailWriter = $this->getDetailsWriter(array_keys($formattedRow));
         }
         $detailWriter->insertOne($formattedRow);
       }
@@ -532,10 +515,15 @@ class GenerateBatch extends AbstractAction {
       if (empty($this->incompleteRows[$batchName])) {
         $transferKey = $isEndowmentGateway ? 'foundation_transfer' : 'endowment_transfer';
         foreach ($csv_rows as $row) {
-          if ($this->isTransferRequired($row, $batch)) {
+          if ($this->isTransferRequired($row)) {
             $journalGenerator->getJournalWriter()->writeReclassificationJournals($row);
             $this->batchSummary[$batchName][$transferKey] = $this->batchSummary[$batchName][$transferKey]->plus((string) ($row['CREDIT'] - $row['DEBIT']));
             $csvFiles += $journalGenerator->getTransferJournalFiles(TRUE);
+          }
+          elseif (JournalGenerator::isBoardDesignated($row)) {
+            // Banked to the endowment, where its revenue already is.
+            $journalGenerator->getBoardDesignationJournalWriter()->write($row);
+            $csvFiles += $journalGenerator->getBoardDesignatedJournalFiles(TRUE);
           }
         }
       }
@@ -547,8 +535,8 @@ class GenerateBatch extends AbstractAction {
   /**
    * @return Writer
    */
-  public function getDetailsWriter(array $headers, $batchName): Writer {
-    $detailWriter = Writer::from($this->getFilePath($batchName, 'details', TRUE), 'w');
+  public function getDetailsWriter(array $headers): Writer {
+    $detailWriter = Writer::from($this->getFilePath('details', TRUE), 'w');
     $detailWriter->insertOne($headers);
     return $detailWriter;
   }
@@ -556,12 +544,12 @@ class GenerateBatch extends AbstractAction {
   /**
    * @return Writer
    */
-  private function getBatchJournalWriter(string $batchName): Writer {
-    return JournalGenerator::createJournalCsvWriter($this->getFilePath($batchName, 'primary_journal', TRUE));
+  private function getBatchJournalWriter(): Writer {
+    return JournalGenerator::createJournalCsvWriter($this->getFilePath('primary_journal', TRUE));
   }
 
-  private function getFilePath(string $batchName, string $type, bool $isDraft = FALSE): string {
-    return $this->getJournalGenerator($this->getBatch($batchName))->getFilePath($type, $isDraft);
+  private function getFilePath(string $type, bool $isDraft = FALSE): string {
+    return $this->getJournalGenerator()->getFilePath($type, $isDraft);
   }
 
   /**
@@ -569,8 +557,8 @@ class GenerateBatch extends AbstractAction {
    * @return array
    * @throws \Civi\Core\Exception\DBQueryException
    */
-  public function getDetailData(string $renderedSql, $batchName): array {
-    return $this->getJournalGenerator($this->getBatch($batchName))->getDetailData($renderedSql);
+  public function getDetailData(string $renderedSql): array {
+    return $this->getJournalGenerator()->getDetailData($renderedSql);
   }
 
   /**
@@ -579,10 +567,9 @@ class GenerateBatch extends AbstractAction {
    * The reversals code to 11250 so debits & credits wind up being equal.
    *
    * @param array $csvRows
-   * @param string $batchName
    * @return array
    */
-  public function getRowsWithReversals(array $csvRows, string $batchName): array {
+  public function getRowsWithReversals(array $csvRows): array {
     $rowsWithReversals = [];
     foreach ($csvRows as $row) {
       $rowsWithReversals[] = $row;
@@ -590,7 +577,7 @@ class GenerateBatch extends AbstractAction {
       $reversalRow['DEBIT'] = $row['CREDIT'];
       $reversalRow['CREDIT'] = $row['DEBIT'];
       $reversalRow['LINE_NO'] = $row['LINE_NO'] + 1;
-      $reversalRow['ACCT_NO'] = $this->getReversalAccountCode($row['CURRENCY'], $batchName);
+      $reversalRow['ACCT_NO'] = $this->getReversalAccountCode($row['CURRENCY']);
       $memoParts = explode(' | ', $row['MEMO']);
       unset($memoParts[3], $memoParts[6]);
       $reversalRow['MEMO'] = implode(' | ', $memoParts);
@@ -602,8 +589,8 @@ class GenerateBatch extends AbstractAction {
     return $rowsWithReversals;
   }
 
-  private function getReversalAccountCode($currency, string $batchName): int {
-    return $this->getJournalGenerator($this->getBatch($batchName))->getBalancingAccountCode($currency);
+  private function getReversalAccountCode($currency): int {
+    return $this->getJournalGenerator()->getBalancingAccountCode($currency);
   }
 
   /**
@@ -703,20 +690,9 @@ class GenerateBatch extends AbstractAction {
    * @todo adjustments are included, so on an endowment gateway they are
    *   transferred to the foundation - confirm that is intended.
    */
-  private function isTransferRequired(array $row, array $batch): bool {
-    return (bool) $row['is_endowment'] !== $this->batchSummary[$batch['name']]['is_endowment_gateway']
+  private function isTransferRequired(array $row): bool {
+    return (bool) $row['is_endowment'] !== $this->batchSummary[$this->batch['name']]['is_endowment_gateway']
       && !in_array($row['row_type'], ['donation_fee', 'invoice_fee', 'balancing'], TRUE);
-  }
-
-  /**
-   * @throws \CRM_Core_Exception
-   */
-  private function getBatch(string $batchName): array {
-    $batch = $this->getBatches()[$batchName] ?? NULL;
-    if (!$batch) {
-      throw new \CRM_Core_Exception('Unknown batch ' . $batchName);
-    }
-    return $batch;
   }
 
   /**
@@ -781,35 +757,31 @@ class GenerateBatch extends AbstractAction {
         }
 
         $this->batches[$index] += $result;
-        $this->batches[$index]['date_description'] = $result['from_date'] === $result['to_date'] ? gmdate('m/d/Y', strtotime($result['from_date'])) : gmdate('m/d/Y', strtotime($result['from_date'])) . ' - ' . gmdate('m/d/Y', strtotime($result['to_date']));
+        // date() not gmdate() - strtotime() reads the date in local time.
+        $this->batches[$index]['date_description'] = $result['from_date'] === $result['to_date'] ? date('m/d/Y', strtotime($result['from_date'])) : date('m/d/Y', strtotime($result['from_date'])) . ' - ' . date('m/d/Y', strtotime($result['to_date']));
       }
     }
     return $this->batches;
   }
 
   /**
-   * @param array $batch
-   *
    * @return array
    * @throws \Brick\Money\Exception\UnknownCurrencyException
    * @throws \CRM_Core_Exception
    * @throws \Civi\Core\Exception\DBQueryException
    */
-  private function getJournalRows(array $batch): array {
-    $generated = $this->getJournalGenerator($batch)->getJournalRows();
-    $this->batchSummary[$batch['name']] = $generated['batchSummary'];
-    $this->batches[$batch['name']]['sql'] = $generated['sql'];
+  private function getJournalRows(): array {
+    $generated = $this->getJournalGenerator()->getJournalRows();
+    $this->batchSummary[$this->batch['name']] = $generated['batchSummary'];
+    $this->batches[$this->batch['name']]['sql'] = $generated['sql'];
     return $generated['rows'];
   }
 
   /**
-   * @param string $name
-   * @param string $value
-   *
-   * @return mixed
+   * A value for the batch being processed, as updated during this run.
    */
-  private function getBatchValue(string $name, string $value): mixed {
-    return $this->batches[$name][$value];
+  private function getBatchValue(string $value): mixed {
+    return $this->batches[$this->batch['name']][$value];
   }
 
   /**

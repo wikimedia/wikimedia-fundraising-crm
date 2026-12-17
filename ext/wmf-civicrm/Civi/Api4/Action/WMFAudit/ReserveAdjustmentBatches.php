@@ -25,8 +25,18 @@ use Civi\WMFBatch\FinanceConstants;
  * Reserving only - this writes the batch record and points the adjustment at
  * it, and stops. Generating the journals into that batch, and pushing them,
  * are per-batch jobs and live in the Batch namespace.
+ *
+ * @method $this setId(int $id)
  */
 class ReserveAdjustmentBatches extends AbstractAction {
+
+  /**
+   * Only reserve this adjustment - e.g. one WMFAudit.generateJournalScenarios
+   * just created.
+   *
+   * @var int|null
+   */
+  protected ?int $id = NULL;
 
   /**
    * @param Result $result
@@ -52,12 +62,15 @@ class ReserveAdjustmentBatches extends AbstractAction {
    * @throws \CRM_Core_Exception
    */
   private function getPendingAdjustments(): iterable {
-    return CustomValue::get('FinancialDataAdjustment', FALSE)
+    $get = CustomValue::get('FinancialDataAdjustment', FALSE)
       ->addWhere('status', '=', 'pending')
       ->addWhere('original_batch', 'IS NOT NULL')
       ->addWhere('adjustment_batch_reference', 'IS NULL')
-      ->addOrderBy('id')
-      ->execute();
+      ->addOrderBy('id');
+    if ($this->id) {
+      $get->addWhere('id', '=', $this->id);
+    }
+    return $get->execute();
   }
 
   /**

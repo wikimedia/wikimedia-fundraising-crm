@@ -157,6 +157,10 @@ class GLCode {
     if (str_starts_with($contribution['Gift_Data.Fund'] ?? '', 'Restricted')) {
       return 'GL43428';
     }
+    // Planned gifts - bequests, retirement checks & the like.
+    if ($channel === 'Planned Giving' || ($contribution['Gift_Data.Campaign'] ?? '') === 'Retirement Fund') {
+      return 'GL43461';
+    }
     if (in_array($channel,['Chapter Gifts', 'Workplace Giving'], TRUE)) {
       return $channelGLCode;
     }
@@ -259,7 +263,7 @@ class GLCode {
    */
   public static function getMajorGiftsAssociation(array $contribution): array {
     $isMGAppeal = stripos($contribution['Gift_Data.Appeal'] ?? '', 'MG') !== FALSE;
-    $isMGChannel = (in_array($contribution['Gift_Data.Channel'] ?? '', ['Direct Solicitation', 'Planned Giving', 'Events'], TRUE));
+    $isMGChannel = (in_array($contribution['Gift_Data.Channel'] ?? '', ['Direct Solicitation', 'Events'], TRUE));
     // Contacts like Anonymous pool many donors' gifts, so ignore
     // their relationship manager and segment.
     if (in_array((int) $contribution['contact_id'], GiftCoding::getExcludedContactIDs(), TRUE)) {

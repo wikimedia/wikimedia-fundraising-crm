@@ -134,11 +134,57 @@ class JournalGenerator {
   }
 
   /**
-   * Donations less refunds per GL code & fund in the batch's final details
+   * The key a donation is totalled under in BatchFinancialBreakdown & the GL
+   * code check - e.g. '43481 annual_fund', '43461 endowment_fund board_designated'.
+   */
+  public static function getBreakdownKey(string|int $glCode, bool $isEndowment, bool $isBoardDesignated = FALSE): string {
+    return $glCode . ' ' . ($isEndowment ? 'endowment_fund' : 'annual_fund') . ($isBoardDesignated ? ' board_designated' : '');
+  }
+
+  /**
+   * Is this fund_designation_basis board designated - see
+   * BatchFinancialBreakdown.is_board_designated.
+   */
+  public static function isBoardDesignatedBasis(?string $fundDesignationBasis): bool {
+    return $fundDesignationBasis === FinanceConstants::FUND_DESIGNATION_BASIS_BOARD_DESIGNATED;
+  }
+
+  /**
+   * Donations less refunds & how many, per breakdown key - what
+   * BatchFinancialBreakdown records.
+   *
+   * @return array[]
+   *   Keyed by getBreakdownKey(), each with gl_code, is_endowment,
+   *   is_board_designated, amount (Money) & item_count.
+   */
+  public function getBreakdownTotals(array $journalRows): array {
+    $totals = [];
+    foreach ($journalRows as $row) {
+      if (!self::isRevenue($row) || empty($row['ACCT_NO'])) {
+        continue;
+      }
+      $isEndowment = (bool) $row['is_endowment'];
+      $isBoardDesignated = self::isBoardDesignatedBasis($row['fund_designation_basis'] ?? '');
+      $key = self::getBreakdownKey($row['ACCT_NO'], $isEndowment, $isBoardDesignated);
+      $totals[$key] ??= [
+        'gl_code' => (string) $row['ACCT_NO'],
+        'is_endowment' => $isEndowment,
+        'is_board_designated' => $isBoardDesignated,
+        'amount' => Money::zero($this->batch['batch_data.settlement_currency']),
+        'item_count' => 0,
+      ];
+      $totals[$key]['amount'] = $totals[$key]['amount']->plus($row['CREDIT'] ?: 0)->minus($row['DEBIT'] ?: 0);
+      $totals[$key]['item_count'] += (int) $row['item_count'];
+    }
+    return $totals;
+  }
+
+  /**
+   * Donations less refunds per breakdown key in the batch's final details
    * file - what was exported.
    *
    * @return float[]
-   *   Keyed by e.g. '43481 annual_fund'.
+   *   Keyed by getBreakdownKey().
    *
    * @throws \CRM_Core_Exception
    * @throws \League\Csv\Exception
@@ -152,7 +198,7 @@ class JournalGenerator {
       if (!in_array($row['type'], $revenueTypes, TRUE) || empty($row['journal:ACCT_NO'])) {
         continue;
       }
-      $key = $row['journal:ACCT_NO'] . ' ' . ($row['is_endowment'] ? 'endowment_fund' : 'annual_fund');
+      $key = self::getBreakdownKey($row['journal:ACCT_NO'], (bool) $row['is_endowment'], self::isBoardDesignatedBasis($row['fund_designation_basis'] ?? ''));
       $totals[$key] = ($totals[$key] ?? 0) + (float) $row['CREDIT'] - (float) $row['DEBIT'];
     }
     return $totals;
@@ -163,7 +209,7 @@ class JournalGenerator {
    * final details file, & the contribution's donations less refunds there.
    *
    * @return array[]
-   *   Keyed by contribution id, each with 'account' (e.g. '43481 annual_fund')
+   *   Keyed by contribution id, each with 'account' (its getBreakdownKey())
    *   & 'amount'.
    *
    * @throws \CRM_Core_Exception
@@ -177,7 +223,7 @@ class JournalGenerator {
         continue;
       }
       $contributionID = $row['contribution_id'];
-      $accounts[$contributionID]['account'] = $row['journal:ACCT_NO'] . ' ' . ($row['is_endowment'] ? 'endowment_fund' : 'annual_fund');
+      $accounts[$contributionID]['account'] = self::getBreakdownKey($row['journal:ACCT_NO'], (bool) $row['is_endowment'], self::isBoardDesignatedBasis($row['fund_designation_basis'] ?? ''));
       $accounts[$contributionID]['amount'] = ($accounts[$contributionID]['amount'] ?? 0) + (float) $row['CREDIT'] - (float) $row['DEBIT'];
     }
     return $accounts;
@@ -292,12 +338,17 @@ class JournalGenerator {
     }
     $reader = Reader::from($file);
     $reader->setHeaderOffset(0);
-    $exported = self::getComparableRowsByContribution(iterator_to_array($reader->getRecords(), FALSE));
+    $fields = ['type', 'journal:ACCT_NO', 'is_endowment', 'DEBIT', 'CREDIT'];
+    // Details files from before fund_designation_basis was added don't have it.
+    if (in_array('fund_designation_basis', $reader->getHeader(), TRUE)) {
+      $fields[] = 'fund_designation_basis';
+    }
+    $exported = self::getComparableRowsByContribution(iterator_to_array($reader->getRecords(), FALSE), $fields);
     $currentRows = [];
     foreach ($this->getDetailData($this->getRenderedSql()) as $row) {
       $currentRows[] = self::reOrderFields($row);
     }
-    $current = self::getComparableRowsByContribution($currentRows);
+    $current = self::getComparableRowsByContribution($currentRows, $fields);
     $changes = [];
     foreach (array_keys($exported + $current) as $contributionID) {
       if (($exported[$contributionID] ?? []) !== ($current[$contributionID] ?? [])) {
@@ -315,8 +366,7 @@ class JournalGenerator {
    * contribution's settled_* fields, which also pick up e.g. a refund
    * settled later in another batch.
    */
-  private static function getComparableRowsByContribution(array $rows): array {
-    $fields = ['type', 'journal:ACCT_NO', 'is_endowment', 'DEBIT', 'CREDIT'];
+  private static function getComparableRowsByContribution(array $rows, array $fields): array {
     $byContribution = [];
     foreach ($rows as $row) {
       $comparable = [];
@@ -368,6 +418,7 @@ class JournalGenerator {
     $gatewayLevelTrxnIncludeClause = ' AND ' . $this->getGatewayLevelTrxnIncludeClause();
     $endowmentFinancialType = \CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'financial_type_id', 'Endowment Gift');
     $feeAccountCodeClause = $this->getFeeAccountCode();
+    $fundDesignationBasisClause = $this->getFundDesignationBasisClause();
 
     return "SELECT
     CONCAT('Contribution Revenue ', '{$dateDescription}') as DESCRIPTION,
@@ -379,6 +430,7 @@ class JournalGenerator {
     s.settlement_currency as CURRENCY,
     '' as GLENTRY_PROJECTID,
     IF(c.financial_type_id = $endowmentFinancialType , 1, 0) as is_endowment,
+    $fundDesignationBasisClause as fund_designation_basis,
     COUNT(*) as item_count,
     'donation' as row_type,
     $restrictionsClause as GLDIMFUNDING
@@ -388,7 +440,7 @@ FROM civicrm_value_contribution_settlement s
 WHERE (%1 = s.settlement_batch_reference)
   AND (COALESCE(settled_donation_amount, 0) <> 0)
   AND is_template = 0
-GROUP BY gift.gl_code, CASE WHEN c.financial_type_id = $endowmentFinancialType THEN 1 ELSE 0 END
+GROUP BY gift.gl_code, CASE WHEN c.financial_type_id = $endowmentFinancialType THEN 1 ELSE 0 END, fund_designation_basis
 
 UNION ALL
   SELECT
@@ -402,6 +454,7 @@ UNION ALL
     s.settlement_currency as CURRENCY,
     '' as GLENTRY_PROJECTID,
     IF(c.financial_type_id = $endowmentFinancialType , 1, 0) as is_endowment,
+    $fundDesignationBasisClause as fund_designation_basis,
     COUNT(*) as item_count,
     'refund' as row_type,
     $restrictionsClause as GLDIMFUNDING
@@ -411,7 +464,7 @@ FROM civicrm_value_contribution_settlement s
 WHERE (%1 = s.settlement_batch_reversal_reference)
   AND (COALESCE(settled_reversal_amount, 0) <> 0)
   AND is_template = 0
-GROUP BY gift.gl_code, CASE WHEN c.financial_type_id = $endowmentFinancialType THEN 1 ELSE 0 END
+GROUP BY gift.gl_code, CASE WHEN c.financial_type_id = $endowmentFinancialType THEN 1 ELSE 0 END, fund_designation_basis
 
 UNION ALL
 
@@ -428,6 +481,7 @@ SELECT
     s.settlement_currency as CURRENCY,
     IF(c.financial_type_id =  $endowmentFinancialType , 'FR-EI-EN', '') as GLENTRY_PROJECTID,
     IF(c.financial_type_id =  $endowmentFinancialType , 1, 0) as is_endowment,
+    '' as fund_designation_basis,
     COUNT(*) as item_count,
     'donation_fee' as row_type,
     $unrestricted as GLDIMFUNDING
@@ -455,6 +509,7 @@ SELECT
     s.settlement_currency as CURRENCY,
     IF(c.financial_type_id =  $endowmentFinancialType , 'FR-EI-EN', '') as GLENTRY_PROJECTID,
     IF(c.financial_type_id =  $endowmentFinancialType , 1, 0) as is_endowment,
+    '' as fund_designation_basis,
     COUNT(*) as item_count,
     'donation_fee' as row_type,
     $unrestricted as GLDIMFUNDING
@@ -482,6 +537,7 @@ SELECT
     s.settlement_currency as CURRENCY,
     '' as GLENTRY_PROJECTID,
     0 as is_endowment,
+    '' as fund_designation_basis,
     COUNT(*) as item_count,
     'invoice_fee' as row_type,
     $unrestricted as GLDIMFUNDING
@@ -509,6 +565,7 @@ SELECT
     s.settlement_currency as CURRENCY,
     '' as GLENTRY_PROJECTID,
     0 as is_endowment,
+    '' as fund_designation_basis,
     COUNT(*) as item_count,
     'adjustment' as row_type,
     $unrestricted as GLDIMFUNDING
@@ -573,23 +630,40 @@ GROUP BY s.settlement_batch_reference
   }
 
   /**
+   * A contribution's fund_designation_basis - see FinanceConstants.
+   *
+   * The same rule as getFundDesignationBasisClause(), for one contribution.
+   */
+  public static function getFundDesignationBasis(bool $isEndowmentGift, ?string $glCode, ?string $donorSpecified): string {
+    if ((string) $donorSpecified !== '') {
+      return FinanceConstants::FUND_DESIGNATION_BASIS_DONOR_SPECIFIED;
+    }
+    if ($isEndowmentGift && $glCode === 'GL' . FinanceConstants::GL_PLANNED_GIFTS) {
+      return FinanceConstants::FUND_DESIGNATION_BASIS_BOARD_DESIGNATED;
+    }
+    return '';
+  }
+
+  /**
+   * The row's fund_designation_basis - see getFundDesignationBasis().
+   *
+   * An empty Donor Specified is NULL or '' - neither is <> ''.
+   */
+  private function getFundDesignationBasisClause(): string {
+    $endowmentFinancialType = array_column(\Civi::entity('Contribution')->getOptions('financial_type_id'), 'id', 'name')['Endowment Gift'];
+    return "CASE
+      WHEN gift.donor_specified_340 <> '' THEN '" . FinanceConstants::FUND_DESIGNATION_BASIS_DONOR_SPECIFIED . "'
+      WHEN c.financial_type_id = $endowmentFinancialType AND gift.gl_code = 'GL" . FinanceConstants::GL_PLANNED_GIFTS . "' THEN '" . FinanceConstants::FUND_DESIGNATION_BASIS_BOARD_DESIGNATED . "'
+      ELSE '' END";
+  }
+
+  /**
    * Is the row coded to a major gifts account?
    *
    * Note getGLCodeClause()
    */
   private function getIsMajorGift(): string {
     return $this->getGLCodeClause() . ' IN (' . implode(', ', FinanceConstants::GL_MAJOR_GIFTS_ACCOUNTS) . ')';
-  }
-
-  /**
-   * Is the row's revenue restricted funding?
-   *
-   * We calculate this off a combination of the gl_code and whether it is intended
-   * for the endowment.
-   */
-  private function getIsRestrictedGift(): string {
-    $endowmentFinancialType = \CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'financial_type_id', 'Endowment Gift');
-    return '(c.financial_type_id = ' . $endowmentFinancialType . ' OR ' . $this->getGLCodeClause() . ' = ' . FinanceConstants::GL_MAJOR_GIFTS_RESTRICTED . ')';
   }
 
   /**
@@ -620,10 +694,15 @@ GROUP BY s.settlement_batch_reference
   }
 
   /**
-   * @return string
+   * GLDIMFUNDING for a revenue row of the batch's own journal - as
+   * FinanceConstants::getFunding(): all revenue in the endowment, only GL43428
+   * in the foundation.
    */
   private function getRestrictionsClause(): string {
-    return 'IF(' . $this->getIsRestrictedGift() . ", '" . FinanceConstants::FUNDING_TEMPORARILY_RESTRICTED . "', '" . FinanceConstants::FUNDING_UNRESTRICTED . "')";
+    $isRestricted = $this->isEndowmentGateway()
+      ? $this->getGLCodeClause() . ' BETWEEN 43000 AND 43999'
+      : $this->getGLCodeClause() . ' = ' . FinanceConstants::GL_MAJOR_GIFTS_RESTRICTED;
+    return 'IF(' . $isRestricted . ", '" . FinanceConstants::FUNDING_TEMPORARILY_RESTRICTED . "', '" . FinanceConstants::FUNDING_UNRESTRICTED . "')";
   }
 
   /**
@@ -747,19 +826,80 @@ GROUP BY s.settlement_batch_reference
   }
 
   /**
-   * The batch's journal files on disk - the primary journal & any transfer
-   * pair - as drafts or final files.
+   * The batch's journal files on disk, as drafts or final files. e.g. for
+   * adyen_1235_USD there will be a primary journal file and other types as
+   * relevant.
+   *
+   * [
+   *   'journal_file' => [
+   *     'file' => '/path/adyen_1235_USD_primary_journal.csv',
+   *     'is_journal' => TRUE,
+   *     'instance' => 'foundation',
+   *     'suffix' => '',
+   *     'journal_type' => 'primary_journal',
+   *   ],
+   *   // As relevant from the list below.
+   *   'journal_foundation_to_endowment' => [...],
+   *   'journal_endowment_from_foundation' => [...],
+   *   'journal_foundation_board_designated' => [...],
+   *   'journal_endowment_board_designated' => [...],
+   * ]
    *
    * @throws \CRM_Core_Exception
    */
   public function getJournalFiles(bool $isDraft = FALSE): array {
     $journalFiles = ['journal_file' => $this->getPrimaryJournalFile($isDraft)];
-    foreach ($this->getTransferJournalFiles($isDraft) as $key => $transferFile) {
-      if (file_exists($transferFile['file'])) {
-        $journalFiles[$key] = $transferFile;
+    foreach ($this->getTransferJournalFiles($isDraft) + $this->getBoardDesignatedJournalFiles($isDraft) as $key => $file) {
+      if (file_exists($file['file'])) {
+        $journalFiles[$key] = $file;
       }
     }
     return $journalFiles;
+  }
+
+  /**
+   * The pair of journal files for board designated gifts on an endowment
+   * gateway - see BoardDesignationJournalWriter.
+   */
+  public function getBoardDesignatedJournalFiles(bool $isDraft = FALSE): array {
+    $files = [];
+    foreach (['foundation', 'endowment'] as $instance) {
+      $journalType = $instance . '_board_designated';
+      $files['journal_' . $journalType] = ['file' => $this->getFilePath($journalType, $isDraft), 'is_journal' => TRUE, 'instance' => $instance, 'suffix' => 'b', 'journal_type' => $journalType];
+    }
+    return $files;
+  }
+
+  /**
+   * @throws \CRM_Core_Exception
+   * @throws \League\Csv\Exception
+   */
+  public function getBoardDesignationJournalWriter(): BoardDesignationJournalWriter {
+    return new BoardDesignationJournalWriter(
+      $this->getJournalTypeWriter('foundation_board_designated'),
+      $this->getJournalTypeWriter('endowment_board_designated'),
+      $this->getGatewayAccount()
+    );
+  }
+
+  /**
+   * The draft journal csv for a journal type, created once.
+   *
+   * @throws \League\Csv\Exception
+   */
+  private function getJournalTypeWriter(string $journalType): Writer {
+    if (!isset($this->writers[$journalType])) {
+      $this->writers[$journalType] = self::createJournalCsvWriter($this->getFilePath($journalType, TRUE));
+    }
+    return $this->writers[$journalType];
+  }
+
+  /**
+   * Is the row board designated revenue - see FinanceConstants.
+   */
+  public static function isBoardDesignated(array $row): bool {
+    return ($row['fund_designation_basis'] ?? '') === FinanceConstants::FUND_DESIGNATION_BASIS_BOARD_DESIGNATED
+      && in_array($row['row_type'], ['donation', 'refund'], TRUE);
   }
 
   /**
@@ -852,8 +992,8 @@ GROUP BY s.settlement_batch_reference
   public function deleteFiles(): void {
     foreach ([TRUE, FALSE] as $isDraft) {
       $files = [$this->getFilePath('primary_journal', $isDraft), $this->getFilePath('details', $isDraft)];
-      foreach ($this->getTransferJournalFiles($isDraft) as $transferFile) {
-        $files[] = $transferFile['file'];
+      foreach ($this->getTransferJournalFiles($isDraft) + $this->getBoardDesignatedJournalFiles($isDraft) as $journalFile) {
+        $files[] = $journalFile['file'];
       }
       foreach ($files as $file) {
         if (file_exists($file) && !unlink($file)) {

@@ -127,12 +127,43 @@ final class FinanceConstants {
   const GL_MAJOR_GIFTS_RESTRICTED = 43428;
 
   /**
+   * Planned Gifts (bequests, retirement checks).
+   */
+  const int GL_PLANNED_GIFTS = 43461;
+
+  /**
+   * Why a contribution's money is in its fund - its fund_designation_basis.
+   *
+   * Donor specified: Gift_Data.Donor_Specified is set. Board designated: a
+   * planned gift for the endowment that the donor didn't specify, so the
+   * board's Remit of Planned Gifts resolution put it there. Otherwise blank.
+   */
+  const string FUND_DESIGNATION_BASIS_DONOR_SPECIFIED = 'donor_specified';
+  const string FUND_DESIGNATION_BASIS_BOARD_DESIGNATED = 'board_designated';
+
+  /**
+   * Gift_Data.Donor_Specified values.
+   */
+  const string DONOR_SPECIFIED_ENDOWMENT_FUND = '1';
+  const string DONOR_SPECIFIED_FOUNDATION = '2';
+
+  /**
+   * Board designated planned gifts: the foundation grants the revenue to the
+   * endowment (Grant Expense), which holds it as Board Designated donations.
+   */
+  const int GL_GRANT_EXPENSE = 60333;
+  const int GL_BOARD_DESIGNATED = 43433;
+
+  /**
+   * DEPT_ID on the board designated Grant Expense & payable lines - for now,
+   * until Finance confirms it.
+   */
+  const string BOARD_DESIGNATED_DEPT_ID = 'CC-1004';
+
+  /**
    * Intacct nsp::funding dimension keys, by GLDIMFUNDING label.
    *
-   * Same in both instances - see FinanceIntegration.getFields. Per Finance
-   * only revenue (43xxx) lines are ever restricted - an endowment gift's in
-   * both instances, & a restricted gift's. Fee, cash, balancing & transfer
-   * (27375 / 11110) lines are always Unrestricted.
+   * Same in both instances - see FinanceIntegration.getFields & getFunding().
    */
   const array FUNDING_DIMENSION_KEYS = [
     self::FUNDING_TEMPORARILY_RESTRICTED => 10002,
@@ -192,5 +223,27 @@ final class FinanceConstants {
     'cck' => 60931,
     'cckendowment' => 60932,
   ];
+
+  /**
+   * A line's GLDIMFUNDING.
+   *
+   * Per Finance only revenue (43xxx) is restricted: all of it in the
+   * endowment, but in the foundation only a gift coded restricted (GL43428),
+   * which Accounting instructs Advancement to do a couple of times a year
+   * (e.g. a grant for a specific project). Fee, cash, balancing, transfer
+   * (27375 / 11110) & Grant Expense lines are always Unrestricted.
+   */
+  public static function getFunding(int $account, bool $isEndowmentEntity): string {
+    return self::isIncomeAccount($account) && ($isEndowmentEntity || $account === self::GL_MAJOR_GIFTS_RESTRICTED)
+      ? self::FUNDING_TEMPORARILY_RESTRICTED : self::FUNDING_UNRESTRICTED;
+  }
+
+  /**
+   * Is the GL account an income (43xxx) account - the only kind that can be
+   * restricted, see getFunding().
+   */
+  public static function isIncomeAccount(int $account): bool {
+    return $account >= 43000 && $account <= 43999;
+  }
 
 }
