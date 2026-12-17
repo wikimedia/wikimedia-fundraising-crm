@@ -56,6 +56,7 @@ h1 { font-family: var(--display); font-weight: 600; font-size: 1.75rem; margin: 
 .card .id { font-family: var(--mono); font-size: .75rem; color: var(--muted); margin-right: 8px; text-decoration: none; }
 .card .copy { font: inherit; font-size: .75rem; color: var(--muted); background: none; border: 0; padding: 0; margin-left: 8px; cursor: pointer; text-decoration: underline; }
 .card .copy:hover { color: var(--accent); }
+.card .explainer { margin: -6px 0 0; color: var(--muted); font-size: .875rem; max-width: 72ch; }
 .journal { display: grid; gap: 6px; min-width: 0; }
 .jhead { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
 .jhead strong { font-weight: 600; }
@@ -90,7 +91,7 @@ details ul { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; max-w
 <div class="wrap">
   <header>
     <h1>Intacct journals</h1>
-    <p class="lede">Every example is one $10.00 USD gift settled /*SETTLEMENT_DATE*/.</p>
+    <p class="lede">Each example is one $10.00 USD gift settled /*SETTLEMENT_DATE*/ unless its note says otherwise.</p>
     <p class="links"><a href="#tech-notes">Tech notes</a></p>
   </header>
 
@@ -127,12 +128,16 @@ details ul { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; max-w
 const SCENARIOS = /*SCENARIOS*/;
 const INTENTS = { foundation: 'Foundation', donor_specified: 'Endowment, donor specified', board_designated: 'Endowment, board designated' };
 const ACCOUNTS = { '43481': '43481 Online', '43485': '43485 Major gifts', '43428': '43428 Major gifts restricted', '43461': '43461 Planned gifts' };
-const DEPOSITS = { Foundation: 'Foundation (Adyen)', Endowment: 'Endowment (wire)' };
+const DEPOSITS = { Foundation: 'Foundation', Endowment: 'Endowment' };
+const VIAS = { Adyen: 'Adyen', Wire: 'Wire', CCK: 'CC&K' };
+const CURRENCIES = { USD: 'USD', EUR: 'EUR' };
 const ACCOUNT_NAMES = /*ACCOUNT_NAMES*/;
-const state = { event: 'donation', deposit: 'Foundation', intent: 'board_designated', acct: 'any',
+const state = { event: 'donation', deposit: 'Foundation', via: 'any', currency: 'any', intent: 'board_designated', acct: 'any',
   cDeposit: 'Foundation', fromIntent: 'donor_specified', fromAcct: '43481', toIntent: 'donor_specified', toAcct: '43461' };
 const DONATION_FIELDS = [
   { key: 'deposit', param: 'deposit', label: 'Deposited to', options: DEPOSITS, get: s => s.deposit },
+  { key: 'via', param: 'via', label: 'Via', options: VIAS, get: s => s.via },
+  { key: 'currency', param: 'currency', label: 'Currency', options: CURRENCIES, get: s => s.currency },
   { key: 'intent', param: 'destination', label: 'Intended for', options: INTENTS, get: s => s.before.intent },
   { key: 'acct', param: 'account', label: 'Account', options: ACCOUNTS, get: s => s.before.acct },
 ];
@@ -185,7 +190,7 @@ function renderFilters() {
         b.type = 'button'; b.className = 'chip'; b.id = `chip-${f.key}-${value}`;
         b.setAttribute('aria-pressed', String(state[f.key] === value));
         b.classList.toggle('none', n === 0);
-        b.innerHTML = `${text}<span class="n">${n}</span>`;
+        b.innerHTML = `${esc(text)}<span class="n">${n}</span>`;
         b.addEventListener('click', () => { choose(f.key, value); render(); });
         chips.append(b);
       }
@@ -197,9 +202,9 @@ function renderFilters() {
 
 function describe(s) {
   if (s.event === 'donation') {
-    return `${s.gift}, deposited to the ${s.deposit}`;
+    return `${s.gift}, deposited to the ${s.deposit} via ${VIAS[s.via]}${s.currency === 'USD' ? '' : ` in ${s.currency}`}`;
   }
-  return `${s.gift}, deposited to the ${s.deposit}, corrected to ${s.after_gift.charAt(0).toLowerCase() + s.after_gift.slice(1)}`;
+  return `${s.gift}, deposited to the ${s.deposit} via ${VIAS[s.via]}, corrected to ${s.after_gift.charAt(0).toLowerCase() + s.after_gift.slice(1)}`;
 }
 
 function renderJournals(journals) {
@@ -207,12 +212,12 @@ function renderJournals(journals) {
     <div class="journal">
       <div class="jhead"><span class="entity ${j.loc === '100-WMF' ? 'wmf' : 'end'}">${j.loc}</span><strong>${esc(j.label)}</strong><span class="file">file: ${j.type}${j.suffix ? ', suffix ' + j.suffix : ''}</span></div>
       <div class="scroll"><table>
-        <thead><tr><th>Account</th><th style="text-align:right">Debit</th><th style="text-align:right">Credit</th><th>DEPT_ID</th><th>GLDIMFUNDING</th><th>Memo</th><th>Vendor</th></tr></thead>
+        <thead><tr><th>Account</th><th style="text-align:right">Debit</th><th style="text-align:right">Credit</th><th>DEPT_ID</th><th>GLDIMFUNDING</th><th>EXCH_RATE_DATE</th><th>Memo</th><th>Vendor</th></tr></thead>
         <tbody>${j.lines.map(l => `
           <tr class="${l.funding === 'Temporarily Restricted' ? 'tr' : ''}">
             <td class="acct">${l.acct}<span>${esc(ACCOUNT_NAMES[l.acct] || '')}</span></td>
             <td class="num">${fmt(l.dr)}</td><td class="num">${fmt(l.cr)}</td>
-            <td class="dept">${l.dept}</td><td class="funding">${l.funding}</td>
+            <td class="dept">${l.dept}</td><td class="funding">${l.funding}</td><td class="dept">${l.exch}</td>
             <td class="memo">${esc(l.memo)}</td><td class="dept">${l.vendor}</td>
           </tr>`).join('')}</tbody>
       </table></div>
@@ -232,7 +237,7 @@ function renderCard(s) {
     body = section('1. Original journals', 'As the gift was first journalled.', renderJournals(s.original));
     body += section('2. Correction', 'Journals generated by the update.', renderJournals(s.net));
   }
-  return `<article class="card"><h2><a class="id" href="#${s.id}" title="Link to this scenario">${s.id}</a>${esc(describe(s))}<button type="button" class="copy" data-link="${esc(scenarioLink(s))}">Copy link</button></h2>${body}</article>`;
+  return `<article class="card"><h2><a class="id" href="#${s.id}" title="Link to this scenario">${s.id}</a>${esc(describe(s))}<button type="button" class="copy" data-link="${esc(scenarioLink(s))}">Copy link</button></h2>${s.note ? `<p class="explainer">${esc(s.note)}</p>` : ''}${body}</article>`;
 }
 
 function fmt(v) { return v ? Number(v).toFixed(2) : ''; }

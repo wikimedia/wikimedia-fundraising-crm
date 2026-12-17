@@ -12,6 +12,7 @@ use Civi\WMFEnvironmentTrait;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\TestCase;
 
@@ -158,6 +159,41 @@ class PushJournalTest extends TestCase implements HeadlessInterface {
       ->setJournalFile($this->journalFile)
       ->setBatchName(self::BATCH_NAME)
       ->execute();
+  }
+
+  /**
+   * Each line is sent with its own EXCH_RATE_DATE - a CC&K line's can be
+   * earlier than the posting date - or the posting date where it's empty.
+   */
+  public function testLinesSendTheirOwnExchangeRateDate(): void {
+    file_put_contents($this->journalFile, "JOURNAL,DATE,DESCRIPTION,DOCUMENT,LINE_NO,ACCT_NO,CURRENCY,EXCH_RATE_DATE,DEBIT,CREDIT,MEMO,GLDIMFUNDING\n"
+      . "CREV,02/02/2026,Contribution Revenue,cck_1_USD,1,43461,USD,11/20/2025,0.00,30.00,Donations,Unrestricted\n"
+      . "CREV,02/02/2026,Contribution Revenue,cck_1_USD,2,11252,USD,,30.00,0.00,Donations,Unrestricted\n");
+    $this->createBatch();
+    $lines = [
+      ['id' => '1001', 'txnType' => 'Debit', 'txnAmount' => '30.00', 'currency' => ['txnCurrency' => 'USD', 'exchangeRate' => 1]],
+      ['id' => '1002', 'txnType' => 'Credit', 'txnAmount' => '30.00', 'currency' => ['txnCurrency' => 'USD', 'exchangeRate' => 1]],
+    ];
+    $requests = [];
+    $stack = HandlerStack::create(new MockHandler([
+      // Not in Intacct yet, so it's posted - then confirmed.
+      $this->jsonResponse([], ['totalCount' => 0]),
+      $this->jsonResponse(['id' => 123]),
+      $this->jsonResponse([['id' => 123, 'webURL' => 'https://example.org']], ['totalCount' => 1]),
+      $this->jsonResponse(['txnNumber' => 456, 'lines' => $lines]),
+      $this->jsonResponse($lines),
+    ]));
+    $stack->push(Middleware::history($requests));
+    Connection::setTestClient(new Client(['handler' => $stack]));
+
+    FinanceIntegration::pushJournal(FALSE)
+      ->setJournalFile($this->journalFile)
+      ->setBatchName(self::BATCH_NAME)
+      ->execute();
+
+    $posted = json_decode((string) $requests[1]['request']->getBody(), TRUE);
+    $this->assertEquals('2026-02-02', $posted['postingDate']);
+    $this->assertEquals(['2025-11-20', '2026-02-02'], array_column(array_column($posted['lines'], 'currency'), 'exchangeRateDate'));
   }
 
   private function createBatch(array $values = []): void {

@@ -73,7 +73,6 @@ class JournalGenerator {
       'DEBIT' => 0,
       'CREDIT' => 0,
       'CURRENCY' => $this->batch['batch_data.settlement_currency'],
-      'EXCH_RATE_DATE' => date('m/d/Y', strtotime($this->batch['batch_data.settlement_date'])),
       'STATE' => 'Draft',
       'GLENTRY_VENDORID' => $this->getVendorCode(),
     ]);
@@ -395,7 +394,7 @@ class JournalGenerator {
     ];
     unset($row['type'], $row['row_type'], $row['gateway'], $row['settlement_date'], $row['DESCRIPTION'], $row['MEMO'], $row['DEBIT'], $row['CREDIT'], $row['item_count']);
 
-    $glFields = ['ACCT_NO', 'LOCATION_ID', 'DEPT_ID', 'CURRENCY', 'GLDIMFUNDING', 'GL_VENDOR', 'GLENTRY_PROJECTID'];
+    $glFields = ['ACCT_NO', 'LOCATION_ID', 'DEPT_ID', 'CURRENCY', 'EXCH_RATE_DATE', 'GLDIMFUNDING', 'GL_VENDOR', 'GLENTRY_PROJECTID'];
     foreach ($glFields as $field) {
       $reordered['journal:' . $field] = $row[$field];
       unset($row[$field]);
@@ -421,6 +420,9 @@ class JournalGenerator {
     $fundDesignationBasisClause = $this->getFundDesignationBasisClause();
     // Finance's memo for interest, e.g. 'cck | 06/26/2026 | Interest' - the deposit date.
     $interestMemo = "CONCAT(SUBSTRING_INDEX(%1, '_', 1), ' | " . $this->getBatchDate() . " | Interest')";
+    $exchangeRateDateClause = $this->getExchangeRateDateClause();
+    // Reversals, invoice fees & adjustments take the batch's.
+    $batchExchangeRateDateClause = "'" . $this->getBatchDate() . "'";
 
     return "SELECT
     CONCAT('Contribution Revenue ', '{$dateDescription}') as DESCRIPTION,
@@ -431,6 +433,7 @@ class JournalGenerator {
     IF(SUM(COALESCE(settled_donation_amount, 0)) >= 0, 0, -SUM(COALESCE(settled_donation_amount, 0)))  as DEBIT,
     IF(SUM(COALESCE(settled_donation_amount, 0)) >= 0, SUM(COALESCE(settled_donation_amount, 0)), 0) as CREDIT,
     s.settlement_currency as CURRENCY,
+    $exchangeRateDateClause as EXCH_RATE_DATE,
     '' as GLENTRY_PROJECTID,
     IF(c.financial_type_id = $endowmentFinancialType , 1, 0) as is_endowment,
     $fundDesignationBasisClause as fund_designation_basis,
@@ -443,7 +446,7 @@ FROM civicrm_value_contribution_settlement s
 WHERE (%1 = s.settlement_batch_reference)
   AND (COALESCE(settled_donation_amount, 0) <> 0)
   AND is_template = 0
-GROUP BY gift.gl_code, CASE WHEN c.financial_type_id = $endowmentFinancialType THEN 1 ELSE 0 END, fund_designation_basis
+GROUP BY gift.gl_code, CASE WHEN c.financial_type_id = $endowmentFinancialType THEN 1 ELSE 0 END, fund_designation_basis, EXCH_RATE_DATE
 
 UNION ALL
   SELECT
@@ -455,6 +458,7 @@ UNION ALL
     IF (SUM(-COALESCE(settled_reversal_amount, 0)) >=0, SUM(-COALESCE(settled_reversal_amount, 0)),0) as DEBIT,
     IF (SUM(-COALESCE(settled_reversal_amount, 0)) >=0, 0, SUM(-COALESCE(settled_reversal_amount, 0)))  as CREDIT,
     s.settlement_currency as CURRENCY,
+    $batchExchangeRateDateClause as EXCH_RATE_DATE,
     '' as GLENTRY_PROJECTID,
     IF(c.financial_type_id = $endowmentFinancialType , 1, 0) as is_endowment,
     $fundDesignationBasisClause as fund_designation_basis,
@@ -467,7 +471,7 @@ FROM civicrm_value_contribution_settlement s
 WHERE (%1 = s.settlement_batch_reversal_reference)
   AND (COALESCE(settled_reversal_amount, 0) <> 0)
   AND is_template = 0
-GROUP BY gift.gl_code, CASE WHEN c.financial_type_id = $endowmentFinancialType THEN 1 ELSE 0 END, fund_designation_basis
+GROUP BY gift.gl_code, CASE WHEN c.financial_type_id = $endowmentFinancialType THEN 1 ELSE 0 END, fund_designation_basis, EXCH_RATE_DATE
 
 UNION ALL
 
@@ -482,6 +486,7 @@ SELECT
     IF (SUM(-COALESCE(settled_fee_amount, 0)) >= 0, SUM(-COALESCE(settled_fee_amount, 0)), 0) as DEBIT,
     IF (SUM(-COALESCE(settled_fee_amount, 0)) >= 0, 0, SUM(COALESCE(settled_fee_amount, 0))) as CREDIT,
     s.settlement_currency as CURRENCY,
+    $exchangeRateDateClause as EXCH_RATE_DATE,
     IF(c.financial_type_id =  $endowmentFinancialType , 'FR-EI-EN', '') as GLENTRY_PROJECTID,
     IF(c.financial_type_id =  $endowmentFinancialType , 1, 0) as is_endowment,
     '' as fund_designation_basis,
@@ -495,7 +500,7 @@ WHERE (%1 = settlement_batch_reference)
   AND ( settled_fee_amount <> 0)
   $gatewayLevelTrxnExcludeClause
   AND is_template = 0
-GROUP BY s.settlement_batch_reference, CASE WHEN c.financial_type_id = $endowmentFinancialType THEN 1 ELSE 0 END
+GROUP BY s.settlement_batch_reference, CASE WHEN c.financial_type_id = $endowmentFinancialType THEN 1 ELSE 0 END, EXCH_RATE_DATE
 
 UNION ALL
 
@@ -510,6 +515,7 @@ SELECT
     IF(SUM(-COALESCE(settled_fee_reversal_amount, 0)) >= 0, SUM(-COALESCE(settled_fee_reversal_amount, 0)), 0) as DEBIT,
     IF(SUM(-COALESCE(settled_fee_reversal_amount, 0)) >= 0, 0, SUM(COALESCE(settled_fee_reversal_amount, 0)))  as CREDIT,
     s.settlement_currency as CURRENCY,
+    $batchExchangeRateDateClause as EXCH_RATE_DATE,
     IF(c.financial_type_id =  $endowmentFinancialType , 'FR-EI-EN', '') as GLENTRY_PROJECTID,
     IF(c.financial_type_id =  $endowmentFinancialType , 1, 0) as is_endowment,
     '' as fund_designation_basis,
@@ -523,7 +529,7 @@ WHERE (%1 = settlement_batch_reversal_reference)
   AND ( settled_fee_reversal_amount <> 0)
   $gatewayLevelTrxnExcludeClause
   AND is_template = 0
-GROUP BY s.settlement_batch_reversal_reference, CASE WHEN c.financial_type_id = $endowmentFinancialType THEN 1 ELSE 0 END
+GROUP BY s.settlement_batch_reversal_reference, CASE WHEN c.financial_type_id = $endowmentFinancialType THEN 1 ELSE 0 END, EXCH_RATE_DATE
 
 UNION ALL
 -- Fee transactions part.
@@ -538,6 +544,7 @@ SELECT
     IF(SUM(COALESCE(-settled_fee_amount, 0)) >= 0, SUM(COALESCE(-settled_fee_amount, 0)),0) as DEBIT,
     IF(SUM(COALESCE(-settled_fee_amount, 0)) >= 0, 0, SUM(COALESCE(settled_fee_amount, 0)))  as CREDIT,
     s.settlement_currency as CURRENCY,
+    $batchExchangeRateDateClause as EXCH_RATE_DATE,
     '' as GLENTRY_PROJECTID,
     0 as is_endowment,
     '' as fund_designation_basis,
@@ -551,7 +558,7 @@ WHERE (%1 = settlement_batch_reference)
   AND ( settled_fee_amount <> 0)
   $gatewayLevelTrxnIncludeClause
   AND is_template = 0
-GROUP BY s.settlement_batch_reference
+GROUP BY s.settlement_batch_reference, EXCH_RATE_DATE
 UNION ALL
 -- Adjustments part.
 -- Deposit Corrections GL code 43495.
@@ -566,6 +573,7 @@ SELECT
     IF(SUM(COALESCE(-settled_fee_amount, 0)) >= 0, SUM(COALESCE(-settled_fee_amount, 0)),0) as DEBIT,
     IF(SUM(COALESCE(-settled_fee_amount, 0)) >= 0, 0, SUM(COALESCE(settled_fee_amount, 0)))  as CREDIT,
     s.settlement_currency as CURRENCY,
+    $batchExchangeRateDateClause as EXCH_RATE_DATE,
     '' as GLENTRY_PROJECTID,
     0 as is_endowment,
     '' as fund_designation_basis,
@@ -579,7 +587,7 @@ WHERE (%1 = settlement_batch_reference)
   AND ( settled_fee_amount <> 0)
   AND trxn_id LIKE 'adyen adjustment%'
   AND is_template = 0
-GROUP BY s.settlement_batch_reference
+GROUP BY s.settlement_batch_reference, EXCH_RATE_DATE
 ";
   }
 
@@ -658,6 +666,24 @@ GROUP BY s.settlement_batch_reference
       WHEN gift.donor_specified_340 <> '' THEN '" . FinanceConstants::FUND_DESIGNATION_BASIS_DONOR_SPECIFIED . "'
       WHEN c.financial_type_id = $endowmentFinancialType AND gift.gl_code = 'GL" . FinanceConstants::GL_PLANNED_GIFTS . "' THEN '" . FinanceConstants::FUND_DESIGNATION_BASIS_BOARD_DESIGNATED . "'
       ELSE '' END";
+  }
+
+  /**
+   * EXCH_RATE_DATE of a donation or its fee - in a non-USD batch of a gateway
+   * in FinanceConstants::CONTRIBUTION_DATE_EXCHANGE_RATE_GATEWAYS, the date
+   * the gift was given: its settlement date, else its receive date. Lines are
+   * grouped by it. Otherwise, & for interest, the batch's - USD needs no
+   * exchange rate.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  private function getExchangeRateDateClause(): string {
+    $batchDate = "'" . $this->getBatchDate() . "'";
+    if ($this->batch['batch_data.settlement_currency'] === 'USD'
+      || !in_array($this->getAuditGateway(), FinanceConstants::CONTRIBUTION_DATE_EXCHANGE_RATE_GATEWAYS, TRUE)) {
+      return $batchDate;
+    }
+    return "IF(gift.gl_code = 'GL" . FinanceConstants::GL_INTEREST . "', $batchDate, DATE_FORMAT(COALESCE(s.settlement_date, c.receive_date), '%m/%d/%Y'))";
   }
 
   /**

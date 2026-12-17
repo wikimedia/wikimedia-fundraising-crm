@@ -10,6 +10,7 @@ use Civi\Api4\GatewayAccount;
 use Civi\Api4\Generic\AbstractAction;
 use Civi\Api4\Generic\Result;
 use Civi\Api4\WMFAudit;
+use Civi\WMFBatch\FinanceConstants;
 use CRM_Wmf_ExtensionUtil as E;
 use League\Csv\Reader;
 
@@ -18,10 +19,11 @@ use League\Csv\Reader;
  * as docs/journal-scenarios.
  *
  * Donations: one $10 gift per gift type, deposited to the foundation (Adyen,
- * $0.40 fee) & to the endowment (wire, no fee), through GenerateBatch (dry
- * run). Corrections: between the gift types (see getCorrectionPairs()), for
- * each deposit, through GenerateAdjustmentJournals. So the docs show what the
- * code does -
+ * $0.40 fee) & to the endowment (wire, no fee), & CC&K's bequests - three
+ * gifts, two given on one date, & some interest - to each, through
+ * GenerateBatch (dry run). Corrections: between the gift types (see
+ * getCorrectionPairs()), for the Adyen & wire deposits, through
+ * GenerateAdjustmentJournals. So the docs show what the code does -
  * JournalScenariosTest fails if the committed files are out of date.
  * Regenerate them with:
  *
@@ -58,12 +60,43 @@ class GenerateJournalScenarios extends AbstractAction {
   private const string SETTLEMENT_DATE = '2026-12-10';
 
   /**
-   * Deposited to => gateway account & fee.
+   * The deposits - each its gateway account, where it's deposited, the
+   * gateway, the settlement currency, the fee per gift, the dates the gifts
+   * were given, the GL codes it takes (all when NULL) & any interest paid
+   * with them.
+   *
+   * CC&K deposits are bequests - three gifts, two given on one date & one on
+   * another, & some interest - in USD & in EUR, as non-USD CC&K donation lines
+   * other than interest take EXCH_RATE_DATE from the date given (see
+   * FinanceConstants::CONTRIBUTION_DATE_EXCHANGE_RATE_GATEWAYS).
    */
   private const array DEPOSITS = [
-    'Foundation' => ['adyen', -0.40],
-    'Endowment' => ['wireendowment', 0],
+    'adyen' => ['account' => 'adyen', 'deposit' => 'Foundation', 'via' => 'Adyen', 'currency' => 'USD', 'fee' => -0.40, 'dates' => [self::SETTLEMENT_DATE], 'gl_codes' => NULL, 'interest' => 0],
+    'wireendowment' => ['account' => 'wireendowment', 'deposit' => 'Endowment', 'via' => 'Wire', 'currency' => 'USD', 'fee' => 0, 'dates' => [self::SETTLEMENT_DATE], 'gl_codes' => NULL, 'interest' => 0],
+    'cck' => ['account' => 'cck', 'deposit' => 'Foundation', 'via' => 'CCK', 'currency' => 'USD', 'fee' => self::CCK_FEE, 'dates' => self::CCK_DATES, 'gl_codes' => self::CCK_GL_CODES, 'interest' => self::CCK_INTEREST],
+    'cckendowment' => ['account' => 'cckendowment', 'deposit' => 'Endowment', 'via' => 'CCK', 'currency' => 'USD', 'fee' => self::CCK_FEE, 'dates' => self::CCK_DATES, 'gl_codes' => self::CCK_GL_CODES, 'interest' => self::CCK_INTEREST],
+    'cck_eur' => ['account' => 'cck', 'deposit' => 'Foundation', 'via' => 'CCK', 'currency' => 'EUR', 'fee' => self::CCK_FEE, 'dates' => self::CCK_DATES, 'gl_codes' => self::CCK_GL_CODES, 'interest' => self::CCK_INTEREST],
+    'cckendowment_eur' => ['account' => 'cckendowment', 'deposit' => 'Endowment', 'via' => 'CCK', 'currency' => 'EUR', 'fee' => self::CCK_FEE, 'dates' => self::CCK_DATES, 'gl_codes' => self::CCK_GL_CODES, 'interest' => self::CCK_INTEREST],
   ];
+
+  private const array CCK_GL_CODES = ['GL43461'];
+
+  /**
+   * Interest paid with a CC&K bequest - its own contribution, coded to the
+   * entity it's deposited to.
+   */
+  private const float CCK_INTEREST = 3.00;
+
+  private const float CCK_FEE = -1.00;
+
+  private const array CCK_DATES = ['2026-11-20', '2026-11-20', '2026-12-01'];
+
+  /**
+   * The deposits corrected between the gift types - USD.
+   */
+  private const array CORRECTED_DEPOSITS = ['adyen', 'wireendowment'];
+
+  private const array VIAS = ['Adyen' => 'Adyen', 'Wire' => 'Wire', 'CCK' => 'CC&K'];
 
   /**
    * Gift types - GL code, who it's intended for & contribution values.
@@ -110,9 +143,12 @@ class GenerateJournalScenarios extends AbstractAction {
     '43428' => 'Major Gifts - Restricted',
     '43461' => 'Planned Gifts',
     '43433' => 'Board Designated',
+    '45050' => 'Interest Income',
     '11250' => 'Cash clearing (Adyen)',
-    '11252' => 'Cash clearing (wire)',
+    '11252' => 'Contributions Receivable - Offline',
     '60917' => 'Processing fees',
+    '60931' => 'CCK Fees Foundation Incurred',
+    '60932' => 'CCK Fees to Endowment',
     '27375' => 'Payable to Endowment',
     '11110' => 'Receivable from WMF',
     '60333' => 'Grant Expense',
@@ -168,24 +204,48 @@ class GenerateJournalScenarios extends AbstractAction {
    * Each deposit & gift type's batch journals.
    *
    * @return array[]
-   *   Keyed by deposit then gift type.
+   *   Keyed by deposit (see DEPOSITS) then gift type.
    *
    * @throws \CRM_Core_Exception
    */
   private function generateDonations(): array {
     $donations = [];
     $batchNumber = 0;
-    foreach (self::DEPOSITS as $deposit => [$gatewayAccount, $fee]) {
-      foreach (self::GIFTS as $gift => [$glCode, , $values]) {
+    foreach (self::DEPOSITS as $key => ['account' => $gatewayAccount, 'deposit' => $deposit, 'currency' => $currency, 'fee' => $fee, 'dates' => $dates, 'interest' => $interest]) {
+      foreach ($this->getGifts($key) as $gift) {
+        [$glCode, , $values] = self::GIFTS[$gift];
         $prefix = $gatewayAccount . '_' . self::BATCH_PREFIX . sprintf('%02d', ++$batchNumber);
-        $batchName = $prefix . '_USD';
-        $this->createContribution($batchName, $glCode, $values + ['contribution_settlement.settled_fee_amount' => $fee]);
+        $batchName = $prefix . '_' . $currency;
+        foreach ($dates as $date) {
+          $this->createContribution($batchName, $glCode, $values + [
+            'receive_date' => $date,
+            'contribution_settlement.settlement_date' => $date,
+            'contribution_settlement.settlement_currency' => $currency,
+            'contribution_settlement.settled_fee_amount' => $fee,
+          ]);
+        }
+        if ($interest) {
+          // Interest stays in the entity it's deposited to.
+          $this->createContribution($batchName, 'GL' . FinanceConstants::GL_INTEREST, [
+            'financial_type_id:name' => $deposit === 'Endowment' ? 'Endowment Gift' : 'Cash',
+            'Gift_Data.Channel' => 'Interest',
+            'receive_date' => end($dates),
+            'total_amount' => $interest,
+            'contribution_settlement.settlement_date' => end($dates),
+            'contribution_settlement.settlement_currency' => $currency,
+            'contribution_settlement.settled_donation_amount' => $interest,
+          ]);
+        }
+        $count = count($dates);
         $this->createBatch($batchName, [
           'batch_data.settlement_gateway_account_id' => GatewayAccount::get(FALSE)->addWhere('name', '=', $gatewayAccount)->execute()->single()['id'],
           'status_id:name' => 'total_verified',
+          'item_count' => $count + ($interest ? 1 : 0),
+          'batch_data.settlement_currency' => $currency,
+          'batch_data.settled_donation_amount' => 10 * $count + $interest,
           'batch_data.settled_reversal_amount' => 0,
-          'batch_data.settled_fee_amount' => $fee,
-          'batch_data.settled_net_amount' => 10 + $fee,
+          'batch_data.settled_fee_amount' => $fee * $count,
+          'batch_data.settled_net_amount' => (10 + $fee) * $count + $interest,
         ]);
         $generated = WMFAudit::generateBatch(FALSE)
           ->setBatchPrefix($prefix)
@@ -193,8 +253,8 @@ class GenerateJournalScenarios extends AbstractAction {
           ->setIsOutputCsv(TRUE)
           ->setEmailSummaryAddress('')
           ->execute()->first();
-        $donations[$deposit][$gift] = $this->readJournals($generated['csv'] ?? []);
-        if (!($generated['is_valid'] ?? TRUE) || !$donations[$deposit][$gift]) {
+        $donations[$key][$gift] = $this->readJournals($generated['csv'] ?? []);
+        if (!($generated['is_valid'] ?? TRUE) || !$donations[$key][$gift]) {
           throw new \CRM_Core_Exception("No valid journals generated for $gift deposited to the $deposit (batch $batchName)");
         }
       }
@@ -203,8 +263,24 @@ class GenerateJournalScenarios extends AbstractAction {
   }
 
   /**
+   * The gift types a deposit takes - see DEPOSITS.
+   *
+   * @return string[]
+   */
+  private function getGifts(string $key): array {
+    $glCodes = self::DEPOSITS[$key]['gl_codes'];
+    $gifts = [];
+    foreach (self::GIFTS as $gift => [$glCode]) {
+      if ($glCodes === NULL || in_array($glCode, $glCodes, TRUE)) {
+        $gifts[] = $gift;
+      }
+    }
+    return $gifts;
+  }
+
+  /**
    * Corrections between the gift types (see getCorrectionPairs()), for each
-   * deposit, & their journals.
+   * of CORRECTED_DEPOSITS, & their journals.
    *
    * @return array[]
    *   Each with an id, deposit, before & after gift types & journals.
@@ -214,11 +290,11 @@ class GenerateJournalScenarios extends AbstractAction {
   private function generateCorrections(): array {
     $corrections = [];
     $number = 0;
-    foreach (self::DEPOSITS as $deposit => [$gatewayAccount]) {
+    foreach (self::CORRECTED_DEPOSITS as $gatewayAccount) {
       // The correction's memo & vendor come from the batch it corrects.
       $originalBatch = $gatewayAccount . '_' . self::BATCH_PREFIX . '00_USD';
       $this->createBatch($originalBatch, ['status_id:name' => 'Exported', 'batch_data.settlement_gateway' => $gatewayAccount]);
-      foreach ($this->getCorrectionPairs() as [$before, $after]) {
+      foreach ($this->getCorrectionPairs($this->getGifts($gatewayAccount)) as [$before, $after]) {
         [$glCodeBefore, $intentBefore] = self::GIFTS[$before];
         [$glCodeAfter, $intentAfter] = self::GIFTS[$after];
         // The adjustment holds the coding - recoding the contribution in an
@@ -244,7 +320,7 @@ class GenerateJournalScenarios extends AbstractAction {
         }
         $corrections[] = [
           'id' => sprintf('C%02d', ++$number),
-          'deposit' => $deposit,
+          'gateway_account' => $gatewayAccount,
           'before' => $before,
           'after' => $after,
           'journals' => $this->readJournals(Batch::generateAdjustmentJournals(FALSE)->setName($reserved['batch'])->execute()->first()['csv']),
@@ -255,16 +331,18 @@ class GenerateJournalScenarios extends AbstractAction {
   }
 
   /**
-   * Every pair of gift types, except those in CORRECTION_PARTNERS - each is
-   * corrected to & from its partner only.
+   * Every pair of the gift types, except those in CORRECTION_PARTNERS - each
+   * is corrected to & from its partner only.
+   *
+   * @param string[] $gifts
    *
    * @return string[][]
    *   [before, after] gift types.
    */
-  private function getCorrectionPairs(): array {
+  private function getCorrectionPairs(array $gifts): array {
     $pairs = [];
-    foreach (array_keys(self::GIFTS) as $before) {
-      foreach (array_keys(self::GIFTS) as $after) {
+    foreach ($gifts as $before) {
+      foreach ($gifts as $after) {
         if ($before !== $after && !isset(self::CORRECTION_PARTNERS[$before]) && !isset(self::CORRECTION_PARTNERS[$after])) {
           $pairs[] = [$before, $after];
         }
@@ -350,6 +428,7 @@ class GenerateJournalScenarios extends AbstractAction {
           'cr' => (float) $row['CREDIT'] ? $row['CREDIT'] : '',
           'dept' => $row['DEPT_ID'],
           'funding' => $row['GLDIMFUNDING'],
+          'exch' => $row['EXCH_RATE_DATE'],
           'memo' => $row['MEMO'],
           'vendor' => $row['GLENTRY_VENDORID'],
         ];
@@ -372,15 +451,18 @@ class GenerateJournalScenarios extends AbstractAction {
   private function getScenarios(array $donations, array $corrections): array {
     $scenarios = [];
     $number = 0;
-    foreach (self::DEPOSITS as $deposit => $gateway) {
-      foreach (self::GIFTS as $gift => $giftSpec) {
+    foreach (self::DEPOSITS as $key => ['deposit' => $deposit, 'via' => $via, 'currency' => $currency]) {
+      foreach ($this->getGifts($key) as $gift) {
         $scenarios[] = [
           'id' => sprintf('D%02d', ++$number),
           'event' => 'donation',
           'deposit' => $deposit,
+          'via' => $via,
+          'currency' => $currency,
           'gift' => $this->getGiftLabel($gift),
+        ] + array_filter(['note' => $this->getNote($key)]) + [
           'before' => $this->getCoding($gift),
-          'journals' => $donations[$deposit][$gift],
+          'journals' => $donations[$key][$gift],
         ];
       }
     }
@@ -388,12 +470,14 @@ class GenerateJournalScenarios extends AbstractAction {
       $scenarios[] = [
         'id' => $correction['id'],
         'event' => 'correction',
-        'deposit' => $correction['deposit'],
+        'deposit' => self::DEPOSITS[$correction['gateway_account']]['deposit'],
+        'via' => self::DEPOSITS[$correction['gateway_account']]['via'],
+        'currency' => self::DEPOSITS[$correction['gateway_account']]['currency'],
         'gift' => $this->getGiftLabel($correction['before']),
         'after_gift' => $this->getGiftLabel($correction['after']),
         'before' => $this->getCoding($correction['before']),
         'after' => $this->getCoding($correction['after']),
-        'original' => $donations[$correction['deposit']][$correction['before']],
+        'original' => $donations[$correction['gateway_account']][$correction['before']],
         'net' => $correction['journals'],
       ];
     }
@@ -413,32 +497,34 @@ class GenerateJournalScenarios extends AbstractAction {
     foreach ($scenarios as $scenario) {
       if ($scenario['event'] === 'donation') {
         $donations[] = $scenario;
-        $donationLinks[$scenario['deposit']][$scenario['gift']] = '[' . $scenario['id'] . '](#' . mb_strtolower($scenario['id']) . ')';
+        $donationLinks[$scenario['deposit'] . $scenario['via'] . $scenario['currency']][$scenario['gift']] = '[' . $scenario['id'] . '](#' . mb_strtolower($scenario['id']) . ')';
       }
     }
     $md = "# Intacct journals\n\n"
       . "Generated from the journal code by `WMFAudit.generateJournalScenarios` - don't edit by hand. Regenerate with "
       . "`wmf-cv api4 WMFAudit.generateJournalScenarios isWrite=1`. [intacct_journals.html](intacct_journals.html) is the same scenarios with filters.\n\n"
       . "Every example is one \\\$10.00 USD gift settled " . date('m/d/Y', strtotime(self::SETTLEMENT_DATE))
-      . ", deposited to the Foundation (Adyen, \\\$0.40 fee) or the Endowment (wire, no fee).\n\n"
-      . "## Donations\n\n| Scenario | Deposited to | Gift | Intended for |\n|---|---|---|---|\n";
+      . ", deposited to the Foundation (Adyen, \\\$0.40 fee) or the Endowment (wire, no fee), unless its note says otherwise.\n\n"
+      . "## Donations\n\n| Scenario | Deposited to | Via | Currency | Gift | Intended for |\n|---|---|---|---|---|---|\n";
     foreach ($donations as $scenario) {
-      $md .= '| [' . $scenario['id'] . '](#' . mb_strtolower($scenario['id']) . ') | ' . $scenario['deposit'] . ' | ' . $scenario['gift'] . ' | ' . self::INTENTS[$scenario['before']['intent']] . " |\n";
+      $md .= '| [' . $scenario['id'] . '](#' . mb_strtolower($scenario['id']) . ') | ' . $scenario['deposit'] . ' | ' . self::VIAS[$scenario['via']] . ' | ' . $scenario['currency'] . ' | ' . $scenario['gift'] . ' | ' . self::INTENTS[$scenario['before']['intent']] . " |\n";
     }
     $md .= "\n## Corrections\n\n"
       . "Journals generated by the update.\n\n"
       . "| Correction | Deposited to | From | To | Original journals |\n|---|---|---|---|---|\n";
     foreach ($corrections as $correction) {
       $before = $this->getGiftLabel($correction['before']);
-      $md .= '| [' . $correction['id'] . '](#' . mb_strtolower($correction['id']) . ') | ' . $correction['deposit'] . ' | ' . $before . ' | ' . $this->getGiftLabel($correction['after']) . ' | ' . $donationLinks[$correction['deposit']][$before] . " |\n";
+      ['deposit' => $deposit, 'via' => $via, 'currency' => $currency] = self::DEPOSITS[$correction['gateway_account']];
+      $md .= '| [' . $correction['id'] . '](#' . mb_strtolower($correction['id']) . ') | ' . $deposit . ' | ' . $before . ' | ' . $this->getGiftLabel($correction['after']) . ' | ' . $donationLinks[$deposit . $via . $currency][$before] . " |\n";
     }
     $md .= "\n## Donation journals\n";
     foreach ($donations as $scenario) {
-      $md .= "\n### " . $scenario['id'] . "\n\n" . $scenario['gift'] . ', deposited to the ' . $scenario['deposit'] . ".\n" . $this->renderMarkdownJournals($scenario['journals']);
+      $md .= "\n### " . $scenario['id'] . "\n\n" . $scenario['gift'] . ', deposited to the ' . $scenario['deposit'] . ' via ' . self::VIAS[$scenario['via']] . ($scenario['currency'] === 'USD' ? '' : ' in ' . $scenario['currency']) . ".\n"
+        . (isset($scenario['note']) ? "\n" . str_replace('$', '\\$', $scenario['note']) . "\n" : '') . $this->renderMarkdownJournals($scenario['journals']);
     }
     $md .= "\n## Correction journals\n";
     foreach ($corrections as $correction) {
-      $md .= "\n### " . $correction['id'] . "\n\n" . $this->getGiftLabel($correction['before']) . ', deposited to the ' . $correction['deposit'] . ', corrected to ' . $this->getGiftLabel($correction['after']) . ".\n" . $this->renderMarkdownJournals($correction['journals']);
+      $md .= "\n### " . $correction['id'] . "\n\n" . $this->getGiftLabel($correction['before']) . ', deposited to the ' . self::DEPOSITS[$correction['gateway_account']]['deposit'] . ', corrected to ' . $this->getGiftLabel($correction['after']) . ".\n" . $this->renderMarkdownJournals($correction['journals']);
     }
     return $md;
   }
@@ -447,9 +533,9 @@ class GenerateJournalScenarios extends AbstractAction {
     $md = '';
     foreach ($journals as $journal) {
       $md .= "\n**" . $journal['loc'] . ' ' . $journal['label'] . '** (`' . $journal['type'] . '`' . ($journal['suffix'] ? ', suffix ' . $journal['suffix'] : '') . ")\n\n"
-        . "| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |\n|---|--:|--:|---|---|---|---|\n";
+        . "| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |\n|---|--:|--:|---|---|---|---|---|\n";
       foreach ($journal['lines'] as $line) {
-        $md .= '| ' . trim($line['acct'] . ' ' . (self::ACCOUNT_NAMES[$line['acct']] ?? '')) . ' | ' . $line['dr'] . ' | ' . $line['cr'] . ' | ' . $line['dept'] . ' | ' . $line['funding']
+        $md .= '| ' . trim($line['acct'] . ' ' . (self::ACCOUNT_NAMES[$line['acct']] ?? '')) . ' | ' . $line['dr'] . ' | ' . $line['cr'] . ' | ' . $line['dept'] . ' | ' . $line['funding'] . ' | ' . $line['exch']
           . ' | ' . str_replace('|', '\|', $line['memo']) . ' | ' . $line['vendor'] . " |\n";
       }
     }
@@ -472,6 +558,35 @@ class GenerateJournalScenarios extends AbstractAction {
       '/*ACCOUNT_NAMES*/' => json_encode(self::ACCOUNT_NAMES, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG),
       '/*SETTLEMENT_DATE*/' => date('m/d/Y', strtotime(self::SETTLEMENT_DATE)),
     ]);
+  }
+
+  /**
+   * An explainer for a donation that isn't the usual one $10 gift, e.g.
+   * CC&K's - NULL for the usual.
+   */
+  private function getNote(string $key): ?string {
+    ['currency' => $currency, 'dates' => $dates, 'fee' => $fee, 'interest' => $interest] = self::DEPOSITS[$key];
+    if (count($dates) === 1) {
+      return NULL;
+    }
+    $given = [];
+    foreach (array_count_values($dates) as $date => $count) {
+      $given[] = $count . ' given ' . date('m/d/Y', strtotime($date));
+    }
+    $settlementDate = date('m/d/Y', strtotime(self::SETTLEMENT_DATE));
+    $note = count($dates) . ' ' . $this->formatMoney(10, $currency) . ' gifts - ' . implode(' & ', $given) . ' - with a ' . $this->formatMoney(-$fee, $currency) . ' fee each'
+      . ($interest ? ', & ' . $this->formatMoney($interest, $currency) . ' of interest (45050)' : '') . '. ';
+    if ($currency === 'USD') {
+      return $note . "USD needs no exchange rate, so every line keeps the settlement date ($settlementDate) as EXCH_RATE_DATE & the gifts share a line.";
+    }
+    return $note . "Donation & fee lines take EXCH_RATE_DATE from the date given, so the gifts given on the same date share lines. Interest keeps the settlement date ($settlementDate).";
+  }
+
+  /**
+   * E.g. $10.00 or 10.00 EUR.
+   */
+  private function formatMoney(float $amount, string $currency): string {
+    return $currency === 'USD' ? '$' . number_format($amount, 2) : number_format($amount, 2) . ' ' . $currency;
   }
 
   /**

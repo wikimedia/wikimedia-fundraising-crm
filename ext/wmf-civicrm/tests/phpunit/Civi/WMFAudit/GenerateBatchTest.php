@@ -62,6 +62,12 @@ class GenerateBatchTest extends BaseAuditTestCase {
       ->addWhere('name', 'LIKE', 'cck_361%')
       ->execute();
     Batch::delete(FALSE)
+      ->addWhere('name', 'LIKE', 'cck_345%')
+      ->execute();
+    Batch::delete(FALSE)
+      ->addWhere('name', 'LIKE', 'adyen_360%')
+      ->execute();
+    Batch::delete(FALSE)
       ->addWhere('name', 'LIKE', 'adyen_346%')
       ->execute();
     Batch::delete(FALSE)
@@ -820,6 +826,125 @@ class GenerateBatchTest extends BaseAuditTestCase {
     $feeRows = array_values(array_filter($rows, fn($r) => str_ends_with((string) ($r['MEMO'] ?? ''), 'Donation Fees')));
     $this->assertCount(1, $feeRows, 'Expected one Donation Fees row');
     $this->assertSame('60932', (string) $feeRows[0]['ACCT_NO'], 'CCK fees on the endowment gateway account should use GL 60932');
+  }
+
+  /**
+   * In a non-USD batch, CCK donation & fee lines take EXCH_RATE_DATE from
+   * each contribution's settlement date - the date the gift was given -
+   * rather than the batch's, so gifts given on the same date share lines. A
+   * gift with no settlement date takes its receive date. Interest (& its fee) & refunds (whose settlement date is
+   * the original gift's) take the batch's - as does everything in USD, which
+   * needs no exchange rate.
+   *
+   * @dataProvider cckExchangeRateDateProvider
+   */
+  public function testCckExchangeRateDateIsTheContributionSettlementDate(string $currency, array $expected): void {
+    $prefix = 'cck_345';
+    $batchName = "{$prefix}_{$currency}";
+    $gifts = [
+      ['settlement_date' => '2026-01-05', 'amount' => 10.00],
+      ['settlement_date' => '2026-01-05', 'amount' => 15.00],
+      ['settlement_date' => '2026-01-20', 'amount' => 20.00],
+      ['settlement_date' => NULL, 'receive_date' => '2026-01-25', 'amount' => 5.00],
+      ['settlement_date' => '2026-01-05', 'amount' => 7.00, 'gl_code' => 'GL' . FinanceConstants::GL_INTEREST],
+    ];
+    foreach ($gifts as $gift) {
+      $contributionID = $this->createQueueContribution([
+        'receive_date' => $gift['receive_date'] ?? $gift['settlement_date'],
+        'total_amount' => $gift['amount'],
+        'Gift_Data.Channel' => 'Planned Giving',
+        'contribution_settlement.settlement_batch_reference' => $batchName,
+        'contribution_settlement.settled_donation_amount' => $gift['amount'],
+        'contribution_settlement.settled_fee_amount' => -1.00,
+        'contribution_settlement.settlement_currency' => $currency,
+        'contribution_settlement.settlement_date' => $gift['settlement_date'],
+      ]);
+      if (isset($gift['gl_code'])) {
+        Contribution::update(FALSE)->addWhere('id', '=', $contributionID)->addValue('Gift_Data.gl_code', $gift['gl_code'])->execute();
+      }
+    }
+    $this->createQueueContribution([
+      'Gift_Data.Channel' => 'Planned Giving',
+      'contribution_settlement.settlement_batch_reversal_reference' => $batchName,
+      'contribution_settlement.settled_reversal_amount' => -5.00,
+      'contribution_settlement.settlement_currency' => $currency,
+      'contribution_settlement.settlement_date' => '2025-06-01',
+    ]);
+    $this->createTestEntity('Batch', [
+      'name' => $batchName,
+      'batch_data.settlement_gateway_account_id' => $this->getGatewayAccountID('cck'),
+      'mode_id:name' => 'Automatic Batch',
+      'status_id:name' => 'total_verified',
+      'item_count' => 6,
+      'batch_data.settlement_currency' => $currency,
+      'batch_data.settlement_date' => '2026-02-01',
+      'batch_data.settled_donation_amount' => 57.00,
+      'batch_data.settled_reversal_amount' => -5.00,
+      'batch_data.settled_fee_amount' => -5.00,
+      'batch_data.settled_net_amount' => 47.00,
+    ], $batchName);
+
+    $batchResult = WMFAudit::generateBatch(FALSE)
+      ->setBatchPrefix($prefix)
+      ->setIsDryRun(TRUE)
+      ->setIsOutputRows(TRUE)
+      ->execute()->first();
+    $this->assertEquals(0, array_sum($batchResult['validation']), 'Batch should validate: ' . print_r($batchResult['validation'], TRUE));
+
+    $lines = [];
+    foreach ($batchResult['csv_rows'] as $row) {
+      $this->assertSame('02/01/2026', $row['DATE']);
+      $lines[] = [$row['EXCH_RATE_DATE'], $row['row_type'], (string) $row['ACCT_NO'], (float) $row['DEBIT'], (float) $row['CREDIT']];
+    }
+    sort($lines);
+    $this->assertEquals($expected, $lines);
+  }
+
+  public static function cckExchangeRateDateProvider(): array {
+    return [
+      'EUR' => ['EUR', [
+        ['01/05/2026', 'donation', '43461', 0, 25],
+        ['01/05/2026', 'donation_fee', '60931', 2, 0],
+        ['01/20/2026', 'donation', '43461', 0, 20],
+        ['01/20/2026', 'donation_fee', '60931', 1, 0],
+        ['01/25/2026', 'donation', '43461', 0, 5],
+        ['01/25/2026', 'donation_fee', '60931', 1, 0],
+        ['02/01/2026', 'donation', '45050', 0, 7],
+        ['02/01/2026', 'donation_fee', '60931', 1, 0],
+        ['02/01/2026', 'refund', '43461', 5, 0],
+      ]],
+      'USD' => ['USD', [
+        ['02/01/2026', 'donation', '43461', 0, 50],
+        ['02/01/2026', 'donation', '45050', 0, 7],
+        ['02/01/2026', 'donation_fee', '60931', 5, 0],
+        ['02/01/2026', 'refund', '43461', 5, 0],
+      ]],
+    ];
+  }
+
+  /**
+   * Other gateways' lines take the batch's settlement date, whatever the
+   * contributions' own - in a non-USD batch too.
+   */
+  public function testExchangeRateDateIsTheBatchDateForOtherGateways(): void {
+    $prefix = 'adyen_360';
+    $batchName = "{$prefix}_EUR";
+    foreach (['2026-01-05', '2026-01-20'] as $date) {
+      $this->createQueueContribution([
+        'contribution_settlement.settlement_batch_reference' => $batchName,
+        'contribution_settlement.settlement_currency' => 'EUR',
+        'contribution_settlement.settlement_date' => $date,
+      ]);
+    }
+    $this->createBatch($batchName, 'EUR', '2026-02-01', 20.00, 2);
+
+    $rows = WMFAudit::generateBatch(FALSE)
+      ->setBatchPrefix($prefix)
+      ->setIsDryRun(TRUE)
+      ->setIsOutputRows(TRUE)
+      ->execute()->first()['csv_rows'];
+    $this->assertCount(1, $rows, 'Expected one donation row');
+    $this->assertEquals(['02/01/2026'], array_values(array_unique(array_column($rows, 'EXCH_RATE_DATE'))));
   }
 
   /**

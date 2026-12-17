@@ -2,28 +2,40 @@
 
 Generated from the journal code by `WMFAudit.generateJournalScenarios` - don't edit by hand. Regenerate with `wmf-cv api4 WMFAudit.generateJournalScenarios isWrite=1`. [intacct_journals.html](intacct_journals.html) is the same scenarios with filters.
 
-Every example is one \$10.00 USD gift settled 12/10/2026, deposited to the Foundation (Adyen, \$0.40 fee) or the Endowment (wire, no fee).
+Every example is one \$10.00 USD gift settled 12/10/2026, deposited to the Foundation (Adyen, \$0.40 fee) or the Endowment (wire, no fee), unless its note says otherwise.
 
 ## Donations
 
-| Scenario | Deposited to | Gift | Intended for |
-|---|---|---|---|
-| [D01](#d01) | Foundation | Online gift (43481) | Foundation |
-| [D02](#d02) | Foundation | Major gift, unrestricted (43485) | Foundation |
-| [D03](#d03) | Foundation | Major gift, restricted (43428) | Foundation |
-| [D04](#d04) | Foundation | Endowment gift, donor specified (43481) | Endowment, donor specified |
-| [D05](#d05) | Foundation | Major gift to the Endowment, donor specified (43485) | Endowment, donor specified |
-| [D06](#d06) | Foundation | Planned gift, kept by the Foundation (43461) | Foundation |
-| [D07](#d07) | Foundation | Planned gift, donor specified for the Endowment (43461) | Endowment, donor specified |
-| [D08](#d08) | Foundation | Planned gift, board designated (43461) | Endowment, board designated |
-| [D09](#d09) | Endowment | Online gift (43481) | Foundation |
-| [D10](#d10) | Endowment | Major gift, unrestricted (43485) | Foundation |
-| [D11](#d11) | Endowment | Major gift, restricted (43428) | Foundation |
-| [D12](#d12) | Endowment | Endowment gift, donor specified (43481) | Endowment, donor specified |
-| [D13](#d13) | Endowment | Major gift to the Endowment, donor specified (43485) | Endowment, donor specified |
-| [D14](#d14) | Endowment | Planned gift, kept by the Foundation (43461) | Foundation |
-| [D15](#d15) | Endowment | Planned gift, donor specified for the Endowment (43461) | Endowment, donor specified |
-| [D16](#d16) | Endowment | Planned gift, board designated (43461) | Endowment, board designated |
+| Scenario | Deposited to | Via | Currency | Gift | Intended for |
+|---|---|---|---|---|---|
+| [D01](#d01) | Foundation | Adyen | USD | Online gift (43481) | Foundation |
+| [D02](#d02) | Foundation | Adyen | USD | Major gift, unrestricted (43485) | Foundation |
+| [D03](#d03) | Foundation | Adyen | USD | Major gift, restricted (43428) | Foundation |
+| [D04](#d04) | Foundation | Adyen | USD | Endowment gift, donor specified (43481) | Endowment, donor specified |
+| [D05](#d05) | Foundation | Adyen | USD | Major gift to the Endowment, donor specified (43485) | Endowment, donor specified |
+| [D06](#d06) | Foundation | Adyen | USD | Planned gift, kept by the Foundation (43461) | Foundation |
+| [D07](#d07) | Foundation | Adyen | USD | Planned gift, donor specified for the Endowment (43461) | Endowment, donor specified |
+| [D08](#d08) | Foundation | Adyen | USD | Planned gift, board designated (43461) | Endowment, board designated |
+| [D09](#d09) | Endowment | Wire | USD | Online gift (43481) | Foundation |
+| [D10](#d10) | Endowment | Wire | USD | Major gift, unrestricted (43485) | Foundation |
+| [D11](#d11) | Endowment | Wire | USD | Major gift, restricted (43428) | Foundation |
+| [D12](#d12) | Endowment | Wire | USD | Endowment gift, donor specified (43481) | Endowment, donor specified |
+| [D13](#d13) | Endowment | Wire | USD | Major gift to the Endowment, donor specified (43485) | Endowment, donor specified |
+| [D14](#d14) | Endowment | Wire | USD | Planned gift, kept by the Foundation (43461) | Foundation |
+| [D15](#d15) | Endowment | Wire | USD | Planned gift, donor specified for the Endowment (43461) | Endowment, donor specified |
+| [D16](#d16) | Endowment | Wire | USD | Planned gift, board designated (43461) | Endowment, board designated |
+| [D17](#d17) | Foundation | CC&K | USD | Planned gift, kept by the Foundation (43461) | Foundation |
+| [D18](#d18) | Foundation | CC&K | USD | Planned gift, donor specified for the Endowment (43461) | Endowment, donor specified |
+| [D19](#d19) | Foundation | CC&K | USD | Planned gift, board designated (43461) | Endowment, board designated |
+| [D20](#d20) | Endowment | CC&K | USD | Planned gift, kept by the Foundation (43461) | Foundation |
+| [D21](#d21) | Endowment | CC&K | USD | Planned gift, donor specified for the Endowment (43461) | Endowment, donor specified |
+| [D22](#d22) | Endowment | CC&K | USD | Planned gift, board designated (43461) | Endowment, board designated |
+| [D23](#d23) | Foundation | CC&K | EUR | Planned gift, kept by the Foundation (43461) | Foundation |
+| [D24](#d24) | Foundation | CC&K | EUR | Planned gift, donor specified for the Endowment (43461) | Endowment, donor specified |
+| [D25](#d25) | Foundation | CC&K | EUR | Planned gift, board designated (43461) | Endowment, board designated |
+| [D26](#d26) | Endowment | CC&K | EUR | Planned gift, kept by the Foundation (43461) | Foundation |
+| [D27](#d27) | Endowment | CC&K | EUR | Planned gift, donor specified for the Endowment (43461) | Endowment, donor specified |
+| [D28](#d28) | Endowment | CC&K | EUR | Planned gift, board designated (43461) | Endowment, board designated |
 
 ## Corrections
 
@@ -104,321 +116,677 @@ Journals generated by the update.
 
 ### D01
 
-Online gift (43481), deposited to the Foundation.
+Online gift (43481), deposited to the Foundation via Adyen.
 
 **100-WMF Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donations | V01670 |
-| 11250 Cash clearing (Adyen) | 10.00 |  | CC-1005 | Unrestricted | adyen \| USD \| 12/10/2026 \|  Donations | V01670 |
-| 60917 Processing fees | 0.40 |  | CC-1014 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donation Fees | V01670 |
-| 11250 Cash clearing (Adyen) |  | 0.40 | CC-1014 | Unrestricted | adyen \| USD \| 12/10/2026 \|  Donation Fees | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donations | V01670 |
+| 11250 Cash clearing (Adyen) | 10.00 |  | CC-1005 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \|  Donations | V01670 |
+| 60917 Processing fees | 0.40 |  | CC-1014 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donation Fees | V01670 |
+| 11250 Cash clearing (Adyen) |  | 0.40 | CC-1014 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \|  Donation Fees | V01670 |
 
 ### D02
 
-Major gift, unrestricted (43485), deposited to the Foundation.
+Major gift, unrestricted (43485), deposited to the Foundation via Adyen.
 
 **100-WMF Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43485 Major Gifts - Large ($10K+) & Assigned |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donations | V01670 |
-| 11250 Cash clearing (Adyen) | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \|  Donations | V01670 |
-| 60917 Processing fees | 0.40 |  | CC-1014 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donation Fees | V01670 |
-| 11250 Cash clearing (Adyen) |  | 0.40 | CC-1014 | Unrestricted | adyen \| USD \| 12/10/2026 \|  Donation Fees | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43485 Major Gifts - Large ($10K+) & Assigned |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donations | V01670 |
+| 11250 Cash clearing (Adyen) | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \|  Donations | V01670 |
+| 60917 Processing fees | 0.40 |  | CC-1014 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donation Fees | V01670 |
+| 11250 Cash clearing (Adyen) |  | 0.40 | CC-1014 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \|  Donation Fees | V01670 |
 
 ### D03
 
-Major gift, restricted (43428), deposited to the Foundation.
+Major gift, restricted (43428), deposited to the Foundation via Adyen.
 
 **100-WMF Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43428 Major Gifts - Restricted |  | 10.00 | CC-1004 | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donations | V01670 |
-| 11250 Cash clearing (Adyen) | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \|  Donations | V01670 |
-| 60917 Processing fees | 0.40 |  | CC-1014 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donation Fees | V01670 |
-| 11250 Cash clearing (Adyen) |  | 0.40 | CC-1014 | Unrestricted | adyen \| USD \| 12/10/2026 \|  Donation Fees | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43428 Major Gifts - Restricted |  | 10.00 | CC-1004 | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donations | V01670 |
+| 11250 Cash clearing (Adyen) | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \|  Donations | V01670 |
+| 60917 Processing fees | 0.40 |  | CC-1014 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donation Fees | V01670 |
+| 11250 Cash clearing (Adyen) |  | 0.40 | CC-1014 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \|  Donation Fees | V01670 |
 
 ### D04
 
-Endowment gift, donor specified (43481), deposited to the Foundation.
+Endowment gift, donor specified (43481), deposited to the Foundation via Adyen.
 
 **100-WMF Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V01670 |
-| 11250 Cash clearing (Adyen) | 10.00 |  | CC-1005 | Unrestricted | adyen \| USD \| 12/10/2026 \|  Donations Earmarked for Endowment from WMF | V01670 |
-| 60917 Processing fees | 0.40 |  | CC-1014 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donation Fees | V01670 |
-| 11250 Cash clearing (Adyen) |  | 0.40 | CC-1014 | Unrestricted | adyen \| USD \| 12/10/2026 \|  Donation Fees | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V01670 |
+| 11250 Cash clearing (Adyen) | 10.00 |  | CC-1005 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \|  Donations Earmarked for Endowment from WMF | V01670 |
+| 60917 Processing fees | 0.40 |  | CC-1014 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donation Fees | V01670 |
+| 11250 Cash clearing (Adyen) |  | 0.40 | CC-1014 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \|  Donation Fees | V01670 |
 
 **100-WMF Transfer to the Endowment** (`foundation_to_endowment`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner | 10.00 |  | CC-1005 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V01670 |
-| 27375 Payable to Endowment |  | 10.00 | CC-1005 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner | 10.00 |  | CC-1005 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V01670 |
+| 27375 Payable to Endowment |  | 10.00 | CC-1005 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V01670 |
 
 **300-END Transfer from the Foundation** (`endowment_from_foundation`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04988 |
-| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04988 |
+| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04988 |
 
 ### D05
 
-Major gift to the Endowment, donor specified (43485), deposited to the Foundation.
+Major gift to the Endowment, donor specified (43485), deposited to the Foundation via Adyen.
 
 **100-WMF Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43485 Major Gifts - Large ($10K+) & Assigned |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V01670 |
-| 11250 Cash clearing (Adyen) | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \|  Donations Earmarked for Endowment from WMF | V01670 |
-| 60917 Processing fees | 0.40 |  | CC-1014 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donation Fees | V01670 |
-| 11250 Cash clearing (Adyen) |  | 0.40 | CC-1014 | Unrestricted | adyen \| USD \| 12/10/2026 \|  Donation Fees | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43485 Major Gifts - Large ($10K+) & Assigned |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V01670 |
+| 11250 Cash clearing (Adyen) | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \|  Donations Earmarked for Endowment from WMF | V01670 |
+| 60917 Processing fees | 0.40 |  | CC-1014 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donation Fees | V01670 |
+| 11250 Cash clearing (Adyen) |  | 0.40 | CC-1014 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \|  Donation Fees | V01670 |
 
 **100-WMF Transfer to the Endowment** (`foundation_to_endowment`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43485 Major Gifts - Large ($10K+) & Assigned | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V01670 |
-| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43485 Major Gifts - Large ($10K+) & Assigned | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V01670 |
+| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V01670 |
 
 **300-END Transfer from the Foundation** (`endowment_from_foundation`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43485 Major Gifts - Large ($10K+) & Assigned |  | 10.00 |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04988 |
-| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43485 Major Gifts - Large ($10K+) & Assigned |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04988 |
+| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04988 |
 
 ### D06
 
-Planned gift, kept by the Foundation (43461), deposited to the Foundation.
+Planned gift, kept by the Foundation (43461), deposited to the Foundation via Adyen.
 
 **100-WMF Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donations | V01670 |
-| 11250 Cash clearing (Adyen) | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \|  Donations | V01670 |
-| 60917 Processing fees | 0.40 |  | CC-1014 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donation Fees | V01670 |
-| 11250 Cash clearing (Adyen) |  | 0.40 | CC-1014 | Unrestricted | adyen \| USD \| 12/10/2026 \|  Donation Fees | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donations | V01670 |
+| 11250 Cash clearing (Adyen) | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \|  Donations | V01670 |
+| 60917 Processing fees | 0.40 |  | CC-1014 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donation Fees | V01670 |
+| 11250 Cash clearing (Adyen) |  | 0.40 | CC-1014 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \|  Donation Fees | V01670 |
 
 ### D07
 
-Planned gift, donor specified for the Endowment (43461), deposited to the Foundation.
+Planned gift, donor specified for the Endowment (43461), deposited to the Foundation via Adyen.
 
 **100-WMF Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V01670 |
-| 11250 Cash clearing (Adyen) | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \|  Donations Earmarked for Endowment from WMF | V01670 |
-| 60917 Processing fees | 0.40 |  | CC-1014 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donation Fees | V01670 |
-| 11250 Cash clearing (Adyen) |  | 0.40 | CC-1014 | Unrestricted | adyen \| USD \| 12/10/2026 \|  Donation Fees | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V01670 |
+| 11250 Cash clearing (Adyen) | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \|  Donations Earmarked for Endowment from WMF | V01670 |
+| 60917 Processing fees | 0.40 |  | CC-1014 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donation Fees | V01670 |
+| 11250 Cash clearing (Adyen) |  | 0.40 | CC-1014 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \|  Donation Fees | V01670 |
 
 **100-WMF Transfer to the Endowment** (`foundation_to_endowment`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V01670 |
-| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V01670 |
+| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V01670 |
 
 **300-END Transfer from the Foundation** (`endowment_from_foundation`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04988 |
-| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04988 |
+| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04988 |
 
 ### D08
 
-Planned gift, board designated (43461), deposited to the Foundation.
+Planned gift, board designated (43461), deposited to the Foundation via Adyen.
 
 **100-WMF Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V01670 |
-| 11250 Cash clearing (Adyen) | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \|  Donations Earmarked for Endowment from WMF | V01670 |
-| 60917 Processing fees | 0.40 |  | CC-1014 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donation Fees | V01670 |
-| 11250 Cash clearing (Adyen) |  | 0.40 | CC-1014 | Unrestricted | adyen \| USD \| 12/10/2026 \|  Donation Fees | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V01670 |
+| 11250 Cash clearing (Adyen) | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \|  Donations Earmarked for Endowment from WMF | V01670 |
+| 60917 Processing fees | 0.40 |  | CC-1014 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donation Fees | V01670 |
+| 11250 Cash clearing (Adyen) |  | 0.40 | CC-1014 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \|  Donation Fees | V01670 |
 
 **100-WMF Transfer to the Endowment** (`foundation_to_endowment`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 60333 Grant Expense | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V01670 |
-| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 60333 Grant Expense | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V01670 |
+| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V01670 |
 
 **300-END Transfer from the Foundation** (`endowment_from_foundation`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43433 Board Designated |  | 10.00 |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04988 |
-| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43433 Board Designated |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04988 |
+| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04988 |
 
 ### D09
 
-Online gift (43481), deposited to the Endowment.
+Online gift (43481), deposited to the Endowment via Wire.
 
 **300-END Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
-| 11252 Cash clearing (wire) | 10.00 |  |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \|  Donations |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
+| 11252 Contributions Receivable - Offline | 10.00 |  |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \|  Donations |  |
 
 **300-END Transfer to the Foundation** (`endowment_to_foundation`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner | 10.00 |  |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
-| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
+| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
 
 **100-WMF Transfer from the Endowment** (`foundation_from_endowment`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
-| 27375 Payable to Endowment | 10.00 |  | CC-1005 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
+| 27375 Payable to Endowment | 10.00 |  | CC-1005 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
 
 ### D10
 
-Major gift, unrestricted (43485), deposited to the Endowment.
+Major gift, unrestricted (43485), deposited to the Endowment via Wire.
 
 **300-END Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43485 Major Gifts - Large ($10K+) & Assigned |  | 10.00 |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
-| 11252 Cash clearing (wire) | 10.00 |  |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \|  Donations |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43485 Major Gifts - Large ($10K+) & Assigned |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
+| 11252 Contributions Receivable - Offline | 10.00 |  |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \|  Donations |  |
 
 **300-END Transfer to the Foundation** (`endowment_to_foundation`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43485 Major Gifts - Large ($10K+) & Assigned | 10.00 |  |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
-| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43485 Major Gifts - Large ($10K+) & Assigned | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
+| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
 
 **100-WMF Transfer from the Endowment** (`foundation_from_endowment`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43485 Major Gifts - Large ($10K+) & Assigned |  | 10.00 | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
-| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43485 Major Gifts - Large ($10K+) & Assigned |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
+| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
 
 ### D11
 
-Major gift, restricted (43428), deposited to the Endowment.
+Major gift, restricted (43428), deposited to the Endowment via Wire.
 
 **300-END Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43428 Major Gifts - Restricted |  | 10.00 |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
-| 11252 Cash clearing (wire) | 10.00 |  |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \|  Donations |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43428 Major Gifts - Restricted |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
+| 11252 Contributions Receivable - Offline | 10.00 |  |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \|  Donations |  |
 
 **300-END Transfer to the Foundation** (`endowment_to_foundation`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43428 Major Gifts - Restricted | 10.00 |  |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
-| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43428 Major Gifts - Restricted | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
+| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
 
 **100-WMF Transfer from the Endowment** (`foundation_from_endowment`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43428 Major Gifts - Restricted |  | 10.00 | CC-1004 | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
-| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43428 Major Gifts - Restricted |  | 10.00 | CC-1004 | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
+| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
 
 ### D12
 
-Endowment gift, donor specified (43481), deposited to the Endowment.
+Endowment gift, donor specified (43481), deposited to the Endowment via Wire.
 
 **300-END Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF |  |
-| 11252 Cash clearing (wire) | 10.00 |  |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \|  Donations Earmarked for Endowment from WMF |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF |  |
+| 11252 Contributions Receivable - Offline | 10.00 |  |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \|  Donations Earmarked for Endowment from WMF |  |
 
 ### D13
 
-Major gift to the Endowment, donor specified (43485), deposited to the Endowment.
+Major gift to the Endowment, donor specified (43485), deposited to the Endowment via Wire.
 
 **300-END Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43485 Major Gifts - Large ($10K+) & Assigned |  | 10.00 |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF |  |
-| 11252 Cash clearing (wire) | 10.00 |  |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \|  Donations Earmarked for Endowment from WMF |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43485 Major Gifts - Large ($10K+) & Assigned |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF |  |
+| 11252 Contributions Receivable - Offline | 10.00 |  |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \|  Donations Earmarked for Endowment from WMF |  |
 
 ### D14
 
-Planned gift, kept by the Foundation (43461), deposited to the Endowment.
+Planned gift, kept by the Foundation (43461), deposited to the Endowment via Wire.
 
 **300-END Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
-| 11252 Cash clearing (wire) | 10.00 |  |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \|  Donations |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
+| 11252 Contributions Receivable - Offline | 10.00 |  |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \|  Donations |  |
 
 **300-END Transfer to the Foundation** (`endowment_to_foundation`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
-| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
+| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
 
 **100-WMF Transfer from the Endowment** (`foundation_from_endowment`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
-| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
+| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations |  |
 
 ### D15
 
-Planned gift, donor specified for the Endowment (43461), deposited to the Endowment.
+Planned gift, donor specified for the Endowment (43461), deposited to the Endowment via Wire.
 
 **300-END Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF |  |
-| 11252 Cash clearing (wire) | 10.00 |  |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \|  Donations Earmarked for Endowment from WMF |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF |  |
+| 11252 Contributions Receivable - Offline | 10.00 |  |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \|  Donations Earmarked for Endowment from WMF |  |
 
 ### D16
 
-Planned gift, board designated (43461), deposited to the Endowment.
+Planned gift, board designated (43461), deposited to the Endowment via Wire.
 
 **300-END Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF |  |
-| 11252 Cash clearing (wire) | 10.00 |  |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \|  Donations Earmarked for Endowment from WMF |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF |  |
+| 11252 Contributions Receivable - Offline | 10.00 |  |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \|  Donations Earmarked for Endowment from WMF |  |
 
 **100-WMF Board designated** (`foundation_board_designated`, suffix b)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 60333 Grant Expense | 10.00 |  | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF |  |
-| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 60333 Grant Expense | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF |  |
+| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF |  |
 
 **300-END Board designated** (`endowment_board_designated`, suffix b)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF |  |
-| 43433 Board Designated |  | 10.00 |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF |  |
+| 43433 Board Designated |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \|  Donations Earmarked for Endowment from WMF |  |
+
+### D17
+
+Planned gift, kept by the Foundation (43461), deposited to the Foundation via CC&K.
+
+3 \$10.00 gifts - 2 given 11/20/2026 & 1 given 12/01/2026 - with a \$1.00 fee each, & \$3.00 of interest (45050). USD needs no exchange rate, so every line keeps the settlement date (12/10/2026) as EXCH_RATE_DATE & the gifts share a line.
+
+**100-WMF Main journal** (`primary_journal`)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 30.00 | CC-1004 | Unrestricted | 12/10/2026 | cck \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donations | V04824 |
+| 11252 Contributions Receivable - Offline | 30.00 |  | CC-1004 | Unrestricted | 12/10/2026 | cck \| USD \| 11/20/2026 - 12/01/2026 \|  Donations | V04824 |
+| 45050 Interest Income |  | 3.00 | CC-1005 | Unrestricted | 12/10/2026 | cck \| 12/10/2026 \| Interest | V04824 |
+| 11252 Contributions Receivable - Offline | 3.00 |  | CC-1005 | Unrestricted | 12/10/2026 | cck \| 12/10/2026 \| Interest | V04824 |
+| 60931 CCK Fees Foundation Incurred | 3.00 |  | CC-1014 | Unrestricted | 12/10/2026 | cck \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donation Fees | V04824 |
+| 11252 Contributions Receivable - Offline |  | 3.00 | CC-1014 | Unrestricted | 12/10/2026 | cck \| USD \| 11/20/2026 - 12/01/2026 \|  Donation Fees | V04824 |
+
+### D18
+
+Planned gift, donor specified for the Endowment (43461), deposited to the Foundation via CC&K.
+
+3 \$10.00 gifts - 2 given 11/20/2026 & 1 given 12/01/2026 - with a \$1.00 fee each, & \$3.00 of interest (45050). USD needs no exchange rate, so every line keeps the settlement date (12/10/2026) as EXCH_RATE_DATE & the gifts share a line.
+
+**100-WMF Main journal** (`primary_journal`)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 30.00 | CC-1004 | Unrestricted | 12/10/2026 | cck \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donations Earmarked for Endowment from WMF | V04824 |
+| 11252 Contributions Receivable - Offline | 30.00 |  | CC-1004 | Unrestricted | 12/10/2026 | cck \| USD \| 11/20/2026 - 12/01/2026 \|  Donations Earmarked for Endowment from WMF | V04824 |
+| 45050 Interest Income |  | 3.00 | CC-1005 | Unrestricted | 12/10/2026 | cck \| 12/10/2026 \| Interest | V04824 |
+| 11252 Contributions Receivable - Offline | 3.00 |  | CC-1005 | Unrestricted | 12/10/2026 | cck \| 12/10/2026 \| Interest | V04824 |
+| 60931 CCK Fees Foundation Incurred | 3.00 |  | CC-1014 | Unrestricted | 12/10/2026 | cck \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donation Fees | V04824 |
+| 11252 Contributions Receivable - Offline |  | 3.00 | CC-1014 | Unrestricted | 12/10/2026 | cck \| USD \| 11/20/2026 - 12/01/2026 \|  Donation Fees | V04824 |
+
+**100-WMF Transfer to the Endowment** (`foundation_to_endowment`, suffix e)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 30.00 |  | CC-1004 | Unrestricted | 12/10/2026 | cck \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donations Earmarked for Endowment from WMF | V04824 |
+| 27375 Payable to Endowment |  | 30.00 | CC-1004 | Unrestricted | 12/10/2026 | cck \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donations Earmarked for Endowment from WMF | V04824 |
+
+**300-END Transfer from the Foundation** (`endowment_from_foundation`, suffix e)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 30.00 |  | Temporarily Restricted | 12/10/2026 | cck \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donations Earmarked for Endowment from WMF | V04983 |
+| 11110 Receivable from WMF | 30.00 |  |  | Unrestricted | 12/10/2026 | cck \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donations Earmarked for Endowment from WMF | V04983 |
+
+### D19
+
+Planned gift, board designated (43461), deposited to the Foundation via CC&K.
+
+3 \$10.00 gifts - 2 given 11/20/2026 & 1 given 12/01/2026 - with a \$1.00 fee each, & \$3.00 of interest (45050). USD needs no exchange rate, so every line keeps the settlement date (12/10/2026) as EXCH_RATE_DATE & the gifts share a line.
+
+**100-WMF Main journal** (`primary_journal`)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 30.00 | CC-1004 | Unrestricted | 12/10/2026 | cck \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donations Earmarked for Endowment from WMF | V04824 |
+| 11252 Contributions Receivable - Offline | 30.00 |  | CC-1004 | Unrestricted | 12/10/2026 | cck \| USD \| 11/20/2026 - 12/01/2026 \|  Donations Earmarked for Endowment from WMF | V04824 |
+| 45050 Interest Income |  | 3.00 | CC-1005 | Unrestricted | 12/10/2026 | cck \| 12/10/2026 \| Interest | V04824 |
+| 11252 Contributions Receivable - Offline | 3.00 |  | CC-1005 | Unrestricted | 12/10/2026 | cck \| 12/10/2026 \| Interest | V04824 |
+| 60931 CCK Fees Foundation Incurred | 3.00 |  | CC-1014 | Unrestricted | 12/10/2026 | cck \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donation Fees | V04824 |
+| 11252 Contributions Receivable - Offline |  | 3.00 | CC-1014 | Unrestricted | 12/10/2026 | cck \| USD \| 11/20/2026 - 12/01/2026 \|  Donation Fees | V04824 |
+
+**100-WMF Transfer to the Endowment** (`foundation_to_endowment`, suffix e)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 60333 Grant Expense | 30.00 |  | CC-1004 | Unrestricted | 12/10/2026 | cck \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donations Earmarked for Endowment from WMF | V04824 |
+| 27375 Payable to Endowment |  | 30.00 | CC-1004 | Unrestricted | 12/10/2026 | cck \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donations Earmarked for Endowment from WMF | V04824 |
+
+**300-END Transfer from the Foundation** (`endowment_from_foundation`, suffix e)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43433 Board Designated |  | 30.00 |  | Temporarily Restricted | 12/10/2026 | cck \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donations Earmarked for Endowment from WMF | V04983 |
+| 11110 Receivable from WMF | 30.00 |  |  | Unrestricted | 12/10/2026 | cck \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donations Earmarked for Endowment from WMF | V04983 |
+
+### D20
+
+Planned gift, kept by the Foundation (43461), deposited to the Endowment via CC&K.
+
+3 \$10.00 gifts - 2 given 11/20/2026 & 1 given 12/01/2026 - with a \$1.00 fee each, & \$3.00 of interest (45050). USD needs no exchange rate, so every line keeps the settlement date (12/10/2026) as EXCH_RATE_DATE & the gifts share a line.
+
+**300-END Main journal** (`primary_journal`)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 30.00 |  | Temporarily Restricted | 12/10/2026 | cckendowment \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donations | V04983 |
+| 11252 Contributions Receivable - Offline | 30.00 |  |  | Unrestricted | 12/10/2026 | cckendowment \| USD \| 11/20/2026 - 12/01/2026 \|  Donations | V04983 |
+| 45050 Interest Income |  | 3.00 |  | Unrestricted | 12/10/2026 | cckendowment \| 12/10/2026 \| Interest | V04983 |
+| 11252 Contributions Receivable - Offline | 3.00 |  |  | Unrestricted | 12/10/2026 | cckendowment \| 12/10/2026 \| Interest | V04983 |
+| 60932 CCK Fees to Endowment | 3.00 |  |  | Unrestricted | 12/10/2026 | cckendowment \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donation Fees | V04983 |
+| 11252 Contributions Receivable - Offline |  | 3.00 |  | Unrestricted | 12/10/2026 | cckendowment \| USD \| 11/20/2026 - 12/01/2026 \|  Donation Fees | V04983 |
+
+**300-END Transfer to the Foundation** (`endowment_to_foundation`, suffix f)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 30.00 |  |  | Temporarily Restricted | 12/10/2026 | cckendowment \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donations | V04983 |
+| 11110 Receivable from WMF |  | 30.00 |  | Unrestricted | 12/10/2026 | cckendowment \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donations | V04983 |
+
+**100-WMF Transfer from the Endowment** (`foundation_from_endowment`, suffix f)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 30.00 | CC-1004 | Unrestricted | 12/10/2026 | cckendowment \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donations | V04824 |
+| 27375 Payable to Endowment | 30.00 |  | CC-1004 | Unrestricted | 12/10/2026 | cckendowment \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donations | V04824 |
+
+### D21
+
+Planned gift, donor specified for the Endowment (43461), deposited to the Endowment via CC&K.
+
+3 \$10.00 gifts - 2 given 11/20/2026 & 1 given 12/01/2026 - with a \$1.00 fee each, & \$3.00 of interest (45050). USD needs no exchange rate, so every line keeps the settlement date (12/10/2026) as EXCH_RATE_DATE & the gifts share a line.
+
+**300-END Main journal** (`primary_journal`)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 30.00 |  | Temporarily Restricted | 12/10/2026 | cckendowment \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donations Earmarked for Endowment from WMF | V04983 |
+| 11252 Contributions Receivable - Offline | 30.00 |  |  | Unrestricted | 12/10/2026 | cckendowment \| USD \| 11/20/2026 - 12/01/2026 \|  Donations Earmarked for Endowment from WMF | V04983 |
+| 45050 Interest Income |  | 3.00 |  | Unrestricted | 12/10/2026 | cckendowment \| 12/10/2026 \| Interest | V04983 |
+| 11252 Contributions Receivable - Offline | 3.00 |  |  | Unrestricted | 12/10/2026 | cckendowment \| 12/10/2026 \| Interest | V04983 |
+| 60932 CCK Fees to Endowment | 3.00 |  |  | Unrestricted | 12/10/2026 | cckendowment \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donation Fees | V04983 |
+| 11252 Contributions Receivable - Offline |  | 3.00 |  | Unrestricted | 12/10/2026 | cckendowment \| USD \| 11/20/2026 - 12/01/2026 \|  Donation Fees | V04983 |
+
+### D22
+
+Planned gift, board designated (43461), deposited to the Endowment via CC&K.
+
+3 \$10.00 gifts - 2 given 11/20/2026 & 1 given 12/01/2026 - with a \$1.00 fee each, & \$3.00 of interest (45050). USD needs no exchange rate, so every line keeps the settlement date (12/10/2026) as EXCH_RATE_DATE & the gifts share a line.
+
+**300-END Main journal** (`primary_journal`)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 30.00 |  | Temporarily Restricted | 12/10/2026 | cckendowment \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donations Earmarked for Endowment from WMF | V04983 |
+| 11252 Contributions Receivable - Offline | 30.00 |  |  | Unrestricted | 12/10/2026 | cckendowment \| USD \| 11/20/2026 - 12/01/2026 \|  Donations Earmarked for Endowment from WMF | V04983 |
+| 45050 Interest Income |  | 3.00 |  | Unrestricted | 12/10/2026 | cckendowment \| 12/10/2026 \| Interest | V04983 |
+| 11252 Contributions Receivable - Offline | 3.00 |  |  | Unrestricted | 12/10/2026 | cckendowment \| 12/10/2026 \| Interest | V04983 |
+| 60932 CCK Fees to Endowment | 3.00 |  |  | Unrestricted | 12/10/2026 | cckendowment \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donation Fees | V04983 |
+| 11252 Contributions Receivable - Offline |  | 3.00 |  | Unrestricted | 12/10/2026 | cckendowment \| USD \| 11/20/2026 - 12/01/2026 \|  Donation Fees | V04983 |
+
+**100-WMF Board designated** (`foundation_board_designated`, suffix b)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 60333 Grant Expense | 30.00 |  | CC-1004 | Unrestricted | 12/10/2026 | cckendowment \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donations Earmarked for Endowment from WMF | V04824 |
+| 43461 Planned Gifts |  | 30.00 | CC-1004 | Unrestricted | 12/10/2026 | cckendowment \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donations Earmarked for Endowment from WMF | V04824 |
+
+**300-END Board designated** (`endowment_board_designated`, suffix b)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 30.00 |  |  | Temporarily Restricted | 12/10/2026 | cckendowment \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donations Earmarked for Endowment from WMF | V04983 |
+| 43433 Board Designated |  | 30.00 |  | Temporarily Restricted | 12/10/2026 | cckendowment \| USD \| 11/20/2026 - 12/01/2026 \| 3 \|  Donations Earmarked for Endowment from WMF | V04983 |
+
+### D23
+
+Planned gift, kept by the Foundation (43461), deposited to the Foundation via CC&K in EUR.
+
+3 10.00 EUR gifts - 2 given 11/20/2026 & 1 given 12/01/2026 - with a 1.00 EUR fee each, & 3.00 EUR of interest (45050). Donation & fee lines take EXCH_RATE_DATE from the date given, so the gifts given on the same date share lines. Interest keeps the settlement date (12/10/2026).
+
+**100-WMF Main journal** (`primary_journal`)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 20.00 | CC-1004 | Unrestricted | 11/20/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donations | V04824 |
+| 11252 Contributions Receivable - Offline | 20.00 |  | CC-1004 | Unrestricted | 11/20/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \|  Donations | V04824 |
+| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | 12/01/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donations | V04824 |
+| 11252 Contributions Receivable - Offline | 10.00 |  | CC-1004 | Unrestricted | 12/01/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \|  Donations | V04824 |
+| 45050 Interest Income |  | 3.00 | CC-1005 | Unrestricted | 12/10/2026 | cck \| 12/10/2026 \| Interest | V04824 |
+| 11252 Contributions Receivable - Offline | 3.00 |  | CC-1005 | Unrestricted | 12/10/2026 | cck \| 12/10/2026 \| Interest | V04824 |
+| 60931 CCK Fees Foundation Incurred | 2.00 |  | CC-1014 | Unrestricted | 11/20/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donation Fees | V04824 |
+| 11252 Contributions Receivable - Offline |  | 2.00 | CC-1014 | Unrestricted | 11/20/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \|  Donation Fees | V04824 |
+| 60931 CCK Fees Foundation Incurred | 1.00 |  | CC-1014 | Unrestricted | 12/01/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donation Fees | V04824 |
+| 11252 Contributions Receivable - Offline |  | 1.00 | CC-1014 | Unrestricted | 12/01/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \|  Donation Fees | V04824 |
+
+### D24
+
+Planned gift, donor specified for the Endowment (43461), deposited to the Foundation via CC&K in EUR.
+
+3 10.00 EUR gifts - 2 given 11/20/2026 & 1 given 12/01/2026 - with a 1.00 EUR fee each, & 3.00 EUR of interest (45050). Donation & fee lines take EXCH_RATE_DATE from the date given, so the gifts given on the same date share lines. Interest keeps the settlement date (12/10/2026).
+
+**100-WMF Main journal** (`primary_journal`)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 20.00 | CC-1004 | Unrestricted | 11/20/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donations Earmarked for Endowment from WMF | V04824 |
+| 11252 Contributions Receivable - Offline | 20.00 |  | CC-1004 | Unrestricted | 11/20/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \|  Donations Earmarked for Endowment from WMF | V04824 |
+| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | 12/01/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04824 |
+| 11252 Contributions Receivable - Offline | 10.00 |  | CC-1004 | Unrestricted | 12/01/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \|  Donations Earmarked for Endowment from WMF | V04824 |
+| 45050 Interest Income |  | 3.00 | CC-1005 | Unrestricted | 12/10/2026 | cck \| 12/10/2026 \| Interest | V04824 |
+| 11252 Contributions Receivable - Offline | 3.00 |  | CC-1005 | Unrestricted | 12/10/2026 | cck \| 12/10/2026 \| Interest | V04824 |
+| 60931 CCK Fees Foundation Incurred | 2.00 |  | CC-1014 | Unrestricted | 11/20/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donation Fees | V04824 |
+| 11252 Contributions Receivable - Offline |  | 2.00 | CC-1014 | Unrestricted | 11/20/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \|  Donation Fees | V04824 |
+| 60931 CCK Fees Foundation Incurred | 1.00 |  | CC-1014 | Unrestricted | 12/01/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donation Fees | V04824 |
+| 11252 Contributions Receivable - Offline |  | 1.00 | CC-1014 | Unrestricted | 12/01/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \|  Donation Fees | V04824 |
+
+**100-WMF Transfer to the Endowment** (`foundation_to_endowment`, suffix e)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 20.00 |  | CC-1004 | Unrestricted | 11/20/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donations Earmarked for Endowment from WMF | V04824 |
+| 27375 Payable to Endowment |  | 20.00 | CC-1004 | Unrestricted | 11/20/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donations Earmarked for Endowment from WMF | V04824 |
+| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | 12/01/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04824 |
+| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | 12/01/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04824 |
+
+**300-END Transfer from the Foundation** (`endowment_from_foundation`, suffix e)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 20.00 |  | Temporarily Restricted | 11/20/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donations Earmarked for Endowment from WMF | V04983 |
+| 11110 Receivable from WMF | 20.00 |  |  | Unrestricted | 11/20/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donations Earmarked for Endowment from WMF | V04983 |
+| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | 12/01/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04983 |
+| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | 12/01/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04983 |
+
+### D25
+
+Planned gift, board designated (43461), deposited to the Foundation via CC&K in EUR.
+
+3 10.00 EUR gifts - 2 given 11/20/2026 & 1 given 12/01/2026 - with a 1.00 EUR fee each, & 3.00 EUR of interest (45050). Donation & fee lines take EXCH_RATE_DATE from the date given, so the gifts given on the same date share lines. Interest keeps the settlement date (12/10/2026).
+
+**100-WMF Main journal** (`primary_journal`)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 20.00 | CC-1004 | Unrestricted | 11/20/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donations Earmarked for Endowment from WMF | V04824 |
+| 11252 Contributions Receivable - Offline | 20.00 |  | CC-1004 | Unrestricted | 11/20/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \|  Donations Earmarked for Endowment from WMF | V04824 |
+| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | 12/01/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04824 |
+| 11252 Contributions Receivable - Offline | 10.00 |  | CC-1004 | Unrestricted | 12/01/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \|  Donations Earmarked for Endowment from WMF | V04824 |
+| 45050 Interest Income |  | 3.00 | CC-1005 | Unrestricted | 12/10/2026 | cck \| 12/10/2026 \| Interest | V04824 |
+| 11252 Contributions Receivable - Offline | 3.00 |  | CC-1005 | Unrestricted | 12/10/2026 | cck \| 12/10/2026 \| Interest | V04824 |
+| 60931 CCK Fees Foundation Incurred | 2.00 |  | CC-1014 | Unrestricted | 11/20/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donation Fees | V04824 |
+| 11252 Contributions Receivable - Offline |  | 2.00 | CC-1014 | Unrestricted | 11/20/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \|  Donation Fees | V04824 |
+| 60931 CCK Fees Foundation Incurred | 1.00 |  | CC-1014 | Unrestricted | 12/01/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donation Fees | V04824 |
+| 11252 Contributions Receivable - Offline |  | 1.00 | CC-1014 | Unrestricted | 12/01/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \|  Donation Fees | V04824 |
+
+**100-WMF Transfer to the Endowment** (`foundation_to_endowment`, suffix e)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 60333 Grant Expense | 20.00 |  | CC-1004 | Unrestricted | 11/20/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donations Earmarked for Endowment from WMF | V04824 |
+| 27375 Payable to Endowment |  | 20.00 | CC-1004 | Unrestricted | 11/20/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donations Earmarked for Endowment from WMF | V04824 |
+| 60333 Grant Expense | 10.00 |  | CC-1004 | Unrestricted | 12/01/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04824 |
+| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | 12/01/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04824 |
+
+**300-END Transfer from the Foundation** (`endowment_from_foundation`, suffix e)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43433 Board Designated |  | 20.00 |  | Temporarily Restricted | 11/20/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donations Earmarked for Endowment from WMF | V04983 |
+| 11110 Receivable from WMF | 20.00 |  |  | Unrestricted | 11/20/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donations Earmarked for Endowment from WMF | V04983 |
+| 43433 Board Designated |  | 10.00 |  | Temporarily Restricted | 12/01/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04983 |
+| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | 12/01/2026 | cck \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04983 |
+
+### D26
+
+Planned gift, kept by the Foundation (43461), deposited to the Endowment via CC&K in EUR.
+
+3 10.00 EUR gifts - 2 given 11/20/2026 & 1 given 12/01/2026 - with a 1.00 EUR fee each, & 3.00 EUR of interest (45050). Donation & fee lines take EXCH_RATE_DATE from the date given, so the gifts given on the same date share lines. Interest keeps the settlement date (12/10/2026).
+
+**300-END Main journal** (`primary_journal`)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 20.00 |  | Temporarily Restricted | 11/20/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donations | V04983 |
+| 11252 Contributions Receivable - Offline | 20.00 |  |  | Unrestricted | 11/20/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \|  Donations | V04983 |
+| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | 12/01/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donations | V04983 |
+| 11252 Contributions Receivable - Offline | 10.00 |  |  | Unrestricted | 12/01/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \|  Donations | V04983 |
+| 45050 Interest Income |  | 3.00 |  | Unrestricted | 12/10/2026 | cckendowment \| 12/10/2026 \| Interest | V04983 |
+| 11252 Contributions Receivable - Offline | 3.00 |  |  | Unrestricted | 12/10/2026 | cckendowment \| 12/10/2026 \| Interest | V04983 |
+| 60932 CCK Fees to Endowment | 2.00 |  |  | Unrestricted | 11/20/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donation Fees | V04983 |
+| 11252 Contributions Receivable - Offline |  | 2.00 |  | Unrestricted | 11/20/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \|  Donation Fees | V04983 |
+| 60932 CCK Fees to Endowment | 1.00 |  |  | Unrestricted | 12/01/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donation Fees | V04983 |
+| 11252 Contributions Receivable - Offline |  | 1.00 |  | Unrestricted | 12/01/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \|  Donation Fees | V04983 |
+
+**300-END Transfer to the Foundation** (`endowment_to_foundation`, suffix f)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 20.00 |  |  | Temporarily Restricted | 11/20/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donations | V04983 |
+| 11110 Receivable from WMF |  | 20.00 |  | Unrestricted | 11/20/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donations | V04983 |
+| 43461 Planned Gifts | 10.00 |  |  | Temporarily Restricted | 12/01/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donations | V04983 |
+| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | 12/01/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donations | V04983 |
+
+**100-WMF Transfer from the Endowment** (`foundation_from_endowment`, suffix f)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 20.00 | CC-1004 | Unrestricted | 11/20/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donations | V04824 |
+| 27375 Payable to Endowment | 20.00 |  | CC-1004 | Unrestricted | 11/20/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donations | V04824 |
+| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | 12/01/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donations | V04824 |
+| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | 12/01/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donations | V04824 |
+
+### D27
+
+Planned gift, donor specified for the Endowment (43461), deposited to the Endowment via CC&K in EUR.
+
+3 10.00 EUR gifts - 2 given 11/20/2026 & 1 given 12/01/2026 - with a 1.00 EUR fee each, & 3.00 EUR of interest (45050). Donation & fee lines take EXCH_RATE_DATE from the date given, so the gifts given on the same date share lines. Interest keeps the settlement date (12/10/2026).
+
+**300-END Main journal** (`primary_journal`)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 20.00 |  | Temporarily Restricted | 11/20/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donations Earmarked for Endowment from WMF | V04983 |
+| 11252 Contributions Receivable - Offline | 20.00 |  |  | Unrestricted | 11/20/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \|  Donations Earmarked for Endowment from WMF | V04983 |
+| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | 12/01/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04983 |
+| 11252 Contributions Receivable - Offline | 10.00 |  |  | Unrestricted | 12/01/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \|  Donations Earmarked for Endowment from WMF | V04983 |
+| 45050 Interest Income |  | 3.00 |  | Unrestricted | 12/10/2026 | cckendowment \| 12/10/2026 \| Interest | V04983 |
+| 11252 Contributions Receivable - Offline | 3.00 |  |  | Unrestricted | 12/10/2026 | cckendowment \| 12/10/2026 \| Interest | V04983 |
+| 60932 CCK Fees to Endowment | 2.00 |  |  | Unrestricted | 11/20/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donation Fees | V04983 |
+| 11252 Contributions Receivable - Offline |  | 2.00 |  | Unrestricted | 11/20/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \|  Donation Fees | V04983 |
+| 60932 CCK Fees to Endowment | 1.00 |  |  | Unrestricted | 12/01/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donation Fees | V04983 |
+| 11252 Contributions Receivable - Offline |  | 1.00 |  | Unrestricted | 12/01/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \|  Donation Fees | V04983 |
+
+### D28
+
+Planned gift, board designated (43461), deposited to the Endowment via CC&K in EUR.
+
+3 10.00 EUR gifts - 2 given 11/20/2026 & 1 given 12/01/2026 - with a 1.00 EUR fee each, & 3.00 EUR of interest (45050). Donation & fee lines take EXCH_RATE_DATE from the date given, so the gifts given on the same date share lines. Interest keeps the settlement date (12/10/2026).
+
+**300-END Main journal** (`primary_journal`)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 20.00 |  | Temporarily Restricted | 11/20/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donations Earmarked for Endowment from WMF | V04983 |
+| 11252 Contributions Receivable - Offline | 20.00 |  |  | Unrestricted | 11/20/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \|  Donations Earmarked for Endowment from WMF | V04983 |
+| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | 12/01/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04983 |
+| 11252 Contributions Receivable - Offline | 10.00 |  |  | Unrestricted | 12/01/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \|  Donations Earmarked for Endowment from WMF | V04983 |
+| 45050 Interest Income |  | 3.00 |  | Unrestricted | 12/10/2026 | cckendowment \| 12/10/2026 \| Interest | V04983 |
+| 11252 Contributions Receivable - Offline | 3.00 |  |  | Unrestricted | 12/10/2026 | cckendowment \| 12/10/2026 \| Interest | V04983 |
+| 60932 CCK Fees to Endowment | 2.00 |  |  | Unrestricted | 11/20/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donation Fees | V04983 |
+| 11252 Contributions Receivable - Offline |  | 2.00 |  | Unrestricted | 11/20/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \|  Donation Fees | V04983 |
+| 60932 CCK Fees to Endowment | 1.00 |  |  | Unrestricted | 12/01/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donation Fees | V04983 |
+| 11252 Contributions Receivable - Offline |  | 1.00 |  | Unrestricted | 12/01/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \|  Donation Fees | V04983 |
+
+**100-WMF Board designated** (`foundation_board_designated`, suffix b)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 60333 Grant Expense | 20.00 |  | CC-1004 | Unrestricted | 11/20/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donations Earmarked for Endowment from WMF | V04824 |
+| 43461 Planned Gifts |  | 20.00 | CC-1004 | Unrestricted | 11/20/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donations Earmarked for Endowment from WMF | V04824 |
+| 60333 Grant Expense | 10.00 |  | CC-1004 | Unrestricted | 12/01/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04824 |
+| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | 12/01/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04824 |
+
+**300-END Board designated** (`endowment_board_designated`, suffix b)
+
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 20.00 |  |  | Temporarily Restricted | 11/20/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donations Earmarked for Endowment from WMF | V04983 |
+| 43433 Board Designated |  | 20.00 |  | Temporarily Restricted | 11/20/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 2 \|  Donations Earmarked for Endowment from WMF | V04983 |
+| 43461 Planned Gifts | 10.00 |  |  | Temporarily Restricted | 12/01/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04983 |
+| 43433 Board Designated |  | 10.00 |  | Temporarily Restricted | 12/01/2026 | cckendowment \| EUR \| 11/20/2026 - 12/01/2026 \| 1 \|  Donations Earmarked for Endowment from WMF | V04983 |
 
 ## Correction journals
 
@@ -428,10 +796,10 @@ Online gift (43481), deposited to the Foundation, corrected to Major gift, restr
 
 **100-WMF Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner | 10.00 |  | CC-1005 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43428 | V01670 |
-| 43428 Major Gifts - Restricted |  | 10.00 | CC-1004 | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43428 | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner | 10.00 |  | CC-1005 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43428 | V01670 |
+| 43428 Major Gifts - Restricted |  | 10.00 | CC-1004 | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43428 | V01670 |
 
 ### C02
 
@@ -439,17 +807,17 @@ Online gift (43481), deposited to the Foundation, corrected to Endowment gift, d
 
 **100-WMF Transfer to the Endowment** (`foundation_to_endowment`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner | 10.00 |  | CC-1005 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified | V01670 |
-| 27375 Payable to Endowment |  | 10.00 | CC-1005 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner | 10.00 |  | CC-1005 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified | V01670 |
+| 27375 Payable to Endowment |  | 10.00 | CC-1005 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified | V01670 |
 
 **300-END Transfer from the Foundation** (`endowment_from_foundation`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified | V04988 |
-| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified | V04988 |
+| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified | V04988 |
 
 ### C03
 
@@ -457,10 +825,10 @@ Online gift (43481), deposited to the Foundation, corrected to Planned gift, kep
 
 **100-WMF Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner | 10.00 |  | CC-1005 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461 | V01670 |
-| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461 | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner | 10.00 |  | CC-1005 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461 | V01670 |
+| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461 | V01670 |
 
 ### C04
 
@@ -468,17 +836,17 @@ Online gift (43481), deposited to the Foundation, corrected to Planned gift, don
 
 **100-WMF Transfer to the Endowment** (`foundation_to_endowment`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner | 10.00 |  | CC-1005 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to donor_specified | V01670 |
-| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to donor_specified | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner | 10.00 |  | CC-1005 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to donor_specified | V01670 |
+| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to donor_specified | V01670 |
 
 **300-END Transfer from the Foundation** (`endowment_from_foundation`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to donor_specified | V04988 |
-| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to donor_specified | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to donor_specified | V04988 |
+| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to donor_specified | V04988 |
 
 ### C05
 
@@ -486,19 +854,19 @@ Online gift (43481), deposited to the Foundation, corrected to Planned gift, boa
 
 **100-WMF Transfer to the Endowment** (`foundation_to_endowment`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner | 10.00 |  | CC-1005 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to board_designated | V01670 |
-| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to board_designated | V01670 |
-| 60333 Grant Expense | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to board_designated | V01670 |
-| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to board_designated | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner | 10.00 |  | CC-1005 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to board_designated | V01670 |
+| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to board_designated | V01670 |
+| 60333 Grant Expense | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to board_designated | V01670 |
+| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to board_designated | V01670 |
 
 **300-END Transfer from the Foundation** (`endowment_from_foundation`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43433 Board Designated |  | 10.00 |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to board_designated | V04988 |
-| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to board_designated | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43433 Board Designated |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to board_designated | V04988 |
+| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to board_designated | V04988 |
 
 ### C06
 
@@ -506,10 +874,10 @@ Major gift, restricted (43428), deposited to the Foundation, corrected to Online
 
 **100-WMF Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43428 Major Gifts - Restricted | 10.00 |  | CC-1004 | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43481 | V01670 |
-| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43481 | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43428 Major Gifts - Restricted | 10.00 |  | CC-1004 | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43481 | V01670 |
+| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43481 | V01670 |
 
 ### C07
 
@@ -517,17 +885,17 @@ Major gift, restricted (43428), deposited to the Foundation, corrected to Endowm
 
 **100-WMF Transfer to the Endowment** (`foundation_to_endowment`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43428 Major Gifts - Restricted | 10.00 |  | CC-1004 | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43481, foundation to endowment, not designated to donor_specified | V01670 |
-| 27375 Payable to Endowment |  | 10.00 | CC-1005 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43481, foundation to endowment, not designated to donor_specified | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43428 Major Gifts - Restricted | 10.00 |  | CC-1004 | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43481, foundation to endowment, not designated to donor_specified | V01670 |
+| 27375 Payable to Endowment |  | 10.00 | CC-1005 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43481, foundation to endowment, not designated to donor_specified | V01670 |
 
 **300-END Transfer from the Foundation** (`endowment_from_foundation`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43481, foundation to endowment, not designated to donor_specified | V04988 |
-| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43481, foundation to endowment, not designated to donor_specified | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43481, foundation to endowment, not designated to donor_specified | V04988 |
+| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43481, foundation to endowment, not designated to donor_specified | V04988 |
 
 ### C08
 
@@ -535,10 +903,10 @@ Major gift, restricted (43428), deposited to the Foundation, corrected to Planne
 
 **100-WMF Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43428 Major Gifts - Restricted | 10.00 |  | CC-1004 | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461 | V01670 |
-| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461 | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43428 Major Gifts - Restricted | 10.00 |  | CC-1004 | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461 | V01670 |
+| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461 | V01670 |
 
 ### C09
 
@@ -546,17 +914,17 @@ Major gift, restricted (43428), deposited to the Foundation, corrected to Planne
 
 **100-WMF Transfer to the Endowment** (`foundation_to_endowment`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43428 Major Gifts - Restricted | 10.00 |  | CC-1004 | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to donor_specified | V01670 |
-| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to donor_specified | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43428 Major Gifts - Restricted | 10.00 |  | CC-1004 | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to donor_specified | V01670 |
+| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to donor_specified | V01670 |
 
 **300-END Transfer from the Foundation** (`endowment_from_foundation`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to donor_specified | V04988 |
-| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to donor_specified | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to donor_specified | V04988 |
+| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to donor_specified | V04988 |
 
 ### C10
 
@@ -564,19 +932,19 @@ Major gift, restricted (43428), deposited to the Foundation, corrected to Planne
 
 **100-WMF Transfer to the Endowment** (`foundation_to_endowment`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43428 Major Gifts - Restricted | 10.00 |  | CC-1004 | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to board_designated | V01670 |
-| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to board_designated | V01670 |
-| 60333 Grant Expense | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to board_designated | V01670 |
-| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to board_designated | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43428 Major Gifts - Restricted | 10.00 |  | CC-1004 | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to board_designated | V01670 |
+| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to board_designated | V01670 |
+| 60333 Grant Expense | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to board_designated | V01670 |
+| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to board_designated | V01670 |
 
 **300-END Transfer from the Foundation** (`endowment_from_foundation`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43433 Board Designated |  | 10.00 |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to board_designated | V04988 |
-| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to board_designated | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43433 Board Designated |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to board_designated | V04988 |
+| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to board_designated | V04988 |
 
 ### C11
 
@@ -584,17 +952,17 @@ Endowment gift, donor specified (43481), deposited to the Foundation, corrected 
 
 **300-END Transfer to the Foundation** (`endowment_to_foundation`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner | 10.00 |  |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated | V04988 |
-| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated | V04988 |
+| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated | V04988 |
 
 **100-WMF Transfer from the Endowment** (`foundation_from_endowment`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 27375 Payable to Endowment | 10.00 |  | CC-1005 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated | V01670 |
-| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 27375 Payable to Endowment | 10.00 |  | CC-1005 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated | V01670 |
+| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated | V01670 |
 
 ### C12
 
@@ -602,17 +970,17 @@ Endowment gift, donor specified (43481), deposited to the Foundation, corrected 
 
 **300-END Transfer to the Foundation** (`endowment_to_foundation`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner | 10.00 |  |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43428, endowment to foundation, donor_specified to not designated | V04988 |
-| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43428, endowment to foundation, donor_specified to not designated | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43428, endowment to foundation, donor_specified to not designated | V04988 |
+| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43428, endowment to foundation, donor_specified to not designated | V04988 |
 
 **100-WMF Transfer from the Endowment** (`foundation_from_endowment`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 27375 Payable to Endowment | 10.00 |  | CC-1005 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43428, endowment to foundation, donor_specified to not designated | V01670 |
-| 43428 Major Gifts - Restricted |  | 10.00 | CC-1004 | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43428, endowment to foundation, donor_specified to not designated | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 27375 Payable to Endowment | 10.00 |  | CC-1005 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43428, endowment to foundation, donor_specified to not designated | V01670 |
+| 43428 Major Gifts - Restricted |  | 10.00 | CC-1004 | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43428, endowment to foundation, donor_specified to not designated | V01670 |
 
 ### C13
 
@@ -620,17 +988,17 @@ Endowment gift, donor specified (43481), deposited to the Foundation, corrected 
 
 **300-END Transfer to the Foundation** (`endowment_to_foundation`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner | 10.00 |  |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, endowment to foundation, donor_specified to not designated | V04988 |
-| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, endowment to foundation, donor_specified to not designated | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, endowment to foundation, donor_specified to not designated | V04988 |
+| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, endowment to foundation, donor_specified to not designated | V04988 |
 
 **100-WMF Transfer from the Endowment** (`foundation_from_endowment`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 27375 Payable to Endowment | 10.00 |  | CC-1005 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, endowment to foundation, donor_specified to not designated | V01670 |
-| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, endowment to foundation, donor_specified to not designated | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 27375 Payable to Endowment | 10.00 |  | CC-1005 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, endowment to foundation, donor_specified to not designated | V01670 |
+| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, endowment to foundation, donor_specified to not designated | V01670 |
 
 ### C14
 
@@ -638,10 +1006,10 @@ Endowment gift, donor specified (43481), deposited to the Foundation, corrected 
 
 **300-END Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner | 10.00 |  |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461 | V04988 |
-| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461 | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461 | V04988 |
+| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461 | V04988 |
 
 ### C15
 
@@ -649,17 +1017,17 @@ Endowment gift, donor specified (43481), deposited to the Foundation, corrected 
 
 **100-WMF Board designated** (`foundation_board_designated`, suffix b)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, donor_specified to board_designated | V01670 |
-| 60333 Grant Expense | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, donor_specified to board_designated | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, donor_specified to board_designated | V01670 |
+| 60333 Grant Expense | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, donor_specified to board_designated | V01670 |
 
 **300-END Board designated** (`endowment_board_designated`, suffix b)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner | 10.00 |  |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, donor_specified to board_designated | V04988 |
-| 43433 Board Designated |  | 10.00 |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, donor_specified to board_designated | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, donor_specified to board_designated | V04988 |
+| 43433 Board Designated |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, donor_specified to board_designated | V04988 |
 
 ### C16
 
@@ -667,10 +1035,10 @@ Planned gift, kept by the Foundation (43461), deposited to the Foundation, corre
 
 **100-WMF Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481 | V01670 |
-| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481 | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481 | V01670 |
+| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481 | V01670 |
 
 ### C17
 
@@ -678,10 +1046,10 @@ Planned gift, kept by the Foundation (43461), deposited to the Foundation, corre
 
 **100-WMF Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428 | V01670 |
-| 43428 Major Gifts - Restricted |  | 10.00 | CC-1004 | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428 | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428 | V01670 |
+| 43428 Major Gifts - Restricted |  | 10.00 | CC-1004 | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428 | V01670 |
 
 ### C18
 
@@ -689,17 +1057,17 @@ Planned gift, kept by the Foundation (43461), deposited to the Foundation, corre
 
 **100-WMF Transfer to the Endowment** (`foundation_to_endowment`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, foundation to endowment, not designated to donor_specified | V01670 |
-| 27375 Payable to Endowment |  | 10.00 | CC-1005 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, foundation to endowment, not designated to donor_specified | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, foundation to endowment, not designated to donor_specified | V01670 |
+| 27375 Payable to Endowment |  | 10.00 | CC-1005 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, foundation to endowment, not designated to donor_specified | V01670 |
 
 **300-END Transfer from the Foundation** (`endowment_from_foundation`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, foundation to endowment, not designated to donor_specified | V04988 |
-| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, foundation to endowment, not designated to donor_specified | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, foundation to endowment, not designated to donor_specified | V04988 |
+| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, foundation to endowment, not designated to donor_specified | V04988 |
 
 ### C19
 
@@ -707,17 +1075,17 @@ Planned gift, kept by the Foundation (43461), deposited to the Foundation, corre
 
 **100-WMF Transfer to the Endowment** (`foundation_to_endowment`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified | V01670 |
-| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified | V01670 |
+| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified | V01670 |
 
 **300-END Transfer from the Foundation** (`endowment_from_foundation`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified | V04988 |
-| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified | V04988 |
+| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified | V04988 |
 
 ### C20
 
@@ -725,17 +1093,17 @@ Planned gift, kept by the Foundation (43461), deposited to the Foundation, corre
 
 **100-WMF Transfer to the Endowment** (`foundation_to_endowment`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 60333 Grant Expense | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to board_designated | V01670 |
-| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to board_designated | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 60333 Grant Expense | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to board_designated | V01670 |
+| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to board_designated | V01670 |
 
 **300-END Transfer from the Foundation** (`endowment_from_foundation`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43433 Board Designated |  | 10.00 |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to board_designated | V04988 |
-| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to board_designated | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43433 Board Designated |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to board_designated | V04988 |
+| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to board_designated | V04988 |
 
 ### C21
 
@@ -743,17 +1111,17 @@ Planned gift, donor specified for the Endowment (43461), deposited to the Founda
 
 **300-END Transfer to the Foundation** (`endowment_to_foundation`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, donor_specified to not designated | V04988 |
-| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, donor_specified to not designated | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, donor_specified to not designated | V04988 |
+| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, donor_specified to not designated | V04988 |
 
 **100-WMF Transfer from the Endowment** (`foundation_from_endowment`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, donor_specified to not designated | V01670 |
-| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, donor_specified to not designated | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, donor_specified to not designated | V01670 |
+| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, donor_specified to not designated | V01670 |
 
 ### C22
 
@@ -761,17 +1129,17 @@ Planned gift, donor specified for the Endowment (43461), deposited to the Founda
 
 **300-END Transfer to the Foundation** (`endowment_to_foundation`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, donor_specified to not designated | V04988 |
-| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, donor_specified to not designated | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, donor_specified to not designated | V04988 |
+| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, donor_specified to not designated | V04988 |
 
 **100-WMF Transfer from the Endowment** (`foundation_from_endowment`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, donor_specified to not designated | V01670 |
-| 43428 Major Gifts - Restricted |  | 10.00 | CC-1004 | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, donor_specified to not designated | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, donor_specified to not designated | V01670 |
+| 43428 Major Gifts - Restricted |  | 10.00 | CC-1004 | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, donor_specified to not designated | V01670 |
 
 ### C23
 
@@ -779,10 +1147,10 @@ Planned gift, donor specified for the Endowment (43461), deposited to the Founda
 
 **300-END Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481 | V04988 |
-| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481 | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481 | V04988 |
+| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481 | V04988 |
 
 ### C24
 
@@ -790,17 +1158,17 @@ Planned gift, donor specified for the Endowment (43461), deposited to the Founda
 
 **300-END Transfer to the Foundation** (`endowment_to_foundation`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated | V04988 |
-| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated | V04988 |
+| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated | V04988 |
 
 **100-WMF Transfer from the Endowment** (`foundation_from_endowment`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated | V01670 |
-| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated | V01670 |
+| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated | V01670 |
 
 ### C25
 
@@ -808,17 +1176,17 @@ Planned gift, donor specified for the Endowment (43461), deposited to the Founda
 
 **100-WMF Board designated** (`foundation_board_designated`, suffix b)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: donor_specified to board_designated | V01670 |
-| 60333 Grant Expense | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: donor_specified to board_designated | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: donor_specified to board_designated | V01670 |
+| 60333 Grant Expense | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: donor_specified to board_designated | V01670 |
 
 **300-END Board designated** (`endowment_board_designated`, suffix b)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: donor_specified to board_designated | V04988 |
-| 43433 Board Designated |  | 10.00 |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: donor_specified to board_designated | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: donor_specified to board_designated | V04988 |
+| 43433 Board Designated |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: donor_specified to board_designated | V04988 |
 
 ### C26
 
@@ -826,19 +1194,19 @@ Planned gift, board designated (43461), deposited to the Foundation, corrected t
 
 **300-END Transfer to the Foundation** (`endowment_to_foundation`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43433 Board Designated | 10.00 |  |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, board_designated to not designated | V04988 |
-| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, board_designated to not designated | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43433 Board Designated | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, board_designated to not designated | V04988 |
+| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, board_designated to not designated | V04988 |
 
 **100-WMF Transfer from the Endowment** (`foundation_from_endowment`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, board_designated to not designated | V01670 |
-| 60333 Grant Expense |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, board_designated to not designated | V01670 |
-| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, board_designated to not designated | V01670 |
-| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, board_designated to not designated | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, board_designated to not designated | V01670 |
+| 60333 Grant Expense |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, board_designated to not designated | V01670 |
+| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, board_designated to not designated | V01670 |
+| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, board_designated to not designated | V01670 |
 
 ### C27
 
@@ -846,19 +1214,19 @@ Planned gift, board designated (43461), deposited to the Foundation, corrected t
 
 **300-END Transfer to the Foundation** (`endowment_to_foundation`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43433 Board Designated | 10.00 |  |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, board_designated to not designated | V04988 |
-| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, board_designated to not designated | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43433 Board Designated | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, board_designated to not designated | V04988 |
+| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, board_designated to not designated | V04988 |
 
 **100-WMF Transfer from the Endowment** (`foundation_from_endowment`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, board_designated to not designated | V01670 |
-| 60333 Grant Expense |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, board_designated to not designated | V01670 |
-| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, board_designated to not designated | V01670 |
-| 43428 Major Gifts - Restricted |  | 10.00 | CC-1004 | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, board_designated to not designated | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, board_designated to not designated | V01670 |
+| 60333 Grant Expense |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, board_designated to not designated | V01670 |
+| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, board_designated to not designated | V01670 |
+| 43428 Major Gifts - Restricted |  | 10.00 | CC-1004 | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, board_designated to not designated | V01670 |
 
 ### C28
 
@@ -866,17 +1234,17 @@ Planned gift, board designated (43461), deposited to the Foundation, corrected t
 
 **100-WMF Board designated** (`foundation_board_designated`, suffix b)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, board_designated to donor_specified | V01670 |
-| 60333 Grant Expense |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, board_designated to donor_specified | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, board_designated to donor_specified | V01670 |
+| 60333 Grant Expense |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, board_designated to donor_specified | V01670 |
 
 **300-END Board designated** (`endowment_board_designated`, suffix b)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43433 Board Designated | 10.00 |  |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, board_designated to donor_specified | V04988 |
-| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, board_designated to donor_specified | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43433 Board Designated | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, board_designated to donor_specified | V04988 |
+| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, board_designated to donor_specified | V04988 |
 
 ### C29
 
@@ -884,17 +1252,17 @@ Planned gift, board designated (43461), deposited to the Foundation, corrected t
 
 **300-END Transfer to the Foundation** (`endowment_to_foundation`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43433 Board Designated | 10.00 |  |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, board_designated to not designated | V04988 |
-| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, board_designated to not designated | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43433 Board Designated | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, board_designated to not designated | V04988 |
+| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, board_designated to not designated | V04988 |
 
 **100-WMF Transfer from the Endowment** (`foundation_from_endowment`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 60333 Grant Expense |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, board_designated to not designated | V01670 |
-| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, board_designated to not designated | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 60333 Grant Expense |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, board_designated to not designated | V01670 |
+| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, board_designated to not designated | V01670 |
 
 ### C30
 
@@ -902,17 +1270,17 @@ Planned gift, board designated (43461), deposited to the Foundation, corrected t
 
 **100-WMF Board designated** (`foundation_board_designated`, suffix b)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: board_designated to donor_specified | V01670 |
-| 60333 Grant Expense |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: board_designated to donor_specified | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: board_designated to donor_specified | V01670 |
+| 60333 Grant Expense |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: board_designated to donor_specified | V01670 |
 
 **300-END Board designated** (`endowment_board_designated`, suffix b)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43433 Board Designated | 10.00 |  |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: board_designated to donor_specified | V04988 |
-| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: board_designated to donor_specified | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43433 Board Designated | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: board_designated to donor_specified | V04988 |
+| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: board_designated to donor_specified | V04988 |
 
 ### C31
 
@@ -920,10 +1288,10 @@ Online gift (43481), deposited to the Foundation, corrected to Major gift, unres
 
 **100-WMF Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner | 10.00 |  | CC-1005 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43485 | V01670 |
-| 43485 Major Gifts - Large ($10K+) & Assigned |  | 10.00 | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43485 | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner | 10.00 |  | CC-1005 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43485 | V01670 |
+| 43485 Major Gifts - Large ($10K+) & Assigned |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43485 | V01670 |
 
 ### C32
 
@@ -931,10 +1299,10 @@ Major gift, unrestricted (43485), deposited to the Foundation, corrected to Onli
 
 **100-WMF Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43485 Major Gifts - Large ($10K+) & Assigned | 10.00 |  | CC-1004 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43485 to 43481 | V01670 |
-| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43485 to 43481 | V01670 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43485 Major Gifts - Large ($10K+) & Assigned | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43485 to 43481 | V01670 |
+| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43485 to 43481 | V01670 |
 
 ### C33
 
@@ -942,10 +1310,10 @@ Endowment gift, donor specified (43481), deposited to the Foundation, corrected 
 
 **300-END Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner | 10.00 |  |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43485 | V04988 |
-| 43485 Major Gifts - Large ($10K+) & Assigned |  | 10.00 |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43485 | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43485 | V04988 |
+| 43485 Major Gifts - Large ($10K+) & Assigned |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43485 | V04988 |
 
 ### C34
 
@@ -953,10 +1321,10 @@ Major gift to the Endowment, donor specified (43485), deposited to the Foundatio
 
 **300-END Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43485 Major Gifts - Large ($10K+) & Assigned | 10.00 |  |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43485 to 43481 | V04988 |
-| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43485 to 43481 | V04988 |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43485 Major Gifts - Large ($10K+) & Assigned | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43485 to 43481 | V04988 |
+| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | adyen \| USD \| 12/10/2026 \| 1 \| Correction: GL 43485 to 43481 | V04988 |
 
 ### C35
 
@@ -964,10 +1332,10 @@ Online gift (43481), deposited to the Endowment, corrected to Major gift, restri
 
 **100-WMF Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner | 10.00 |  | CC-1005 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43428 |  |
-| 43428 Major Gifts - Restricted |  | 10.00 | CC-1004 | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43428 |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner | 10.00 |  | CC-1005 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43428 |  |
+| 43428 Major Gifts - Restricted |  | 10.00 | CC-1004 | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43428 |  |
 
 ### C36
 
@@ -975,17 +1343,17 @@ Online gift (43481), deposited to the Endowment, corrected to Endowment gift, do
 
 **100-WMF Transfer to the Endowment** (`foundation_to_endowment`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner | 10.00 |  | CC-1005 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified |  |
-| 27375 Payable to Endowment |  | 10.00 | CC-1005 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner | 10.00 |  | CC-1005 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified |  |
+| 27375 Payable to Endowment |  | 10.00 | CC-1005 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified |  |
 
 **300-END Transfer from the Foundation** (`endowment_from_foundation`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified |  |
-| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified |  |
+| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified |  |
 
 ### C37
 
@@ -993,10 +1361,10 @@ Online gift (43481), deposited to the Endowment, corrected to Planned gift, kept
 
 **100-WMF Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner | 10.00 |  | CC-1005 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461 |  |
-| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461 |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner | 10.00 |  | CC-1005 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461 |  |
+| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461 |  |
 
 ### C38
 
@@ -1004,17 +1372,17 @@ Online gift (43481), deposited to the Endowment, corrected to Planned gift, dono
 
 **100-WMF Transfer to the Endowment** (`foundation_to_endowment`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner | 10.00 |  | CC-1005 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to donor_specified |  |
-| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to donor_specified |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner | 10.00 |  | CC-1005 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to donor_specified |  |
+| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to donor_specified |  |
 
 **300-END Transfer from the Foundation** (`endowment_from_foundation`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to donor_specified |  |
-| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to donor_specified |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to donor_specified |  |
+| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to donor_specified |  |
 
 ### C39
 
@@ -1022,19 +1390,19 @@ Online gift (43481), deposited to the Endowment, corrected to Planned gift, boar
 
 **100-WMF Transfer to the Endowment** (`foundation_to_endowment`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner | 10.00 |  | CC-1005 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to board_designated |  |
-| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to board_designated |  |
-| 60333 Grant Expense | 10.00 |  | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to board_designated |  |
-| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to board_designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner | 10.00 |  | CC-1005 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to board_designated |  |
+| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to board_designated |  |
+| 60333 Grant Expense | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to board_designated |  |
+| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to board_designated |  |
 
 **300-END Transfer from the Foundation** (`endowment_from_foundation`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43433 Board Designated |  | 10.00 |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to board_designated |  |
-| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to board_designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43433 Board Designated |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to board_designated |  |
+| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, foundation to endowment, not designated to board_designated |  |
 
 ### C40
 
@@ -1042,10 +1410,10 @@ Major gift, restricted (43428), deposited to the Endowment, corrected to Online 
 
 **100-WMF Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43428 Major Gifts - Restricted | 10.00 |  | CC-1004 | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43481 |  |
-| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43481 |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43428 Major Gifts - Restricted | 10.00 |  | CC-1004 | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43481 |  |
+| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43481 |  |
 
 ### C41
 
@@ -1053,17 +1421,17 @@ Major gift, restricted (43428), deposited to the Endowment, corrected to Endowme
 
 **100-WMF Transfer to the Endowment** (`foundation_to_endowment`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43428 Major Gifts - Restricted | 10.00 |  | CC-1004 | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43481, foundation to endowment, not designated to donor_specified |  |
-| 27375 Payable to Endowment |  | 10.00 | CC-1005 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43481, foundation to endowment, not designated to donor_specified |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43428 Major Gifts - Restricted | 10.00 |  | CC-1004 | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43481, foundation to endowment, not designated to donor_specified |  |
+| 27375 Payable to Endowment |  | 10.00 | CC-1005 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43481, foundation to endowment, not designated to donor_specified |  |
 
 **300-END Transfer from the Foundation** (`endowment_from_foundation`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43481, foundation to endowment, not designated to donor_specified |  |
-| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43481, foundation to endowment, not designated to donor_specified |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43481, foundation to endowment, not designated to donor_specified |  |
+| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43481, foundation to endowment, not designated to donor_specified |  |
 
 ### C42
 
@@ -1071,10 +1439,10 @@ Major gift, restricted (43428), deposited to the Endowment, corrected to Planned
 
 **100-WMF Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43428 Major Gifts - Restricted | 10.00 |  | CC-1004 | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461 |  |
-| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461 |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43428 Major Gifts - Restricted | 10.00 |  | CC-1004 | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461 |  |
+| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461 |  |
 
 ### C43
 
@@ -1082,17 +1450,17 @@ Major gift, restricted (43428), deposited to the Endowment, corrected to Planned
 
 **100-WMF Transfer to the Endowment** (`foundation_to_endowment`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43428 Major Gifts - Restricted | 10.00 |  | CC-1004 | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to donor_specified |  |
-| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to donor_specified |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43428 Major Gifts - Restricted | 10.00 |  | CC-1004 | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to donor_specified |  |
+| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to donor_specified |  |
 
 **300-END Transfer from the Foundation** (`endowment_from_foundation`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to donor_specified |  |
-| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to donor_specified |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to donor_specified |  |
+| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to donor_specified |  |
 
 ### C44
 
@@ -1100,19 +1468,19 @@ Major gift, restricted (43428), deposited to the Endowment, corrected to Planned
 
 **100-WMF Transfer to the Endowment** (`foundation_to_endowment`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43428 Major Gifts - Restricted | 10.00 |  | CC-1004 | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to board_designated |  |
-| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to board_designated |  |
-| 60333 Grant Expense | 10.00 |  | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to board_designated |  |
-| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to board_designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43428 Major Gifts - Restricted | 10.00 |  | CC-1004 | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to board_designated |  |
+| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to board_designated |  |
+| 60333 Grant Expense | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to board_designated |  |
+| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to board_designated |  |
 
 **300-END Transfer from the Foundation** (`endowment_from_foundation`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43433 Board Designated |  | 10.00 |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to board_designated |  |
-| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to board_designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43433 Board Designated |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to board_designated |  |
+| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43428 to 43461, foundation to endowment, not designated to board_designated |  |
 
 ### C45
 
@@ -1120,17 +1488,17 @@ Endowment gift, donor specified (43481), deposited to the Endowment, corrected t
 
 **300-END Transfer to the Foundation** (`endowment_to_foundation`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner | 10.00 |  |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated |  |
-| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated |  |
+| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated |  |
 
 **100-WMF Transfer from the Endowment** (`foundation_from_endowment`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 27375 Payable to Endowment | 10.00 |  | CC-1005 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated |  |
-| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 27375 Payable to Endowment | 10.00 |  | CC-1005 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated |  |
+| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated |  |
 
 ### C46
 
@@ -1138,17 +1506,17 @@ Endowment gift, donor specified (43481), deposited to the Endowment, corrected t
 
 **300-END Transfer to the Foundation** (`endowment_to_foundation`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner | 10.00 |  |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43428, endowment to foundation, donor_specified to not designated |  |
-| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43428, endowment to foundation, donor_specified to not designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43428, endowment to foundation, donor_specified to not designated |  |
+| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43428, endowment to foundation, donor_specified to not designated |  |
 
 **100-WMF Transfer from the Endowment** (`foundation_from_endowment`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 27375 Payable to Endowment | 10.00 |  | CC-1005 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43428, endowment to foundation, donor_specified to not designated |  |
-| 43428 Major Gifts - Restricted |  | 10.00 | CC-1004 | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43428, endowment to foundation, donor_specified to not designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 27375 Payable to Endowment | 10.00 |  | CC-1005 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43428, endowment to foundation, donor_specified to not designated |  |
+| 43428 Major Gifts - Restricted |  | 10.00 | CC-1004 | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43428, endowment to foundation, donor_specified to not designated |  |
 
 ### C47
 
@@ -1156,17 +1524,17 @@ Endowment gift, donor specified (43481), deposited to the Endowment, corrected t
 
 **300-END Transfer to the Foundation** (`endowment_to_foundation`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner | 10.00 |  |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, endowment to foundation, donor_specified to not designated |  |
-| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, endowment to foundation, donor_specified to not designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, endowment to foundation, donor_specified to not designated |  |
+| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, endowment to foundation, donor_specified to not designated |  |
 
 **100-WMF Transfer from the Endowment** (`foundation_from_endowment`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 27375 Payable to Endowment | 10.00 |  | CC-1005 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, endowment to foundation, donor_specified to not designated |  |
-| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, endowment to foundation, donor_specified to not designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 27375 Payable to Endowment | 10.00 |  | CC-1005 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, endowment to foundation, donor_specified to not designated |  |
+| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, endowment to foundation, donor_specified to not designated |  |
 
 ### C48
 
@@ -1174,10 +1542,10 @@ Endowment gift, donor specified (43481), deposited to the Endowment, corrected t
 
 **300-END Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner | 10.00 |  |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461 |  |
-| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461 |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461 |  |
+| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461 |  |
 
 ### C49
 
@@ -1185,17 +1553,17 @@ Endowment gift, donor specified (43481), deposited to the Endowment, corrected t
 
 **100-WMF Board designated** (`foundation_board_designated`, suffix b)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, donor_specified to board_designated |  |
-| 60333 Grant Expense | 10.00 |  | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, donor_specified to board_designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, donor_specified to board_designated |  |
+| 60333 Grant Expense | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, donor_specified to board_designated |  |
 
 **300-END Board designated** (`endowment_board_designated`, suffix b)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner | 10.00 |  |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, donor_specified to board_designated |  |
-| 43433 Board Designated |  | 10.00 |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, donor_specified to board_designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, donor_specified to board_designated |  |
+| 43433 Board Designated |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43461, donor_specified to board_designated |  |
 
 ### C50
 
@@ -1203,10 +1571,10 @@ Planned gift, kept by the Foundation (43461), deposited to the Endowment, correc
 
 **100-WMF Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481 |  |
-| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481 |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481 |  |
+| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481 |  |
 
 ### C51
 
@@ -1214,10 +1582,10 @@ Planned gift, kept by the Foundation (43461), deposited to the Endowment, correc
 
 **100-WMF Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428 |  |
-| 43428 Major Gifts - Restricted |  | 10.00 | CC-1004 | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428 |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428 |  |
+| 43428 Major Gifts - Restricted |  | 10.00 | CC-1004 | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428 |  |
 
 ### C52
 
@@ -1225,17 +1593,17 @@ Planned gift, kept by the Foundation (43461), deposited to the Endowment, correc
 
 **100-WMF Transfer to the Endowment** (`foundation_to_endowment`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, foundation to endowment, not designated to donor_specified |  |
-| 27375 Payable to Endowment |  | 10.00 | CC-1005 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, foundation to endowment, not designated to donor_specified |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, foundation to endowment, not designated to donor_specified |  |
+| 27375 Payable to Endowment |  | 10.00 | CC-1005 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, foundation to endowment, not designated to donor_specified |  |
 
 **300-END Transfer from the Foundation** (`endowment_from_foundation`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, foundation to endowment, not designated to donor_specified |  |
-| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, foundation to endowment, not designated to donor_specified |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, foundation to endowment, not designated to donor_specified |  |
+| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, foundation to endowment, not designated to donor_specified |  |
 
 ### C53
 
@@ -1243,17 +1611,17 @@ Planned gift, kept by the Foundation (43461), deposited to the Endowment, correc
 
 **100-WMF Transfer to the Endowment** (`foundation_to_endowment`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified |  |
-| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified |  |
+| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified |  |
 
 **300-END Transfer from the Foundation** (`endowment_from_foundation`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified |  |
-| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified |  |
+| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to donor_specified |  |
 
 ### C54
 
@@ -1261,17 +1629,17 @@ Planned gift, kept by the Foundation (43461), deposited to the Endowment, correc
 
 **100-WMF Transfer to the Endowment** (`foundation_to_endowment`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 60333 Grant Expense | 10.00 |  | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to board_designated |  |
-| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to board_designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 60333 Grant Expense | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to board_designated |  |
+| 27375 Payable to Endowment |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to board_designated |  |
 
 **300-END Transfer from the Foundation** (`endowment_from_foundation`, suffix e)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43433 Board Designated |  | 10.00 |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to board_designated |  |
-| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to board_designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43433 Board Designated |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to board_designated |  |
+| 11110 Receivable from WMF | 10.00 |  |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: foundation to endowment, not designated to board_designated |  |
 
 ### C55
 
@@ -1279,17 +1647,17 @@ Planned gift, donor specified for the Endowment (43461), deposited to the Endowm
 
 **300-END Transfer to the Foundation** (`endowment_to_foundation`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, donor_specified to not designated |  |
-| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, donor_specified to not designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, donor_specified to not designated |  |
+| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, donor_specified to not designated |  |
 
 **100-WMF Transfer from the Endowment** (`foundation_from_endowment`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, donor_specified to not designated |  |
-| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, donor_specified to not designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, donor_specified to not designated |  |
+| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, donor_specified to not designated |  |
 
 ### C56
 
@@ -1297,17 +1665,17 @@ Planned gift, donor specified for the Endowment (43461), deposited to the Endowm
 
 **300-END Transfer to the Foundation** (`endowment_to_foundation`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, donor_specified to not designated |  |
-| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, donor_specified to not designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, donor_specified to not designated |  |
+| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, donor_specified to not designated |  |
 
 **100-WMF Transfer from the Endowment** (`foundation_from_endowment`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, donor_specified to not designated |  |
-| 43428 Major Gifts - Restricted |  | 10.00 | CC-1004 | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, donor_specified to not designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, donor_specified to not designated |  |
+| 43428 Major Gifts - Restricted |  | 10.00 | CC-1004 | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, donor_specified to not designated |  |
 
 ### C57
 
@@ -1315,10 +1683,10 @@ Planned gift, donor specified for the Endowment (43461), deposited to the Endowm
 
 **300-END Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481 |  |
-| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481 |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481 |  |
+| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481 |  |
 
 ### C58
 
@@ -1326,17 +1694,17 @@ Planned gift, donor specified for the Endowment (43461), deposited to the Endowm
 
 **300-END Transfer to the Foundation** (`endowment_to_foundation`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated |  |
-| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated |  |
+| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated |  |
 
 **100-WMF Transfer from the Endowment** (`foundation_from_endowment`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated |  |
-| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated |  |
+| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, donor_specified to not designated |  |
 
 ### C59
 
@@ -1344,17 +1712,17 @@ Planned gift, donor specified for the Endowment (43461), deposited to the Endowm
 
 **100-WMF Board designated** (`foundation_board_designated`, suffix b)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: donor_specified to board_designated |  |
-| 60333 Grant Expense | 10.00 |  | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: donor_specified to board_designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: donor_specified to board_designated |  |
+| 60333 Grant Expense | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: donor_specified to board_designated |  |
 
 **300-END Board designated** (`endowment_board_designated`, suffix b)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: donor_specified to board_designated |  |
-| 43433 Board Designated |  | 10.00 |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: donor_specified to board_designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: donor_specified to board_designated |  |
+| 43433 Board Designated |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: donor_specified to board_designated |  |
 
 ### C60
 
@@ -1362,19 +1730,19 @@ Planned gift, board designated (43461), deposited to the Endowment, corrected to
 
 **300-END Transfer to the Foundation** (`endowment_to_foundation`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43433 Board Designated | 10.00 |  |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, board_designated to not designated |  |
-| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, board_designated to not designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43433 Board Designated | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, board_designated to not designated |  |
+| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, board_designated to not designated |  |
 
 **100-WMF Transfer from the Endowment** (`foundation_from_endowment`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, board_designated to not designated |  |
-| 60333 Grant Expense |  | 10.00 | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, board_designated to not designated |  |
-| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, board_designated to not designated |  |
-| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, board_designated to not designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, board_designated to not designated |  |
+| 60333 Grant Expense |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, board_designated to not designated |  |
+| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, board_designated to not designated |  |
+| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, endowment to foundation, board_designated to not designated |  |
 
 ### C61
 
@@ -1382,19 +1750,19 @@ Planned gift, board designated (43461), deposited to the Endowment, corrected to
 
 **300-END Transfer to the Foundation** (`endowment_to_foundation`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43433 Board Designated | 10.00 |  |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, board_designated to not designated |  |
-| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, board_designated to not designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43433 Board Designated | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, board_designated to not designated |  |
+| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, board_designated to not designated |  |
 
 **100-WMF Transfer from the Endowment** (`foundation_from_endowment`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, board_designated to not designated |  |
-| 60333 Grant Expense |  | 10.00 | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, board_designated to not designated |  |
-| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, board_designated to not designated |  |
-| 43428 Major Gifts - Restricted |  | 10.00 | CC-1004 | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, board_designated to not designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, board_designated to not designated |  |
+| 60333 Grant Expense |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, board_designated to not designated |  |
+| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, board_designated to not designated |  |
+| 43428 Major Gifts - Restricted |  | 10.00 | CC-1004 | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43428, endowment to foundation, board_designated to not designated |  |
 
 ### C62
 
@@ -1402,17 +1770,17 @@ Planned gift, board designated (43461), deposited to the Endowment, corrected to
 
 **100-WMF Board designated** (`foundation_board_designated`, suffix b)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, board_designated to donor_specified |  |
-| 60333 Grant Expense |  | 10.00 | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, board_designated to donor_specified |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, board_designated to donor_specified |  |
+| 60333 Grant Expense |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, board_designated to donor_specified |  |
 
 **300-END Board designated** (`endowment_board_designated`, suffix b)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43433 Board Designated | 10.00 |  |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, board_designated to donor_specified |  |
-| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, board_designated to donor_specified |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43433 Board Designated | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, board_designated to donor_specified |  |
+| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43461 to 43481, board_designated to donor_specified |  |
 
 ### C63
 
@@ -1420,17 +1788,17 @@ Planned gift, board designated (43461), deposited to the Endowment, corrected to
 
 **300-END Transfer to the Foundation** (`endowment_to_foundation`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43433 Board Designated | 10.00 |  |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, board_designated to not designated |  |
-| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, board_designated to not designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43433 Board Designated | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, board_designated to not designated |  |
+| 11110 Receivable from WMF |  | 10.00 |  | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, board_designated to not designated |  |
 
 **100-WMF Transfer from the Endowment** (`foundation_from_endowment`, suffix f)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 60333 Grant Expense |  | 10.00 | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, board_designated to not designated |  |
-| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, board_designated to not designated |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 60333 Grant Expense |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, board_designated to not designated |  |
+| 27375 Payable to Endowment | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: endowment to foundation, board_designated to not designated |  |
 
 ### C64
 
@@ -1438,17 +1806,17 @@ Planned gift, board designated (43461), deposited to the Endowment, corrected to
 
 **100-WMF Board designated** (`foundation_board_designated`, suffix b)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: board_designated to donor_specified |  |
-| 60333 Grant Expense |  | 10.00 | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: board_designated to donor_specified |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43461 Planned Gifts | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: board_designated to donor_specified |  |
+| 60333 Grant Expense |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: board_designated to donor_specified |  |
 
 **300-END Board designated** (`endowment_board_designated`, suffix b)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43433 Board Designated | 10.00 |  |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: board_designated to donor_specified |  |
-| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: board_designated to donor_specified |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43433 Board Designated | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: board_designated to donor_specified |  |
+| 43461 Planned Gifts |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: board_designated to donor_specified |  |
 
 ### C65
 
@@ -1456,10 +1824,10 @@ Online gift (43481), deposited to the Endowment, corrected to Major gift, unrest
 
 **100-WMF Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner | 10.00 |  | CC-1005 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43485 |  |
-| 43485 Major Gifts - Large ($10K+) & Assigned |  | 10.00 | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43485 |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner | 10.00 |  | CC-1005 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43485 |  |
+| 43485 Major Gifts - Large ($10K+) & Assigned |  | 10.00 | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43485 |  |
 
 ### C66
 
@@ -1467,10 +1835,10 @@ Major gift, unrestricted (43485), deposited to the Endowment, corrected to Onlin
 
 **100-WMF Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43485 Major Gifts - Large ($10K+) & Assigned | 10.00 |  | CC-1004 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43485 to 43481 |  |
-| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43485 to 43481 |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43485 Major Gifts - Large ($10K+) & Assigned | 10.00 |  | CC-1004 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43485 to 43481 |  |
+| 43481 Online Banner |  | 10.00 | CC-1005 | Unrestricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43485 to 43481 |  |
 
 ### C67
 
@@ -1478,10 +1846,10 @@ Endowment gift, donor specified (43481), deposited to the Endowment, corrected t
 
 **300-END Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43481 Online Banner | 10.00 |  |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43485 |  |
-| 43485 Major Gifts - Large ($10K+) & Assigned |  | 10.00 |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43485 |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43481 Online Banner | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43485 |  |
+| 43485 Major Gifts - Large ($10K+) & Assigned |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43481 to 43485 |  |
 
 ### C68
 
@@ -1489,7 +1857,7 @@ Major gift to the Endowment, donor specified (43485), deposited to the Endowment
 
 **300-END Main journal** (`primary_journal`)
 
-| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | Memo | Vendor |
-|---|--:|--:|---|---|---|---|
-| 43485 Major Gifts - Large ($10K+) & Assigned | 10.00 |  |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43485 to 43481 |  |
-| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43485 to 43481 |  |
+| Account | Debit | Credit | DEPT_ID | GLDIMFUNDING | EXCH_RATE_DATE | Memo | Vendor |
+|---|--:|--:|---|---|---|---|---|
+| 43485 Major Gifts - Large ($10K+) & Assigned | 10.00 |  |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43485 to 43481 |  |
+| 43481 Online Banner |  | 10.00 |  | Temporarily Restricted | 12/10/2026 | wireendowment \| USD \| 12/10/2026 \| 1 \| Correction: GL 43485 to 43481 |  |

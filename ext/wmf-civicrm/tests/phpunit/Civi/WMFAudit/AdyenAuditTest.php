@@ -943,6 +943,7 @@ class AdyenAuditTest extends BaseAuditTestCase {
         'journal:LOCATION_ID' => '100-WMF',
         'journal:DEPT_ID' => 'CC-1005',
         'journal:CURRENCY' => 'USD',
+        'journal:EXCH_RATE_DATE' => '09/26/2025',
         'journal:GLDIMFUNDING' => 'Unrestricted',
         'journal:GL_VENDOR' => 'V01670',
         'journal:GLENTRY_PROJECTID' => '',

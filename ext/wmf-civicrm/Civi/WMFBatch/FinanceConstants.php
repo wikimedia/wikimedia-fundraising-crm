@@ -230,6 +230,14 @@ final class FinanceConstants {
   ];
 
   /**
+   * Audit gateways whose statements can arrive long after the gift (Finance's
+   * "Foreign Exchange for Offline Donations"), so the EXCH_RATE_DATE of their
+   * non-USD donation & fee lines is the date the gift was given - see
+   * JournalGenerator::getExchangeRateDateClause().
+   */
+  const array CONTRIBUTION_DATE_EXCHANGE_RATE_GATEWAYS = ['cck'];
+
+  /**
    * A line's GLDIMFUNDING.
    *
    * Per Finance only revenue (43xxx) is restricted: all of it in the

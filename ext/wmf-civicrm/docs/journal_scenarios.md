@@ -4,7 +4,7 @@
 
 - [journal-scenarios.md](journal-scenarios/journal-scenarios.md) - each scenario's journals as tables.
 - [intacct_journals.html](journal-scenarios/intacct_journals.html) - the same scenarios with filters - open it in a browser.
-  Links can set the filters - e.g. `intacct_journals.html?destination=foundation`,
+  Links can set the filters - e.g. `intacct_journals.html?destination=foundation`, `?via=cck&currency=eur`,
   `?deposit=endowment&from_destination=board_designated` or `#C20` for one scenario - and the URL keeps them as you
   click, so copy it to link to a view.
 - [scenarios.json](journal-scenarios/scenarios.json) - the data both are built from.
@@ -42,8 +42,13 @@ wmf-cv api4 WMFAudit.generateJournalScenarios isWrite=1 isKeepData=1
 
 In `Civi\Api4\Action\WMFAudit\GenerateJournalScenarios`:
 
+- `DEPOSITS` - the deposits: gateway account, which entity, the gateway, the currency, the fee, the dates the gifts
+  were given, the GL codes it takes & any interest. CC&K takes bequests (43461) - three gifts, two given on one date,
+  with a few dollars of interest (45050) - in USD & EUR, as its non-USD donation lines other than interest take
+  EXCH_RATE_DATE from the date given.
 - `GIFTS` - the gift types: GL code, who the gift is intended for & the contribution's values. Each is a donation
-  scenario for both deposits.
+  scenario for every deposit that takes its GL code.
+- `CORRECTED_DEPOSITS` - the deposits whose gift types are corrected between each other.
 - `CORRECTION_PARTNERS` - corrections cover every pair of gift types, except these, which are only corrected to & from
   their partner.
 - `ACCOUNT_NAMES` - the name shown for each account.
