@@ -667,17 +667,6 @@ GROUP BY s.settlement_batch_reference
   }
 
   /**
-   * Is the row's revenue restricted funding?
-   *
-   * We calculate this off a combination of the gl_code and whether it is intended
-   * for the endowment.
-   */
-  private function getIsRestrictedGift(): string {
-    $endowmentFinancialType = \CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'financial_type_id', 'Endowment Gift');
-    return '(c.financial_type_id = ' . $endowmentFinancialType . ' OR ' . $this->getGLCodeClause() . ' = ' . FinanceConstants::GL_MAJOR_GIFTS_RESTRICTED . ')';
-  }
-
-  /**
    * @return string
    */
   private function getDeptIDClause(): string {
@@ -705,10 +694,15 @@ GROUP BY s.settlement_batch_reference
   }
 
   /**
-   * @return string
+   * GLDIMFUNDING for a revenue row of the batch's own journal - as
+   * FinanceConstants::getFunding(): all revenue in the endowment, only GL43428
+   * in the foundation.
    */
   private function getRestrictionsClause(): string {
-    return 'IF(' . $this->getIsRestrictedGift() . ", '" . FinanceConstants::FUNDING_TEMPORARILY_RESTRICTED . "', '" . FinanceConstants::FUNDING_UNRESTRICTED . "')";
+    $isRestricted = $this->isEndowmentGateway()
+      ? $this->getGLCodeClause() . ' BETWEEN 43000 AND 43999'
+      : $this->getGLCodeClause() . ' = ' . FinanceConstants::GL_MAJOR_GIFTS_RESTRICTED;
+    return 'IF(' . $isRestricted . ", '" . FinanceConstants::FUNDING_TEMPORARILY_RESTRICTED . "', '" . FinanceConstants::FUNDING_UNRESTRICTED . "')";
   }
 
   /**

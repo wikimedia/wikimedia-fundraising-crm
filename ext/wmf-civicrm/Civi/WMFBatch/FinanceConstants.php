@@ -163,10 +163,7 @@ final class FinanceConstants {
   /**
    * Intacct nsp::funding dimension keys, by GLDIMFUNDING label.
    *
-   * Same in both instances - see FinanceIntegration.getFields. Per Finance
-   * only revenue (43xxx) lines are ever restricted - an endowment gift's in
-   * both instances, & a restricted gift's. Fee, cash, balancing & transfer
-   * (27375 / 11110) lines are always Unrestricted.
+   * Same in both instances - see FinanceIntegration.getFields & getFunding().
    */
   const array FUNDING_DIMENSION_KEYS = [
     self::FUNDING_TEMPORARILY_RESTRICTED => 10002,
@@ -228,8 +225,22 @@ final class FinanceConstants {
   ];
 
   /**
+   * A line's GLDIMFUNDING.
+   *
+   * Per Finance only revenue (43xxx) is restricted: all of it in the
+   * endowment, but in the foundation only a gift coded restricted (GL43428),
+   * which Accounting instructs Advancement to do a couple of times a year
+   * (e.g. a grant for a specific project). Fee, cash, balancing, transfer
+   * (27375 / 11110) & Grant Expense lines are always Unrestricted.
+   */
+  public static function getFunding(int $account, bool $isEndowmentEntity): string {
+    return self::isIncomeAccount($account) && ($isEndowmentEntity || $account === self::GL_MAJOR_GIFTS_RESTRICTED)
+      ? self::FUNDING_TEMPORARILY_RESTRICTED : self::FUNDING_UNRESTRICTED;
+  }
+
+  /**
    * Is the GL account an income (43xxx) account - the only kind that can be
-   * restricted, see FUNDING_DIMENSION_KEYS.
+   * restricted, see getFunding().
    */
   public static function isIncomeAccount(int $account): bool {
     return $account >= 43000 && $account <= 43999;

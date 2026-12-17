@@ -171,8 +171,8 @@ class GenerateAdjustmentJournalsTest extends BaseAuditTestCase {
 
   /**
    * A foundation planned gift made board designated is granted to the
-   * endowment, which holds it as Board Designated - the transfer pair, with
-   * the revenue recoded as restricted.
+   * endowment, which holds it as Board Designated - the transfer pair. The
+   * foundation's revenue is unchanged (& unrestricted), so isn't journaled.
    */
   public function testFoundationToBoardDesignatedIsAGrantTransfer(): void {
     $journals = $this->generate([
@@ -185,8 +185,6 @@ class GenerateAdjustmentJournalsTest extends BaseAuditTestCase {
     $this->assertEquals(['foundation_to_endowment', 'endowment_from_foundation'], array_keys($journals['csv']));
     $this->assertEquals(['foundation_to_endowment', 'endowment_from_foundation'], array_column($journals['csv'], 'journal_type'));
     $this->assertEquals([
-      ['43461', '10.00', '0.00', '100-WMF', 'CC-1004', 'Unrestricted'],
-      ['43461', '0.00', '10.00', '100-WMF', 'CC-1004', 'Temporarily Restricted'],
       ['60333', '10.00', '0.00', '100-WMF', 'CC-1004', 'Unrestricted'],
       ['27375', '0.00', '10.00', '100-WMF', 'CC-1004', 'Unrestricted'],
     ], $this->readLines($journals['csv']['foundation_to_endowment']['file']));
@@ -214,7 +212,7 @@ class GenerateAdjustmentJournalsTest extends BaseAuditTestCase {
     $this->assertEquals(['foundation_board_designated', 'endowment_board_designated'], array_keys($journals['csv']));
     $this->assertEquals(['b', 'b'], array_column($journals['csv'], 'suffix'));
     $this->assertEquals([
-      ['43461', '0.00', '10.00', '100-WMF', 'CC-1004', 'Temporarily Restricted'],
+      ['43461', '0.00', '10.00', '100-WMF', 'CC-1004', 'Unrestricted'],
       ['60333', '10.00', '0.00', '100-WMF', 'CC-1004', 'Unrestricted'],
     ], $this->readLines($journals['csv']['foundation_board_designated']['file']));
     $this->assertEquals([
@@ -245,7 +243,7 @@ class GenerateAdjustmentJournalsTest extends BaseAuditTestCase {
     ]);
 
     $this->assertEquals([
-      ['43461', '10.00', '0.00', '100-WMF', 'CC-1004', 'Temporarily Restricted'],
+      ['43461', '10.00', '0.00', '100-WMF', 'CC-1004', 'Unrestricted'],
       ['60333', '0.00', '10.00', '100-WMF', 'CC-1004', 'Unrestricted'],
     ], $this->readLines($journals['csv']['foundation_board_designated']['file']));
     $this->assertEquals([
@@ -292,7 +290,7 @@ class GenerateAdjustmentJournalsTest extends BaseAuditTestCase {
 
     $this->assertEquals(['foundation_board_designated', 'endowment_board_designated'], array_keys($journals['csv']));
     $this->assertEquals([
-      ['43461', '0.00', '10.00', '100-WMF', 'CC-1004', 'Temporarily Restricted'],
+      ['43461', '0.00', '10.00', '100-WMF', 'CC-1004', 'Unrestricted'],
       ['60333', '10.00', '0.00', '100-WMF', 'CC-1004', 'Unrestricted'],
     ], $this->readLines($journals['csv']['foundation_board_designated']['file']));
     $this->assertEquals([

@@ -9,8 +9,9 @@ use League\Csv\Writer;
  * instance (foundation or endowment) and replacing them in the other one.
  *
  * Each journal gets a balancing row and the replacement rows take the
- * destination's location, vendor & DEPT_ID (none in the endowment). The
- * account is the same in both instances.
+ * destination's location, vendor, DEPT_ID (none in the endowment) &
+ * GLDIMFUNDING (see FinanceConstants::getFunding()). The account is the same
+ * in both instances.
  *
  * A board designated planned gift isn't the foundation's revenue moving -
  * the foundation keeps it & grants it to the endowment: Grant Expense in
@@ -54,8 +55,7 @@ class JournalWriter {
    * @throws \League\Csv\Exception
    */
   private function writeReversalJournal(array $row): void {
-    $reversal = array_merge($row, ['DEBIT' => $row['CREDIT'], 'CREDIT' => $row['DEBIT']]);
-    // Only revenue lines are restricted - see FinanceConstants::FUNDING_DIMENSION_KEYS.
+    $reversal = array_merge($row, ['DEBIT' => $row['CREDIT'], 'CREDIT' => $row['DEBIT'], 'GLDIMFUNDING' => FinanceConstants::getFunding((int) $row['ACCT_NO'], $this->isEndowment($this->sourceInstance))]);
     $balancingRow = array_merge($row, ['ACCT_NO' => $this->getBalancingAccount($this->sourceInstance), 'GLDIMFUNDING' => FinanceConstants::FUNDING_UNRESTRICTED]);
     if (JournalGenerator::isBoardDesignated($row)) {
       $reversal = array_merge($reversal, ['ACCT_NO' => FinanceConstants::GL_GRANT_EXPENSE, 'DEPT_ID' => FinanceConstants::BOARD_DESIGNATED_DEPT_ID, 'GLDIMFUNDING' => FinanceConstants::FUNDING_UNRESTRICTED]);
@@ -78,9 +78,9 @@ class JournalWriter {
     ]);
     $balancingRow = array_merge($row, ['ACCT_NO' => $this->getBalancingAccount($this->destinationInstance), 'DEBIT' => $row['CREDIT'], 'CREDIT' => $row['DEBIT'], 'GLDIMFUNDING' => FinanceConstants::FUNDING_UNRESTRICTED]);
     if (JournalGenerator::isBoardDesignated($row)) {
-      // Board Designated is revenue, restricted like the gift's own.
       $row['ACCT_NO'] = FinanceConstants::GL_BOARD_DESIGNATED;
     }
+    $row['GLDIMFUNDING'] = FinanceConstants::getFunding((int) $row['ACCT_NO'], $this->isEndowment($this->destinationInstance));
     $this->destinationWriter->insertOne($row);
     $this->destinationWriter->insertOne($balancingRow);
   }

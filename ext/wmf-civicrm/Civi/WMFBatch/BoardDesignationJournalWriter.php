@@ -30,8 +30,6 @@ class BoardDesignationJournalWriter {
    * @throws \League\Csv\Exception
    */
   public function write(array $row): void {
-    // The revenue lines keep the gift's (restricted) funding - only revenue
-    // lines are restricted, see FinanceConstants::FUNDING_DIMENSION_KEYS.
     $reversed = ['DEBIT' => $row['CREDIT'], 'CREDIT' => $row['DEBIT']];
 
     // The revenue line's DEPT_ID follows its account, as in a foundation
@@ -41,12 +39,13 @@ class BoardDesignationJournalWriter {
       'DEPT_ID' => JournalGenerator::getFoundationDeptID($row['ACCT_NO']),
       // Vendor code is optional - e.g. wire & ach have no vendor in Intacct.
       'GLENTRY_VENDORID' => (string) ($this->gatewayAccount['vendor_code_foundation'] ?? ''),
+      'GLDIMFUNDING' => FinanceConstants::getFunding((int) $row['ACCT_NO'], FALSE),
     ]);
     $this->foundationWriter->insertOne(array_merge($foundationRow, $reversed, ['ACCT_NO' => FinanceConstants::GL_GRANT_EXPENSE, 'DEPT_ID' => FinanceConstants::BOARD_DESIGNATED_DEPT_ID, 'GLDIMFUNDING' => FinanceConstants::FUNDING_UNRESTRICTED]));
     $this->foundationWriter->insertOne($foundationRow);
 
     $this->endowmentWriter->insertOne(array_merge($row, $reversed));
-    $this->endowmentWriter->insertOne(array_merge($row, ['ACCT_NO' => FinanceConstants::GL_BOARD_DESIGNATED]));
+    $this->endowmentWriter->insertOne(array_merge($row, ['ACCT_NO' => FinanceConstants::GL_BOARD_DESIGNATED, 'GLDIMFUNDING' => FinanceConstants::getFunding(FinanceConstants::GL_BOARD_DESIGNATED, TRUE)]));
   }
 
 }

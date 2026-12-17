@@ -145,7 +145,7 @@ class GenerateAdjustmentJournals extends AbstractAction {
         // payable or receivable's DEPT_ID just follows the revenue it moves,
         // so a change to that alone isn't journaled.
         $isTransferAccount = in_array((int) $line['account'], [FinanceConstants::GL_BALANCING_ACCOUNT_WMF_INSTANCE, FinanceConstants::GL_BALANCING_ACCOUNT_ENDOWMENT_INSTANCE], TRUE);
-        $key = implode('|', [$line['instance'], $line['account'], $this->getRestriction((int) $line['account'], $line['is_endowment_gift']), $isTransferAccount ? '' : $line['dept_id']]);
+        $key = implode('|', [$line['instance'], $line['account'], FinanceConstants::getFunding((int) $line['account'], $line['instance'] === 'endowment'), $isTransferAccount ? '' : $line['dept_id']]);
         $lines[$key] ??= $line + ['amount' => Money::zero($currency)];
         $lines[$key]['amount'] = $lines[$key]['amount']->plus($line['is_credit'] ? $sideAmount : $sideAmount->negated());
       }
@@ -170,7 +170,7 @@ class GenerateAdjustmentJournals extends AbstractAction {
 
   /**
    * The lines a batch journal holds for one side of the adjustment, less the
-   * cash line - each {instance, account, is_credit, is_endowment_gift, dept_id}.
+   * cash line - each {instance, account, is_credit, dept_id}.
    *
    * @param array $adjustment
    * @param string $side
@@ -182,22 +182,22 @@ class GenerateAdjustmentJournals extends AbstractAction {
     $account = (string) $adjustment['gl_code_' . $side];
     $isEndowment = !empty($adjustment['is_endowment_' . $side]);
     if (!$isEndowment) {
-      return [$this->foundationLine($account, TRUE, FALSE, $account)];
+      return [$this->foundationLine($account, TRUE, $account)];
     }
     if (($adjustment['fund_designation_basis_' . $side] ?? '') !== FinanceConstants::FUND_DESIGNATION_BASIS_BOARD_DESIGNATED) {
       return [
-        $this->foundationLine(FinanceConstants::GL_BALANCING_ACCOUNT_WMF_INSTANCE, TRUE, TRUE, $account),
+        $this->foundationLine(FinanceConstants::GL_BALANCING_ACCOUNT_WMF_INSTANCE, TRUE, $account),
         $this->endowmentLine($account, TRUE),
         $this->endowmentLine(FinanceConstants::GL_BALANCING_ACCOUNT_ENDOWMENT_INSTANCE, FALSE),
       ];
     }
     // The foundation keeps the revenue & grants it to the endowment.
-    $grantLine = $this->foundationLine(FinanceConstants::GL_GRANT_EXPENSE, FALSE, TRUE, $account);
+    $grantLine = $this->foundationLine(FinanceConstants::GL_GRANT_EXPENSE, FALSE, $account);
     $grantLine['dept_id'] = FinanceConstants::BOARD_DESIGNATED_DEPT_ID;
-    $payableLine = $this->foundationLine(FinanceConstants::GL_BALANCING_ACCOUNT_WMF_INSTANCE, TRUE, TRUE, $account);
+    $payableLine = $this->foundationLine(FinanceConstants::GL_BALANCING_ACCOUNT_WMF_INSTANCE, TRUE, $account);
     $payableLine['dept_id'] = FinanceConstants::BOARD_DESIGNATED_DEPT_ID;
     return [
-      $this->foundationLine($account, TRUE, TRUE, $account),
+      $this->foundationLine($account, TRUE, $account),
       $grantLine,
       $payableLine,
       $this->endowmentLine(FinanceConstants::GL_BOARD_DESIGNATED, TRUE),
@@ -209,15 +209,15 @@ class GenerateAdjustmentJournals extends AbstractAction {
    * A foundation position line, with the DEPT_ID a batch journal gives the
    * revenue it comes from.
    */
-  private function foundationLine(string|int $account, bool $isCredit, bool $isEndowmentGift, string $revenueAccount): array {
-    return ['instance' => 'foundation', 'account' => (string) $account, 'is_credit' => $isCredit, 'is_endowment_gift' => $isEndowmentGift, 'dept_id' => JournalGenerator::getFoundationDeptID($revenueAccount)];
+  private function foundationLine(string|int $account, bool $isCredit, string $revenueAccount): array {
+    return ['instance' => 'foundation', 'account' => (string) $account, 'is_credit' => $isCredit, 'dept_id' => JournalGenerator::getFoundationDeptID($revenueAccount)];
   }
 
   /**
-   * An endowment position line - always an endowment gift's, with no DEPT_ID.
+   * An endowment position line, with no DEPT_ID.
    */
   private function endowmentLine(string|int $account, bool $isCredit): array {
-    return ['instance' => 'endowment', 'account' => (string) $account, 'is_credit' => $isCredit, 'is_endowment_gift' => TRUE, 'dept_id' => ''];
+    return ['instance' => 'endowment', 'account' => (string) $account, 'is_credit' => $isCredit, 'dept_id' => ''];
   }
 
   /**
@@ -267,34 +267,6 @@ class GenerateAdjustmentJournals extends AbstractAction {
   }
 
   /**
-   * A line's GLDIMFUNDING - the restriction a batch journal gives it, see
-   * JournalGenerator::getRestrictionsClause().
-   *
-   * Only revenue (43xxx) lines are restricted - an endowment gift's
-   * (including a board designated one's foundation revenue), or a GL43428
-   * major gifts restricted one's. Payable & receivable (27375 / 11110) and
-   * Grant Expense (60333) lines never are. So correcting a $10 GL43481 gift
-   * from the foundation to the endowment journals:
-   *
-   *   100-WMF  Dr 43481  10  Unrestricted
-   *   100-WMF  Cr 27375  10  Unrestricted
-   *   300-END  Cr 43481  10  Temporarily Restricted
-   *   300-END  Dr 11110  10  Unrestricted
-   *
-   * and board designating a donor specified $10 GL43461 endowment gift:
-   *
-   *   100-WMF  Cr 43461  10  Temporarily Restricted
-   *   100-WMF  Dr 60333  10  Unrestricted
-   *   300-END  Dr 43461  10  Temporarily Restricted
-   *   300-END  Cr 43433  10  Temporarily Restricted
-   */
-  private function getRestriction(int $account, bool $isEndowmentGift): string {
-    $isRestricted = FinanceConstants::isIncomeAccount($account)
-      && ($isEndowmentGift || $account === FinanceConstants::GL_MAJOR_GIFTS_RESTRICTED);
-    return $isRestricted ? FinanceConstants::FUNDING_TEMPORARILY_RESTRICTED : FinanceConstants::FUNDING_UNRESTRICTED;
-  }
-
-  /**
    * One journal line. Columns not set here are written blank - see
    * JournalGenerator::createJournalCsvWriter().
    *
@@ -317,7 +289,7 @@ class GenerateAdjustmentJournals extends AbstractAction {
       'CURRENCY' => $batch['batch_data.settlement_currency'],
       'EXCH_RATE_DATE' => $date,
       'STATE' => 'Draft',
-      'GLDIMFUNDING' => $this->getRestriction((int) $line['account'], $line['is_endowment_gift']),
+      'GLDIMFUNDING' => FinanceConstants::getFunding((int) $line['account'], $line['instance'] === 'endowment'),
       'GLENTRY_VENDORID' => $this->getVendorCode($batch, $isEndowmentSide),
       'DESCRIPTION' => 'GL correction ' . $batch['name'],
       'MEMO' => $this->getMemo($batch, $adjustment, $date),

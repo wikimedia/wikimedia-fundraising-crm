@@ -298,11 +298,11 @@ class GenerateBatchTest extends BaseAuditTestCase {
   }
 
   /**
-   * Only an endowment gift's revenue lines are restricted - in the
-   * foundation journal & the transfer - its cash & payable / receivable
-   * lines are not.
+   * An endowment gift banked to the foundation is unrestricted there &
+   * restricted once transferred - revenue is restricted in the endowment
+   * only, & cash & payable / receivable lines never are.
    */
-  public function testOnlyRevenueLinesAreRestricted(): void {
+  public function testRevenueIsRestrictedInTheEndowmentOnly(): void {
     $prefix = 'adyen_359';
     $batchName = "{$prefix}_USD";
     $this->createQueueContribution([
@@ -320,12 +320,9 @@ class GenerateBatchTest extends BaseAuditTestCase {
     foreach (['journal_file', 'journal_foundation_to_endowment', 'journal_endowment_from_foundation'] as $key) {
       $reader = Reader::from($csvFiles[$key]['file']);
       $reader->setHeaderOffset(0);
-      $funding = [];
       foreach ($reader as $row) {
-        $funding[$row['ACCT_NO']] = $row['GLDIMFUNDING'];
-      }
-      foreach ($funding as $account => $value) {
-        $this->assertEquals(FinanceConstants::isIncomeAccount((int) $account) ? 'Temporarily Restricted' : 'Unrestricted', $value, "$key account $account");
+        $isRestricted = FinanceConstants::isIncomeAccount((int) $row['ACCT_NO']) && $row['LOCATION_ID'] === '300-END';
+        $this->assertEquals($isRestricted ? 'Temporarily Restricted' : 'Unrestricted', $row['GLDIMFUNDING'], "$key account {$row['ACCT_NO']}");
       }
     }
   }
@@ -514,7 +511,7 @@ class GenerateBatchTest extends BaseAuditTestCase {
     $this->assertEquals(['foundation', 'b', 'foundation_board_designated'], [$csvFiles['journal_foundation_board_designated']['instance'], $csvFiles['journal_foundation_board_designated']['suffix'], $csvFiles['journal_foundation_board_designated']['journal_type']]);
     $this->assertEquals([
       ['60333', 10.0, 0.0, '100-WMF', 'CC-1004', 'Unrestricted'],
-      ['43461', 0.0, 10.0, '100-WMF', 'CC-1004', 'Temporarily Restricted'],
+      ['43461', 0.0, 10.0, '100-WMF', 'CC-1004', 'Unrestricted'],
     ], $this->readJournalLines($csvFiles['journal_foundation_board_designated']['file']));
     $this->assertEquals('VFOUNDTEST', $this->readRows($csvFiles['journal_foundation_board_designated']['file'])[0]['GLENTRY_VENDORID']);
     $this->assertEquals([
