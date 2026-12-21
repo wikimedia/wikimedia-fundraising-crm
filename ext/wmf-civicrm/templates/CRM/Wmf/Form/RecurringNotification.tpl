@@ -14,11 +14,11 @@
 
 <table class="crm-info-panel">
   <tr>
-    <td class="label">{ts}Email{/ts}</td><td class="view-value">{$notification.email}</td>
+    <td class="label">{ts}Email{/ts}</td><td class="view-value">{$notification.email|escape}</td>
   </tr>
   {if $notification.display_name}
     <tr>
-      <td class="label">{ts}Name{/ts}</td><td class="view-value">{$notification.display_name}</td>
+      <td class="label">{ts}Name{/ts}</td><td class="view-value">{$notification.display_name|escape}</td>
     </tr>
   {/if}
     {if $notification.language}
@@ -28,7 +28,7 @@
     {/if}
   {if $notification.msg_subject}
     <tr>
-      <td class="label">{ts}Subject{/ts}</td><td class="view-value">{$notification.msg_subject}</td>
+      <td class="label">{ts}Subject{/ts}</td><td class="view-value">{$notification.msg_subject|escape}</td>
     </tr>
   {/if}
   {if $notification.msg_html}

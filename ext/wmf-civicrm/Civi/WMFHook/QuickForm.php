@@ -151,7 +151,8 @@ class QuickForm {
           if (!empty($payment['trxn_id'])) {
             $url = \Civi\WMFHelper\Contribution::getURLForTransactionID($payment['trxn_id']);
             if ($url) {
-              $payment['trxn_id'] = "<a href=\"$url\" target=\"_blank\">{$payment['trxn_id']}</a>";
+              $payment['trxn_id'] = '<a href="' . htmlspecialchars($url) . '" target="_blank">' .
+                htmlspecialchars($payment['trxn_id']) . '</a>';
             }
           }
         }

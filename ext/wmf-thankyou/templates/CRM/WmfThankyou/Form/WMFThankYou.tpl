@@ -12,7 +12,7 @@
   <hr>
   {if $subject}
     <h2>Message preview</h2>
-    <div id="thank_you_subject">{$subject}</div>
+    <div id="thank_you_subject">{$subject|escape}</div>
     <div id="thank_you_message">{$message}</div>
   {/if}
 
