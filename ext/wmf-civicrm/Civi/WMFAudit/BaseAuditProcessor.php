@@ -2468,6 +2468,53 @@ abstract class BaseAuditProcessor {
   }
 
   /**
+   * Copy matching incoming/completed audit files to the ignored directory with emails redacted.
+   *
+   * Each email becomes donor_<hash>@example.org. The hash is salted per call, so rows for one
+   * donor still correlate but the tokens can't be matched against known emails.
+   *
+   * @param string $pattern file name or glob (SQL-style % is accepted as *)
+   *
+   * @return array{source: string, redacted: string, possible_remaining_emails: int}[]
+   *   possible_remaining_emails - lines still containing an @, to check by hand before sharing.
+   * @throws \CRM_Core_Exception
+   */
+  public function redactAuditFiles(string $pattern): array {
+    if (str_contains($pattern, '/')) {
+      throw new \CRM_Core_Exception('File pattern may not contain a directory');
+    }
+    $pattern = str_replace('%', '*', $pattern);
+    $directory = $this->getIgnoredFilesDirectory();
+    if (!is_dir($directory) && !mkdir($directory, 0770, TRUE)) {
+      throw new \CRM_Core_Exception("Could not make $directory");
+    }
+    $salt = random_bytes(32);
+    $results = [];
+    foreach ($this->findAuditFiles([$pattern, $pattern . '.gz']) as $file) {
+      $target = rtrim($directory, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'redacted_' . preg_replace('/\.gz$/', '', basename($file));
+      // gzopen reads uncompressed files too.
+      $input = gzopen($file, 'r');
+      $output = fopen($target, 'w');
+      if (!$input || !$output) {
+        throw new \CRM_Core_Exception("Could not redact $file to $target");
+      }
+      $possibleRemainingEmails = 0;
+      while (($line = gzgets($input)) !== FALSE) {
+        // No dot required after the @ - invalid emails like bob@example still identify donors.
+        $line = preg_replace_callback('/[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*/', fn($match) => 'donor_' . substr(hash('sha256', $salt . mb_strtolower($match[0])), 0, 12) . '@example.org', $line);
+        if (str_contains(preg_replace('/donor_[0-9a-f]{12}@example\.org/', '', $line), '@')) {
+          $possibleRemainingEmails++;
+        }
+        fwrite($output, $line);
+      }
+      gzclose($input);
+      fclose($output);
+      $results[] = ['source' => $file, 'redacted' => $target, 'possible_remaining_emails' => $possibleRemainingEmails];
+    }
+    return $results;
+  }
+
+  /**
    * Glob the incoming & completed directories for files matching any of the patterns.
    *
    * @param string[] $patterns
