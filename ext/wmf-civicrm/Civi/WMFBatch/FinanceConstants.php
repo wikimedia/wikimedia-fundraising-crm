@@ -132,6 +132,11 @@ final class FinanceConstants {
   const int GL_PLANNED_GIFTS = 43461;
 
   /**
+   * Interest Income - e.g. interest paid on a bequest.
+   */
+  const int GL_INTEREST = 45050;
+
+  /**
    * Why a contribution's money is in its fund - its fund_designation_basis.
    *
    * Donor specified: Gift_Data.Donor_Specified is set. Board designated: a
@@ -223,6 +228,14 @@ final class FinanceConstants {
     'cck' => 60931,
     'cckendowment' => 60932,
   ];
+
+  /**
+   * Audit gateways whose statements can arrive long after the gift (Finance's
+   * "Foreign Exchange for Offline Donations"), so the EXCH_RATE_DATE of their
+   * non-USD donation & fee lines is the date the gift was given - see
+   * JournalGenerator::getExchangeRateDateClause().
+   */
+  const array CONTRIBUTION_DATE_EXCHANGE_RATE_GATEWAYS = ['cck'];
 
   /**
    * A line's GLDIMFUNDING.

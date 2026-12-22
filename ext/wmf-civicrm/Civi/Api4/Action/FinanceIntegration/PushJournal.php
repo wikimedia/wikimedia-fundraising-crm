@@ -290,7 +290,7 @@ class PushJournal extends AbstractAction {
           'currency' => [
             'baseCurrency' => 'USD',
             'txnCurrency' => $currency,
-            'exchangeRateDate' => $postingDate->format('Y-m-d'),
+            'exchangeRateDate' => $this->getExchangeRateDate($row, $postingDate, $batchName),
             'exchangeRateTypeId' => 'Intacct Daily Rate',
           ],
           'description' => $row['MEMO'] ?: ($row['DESCRIPTION'] ?: null),
@@ -313,6 +313,26 @@ class PushJournal extends AbstractAction {
 
       $this->batches[$batchName]['journal_entry'] = $entry;
     }
+  }
+
+  /**
+   * The line's EXCH_RATE_DATE, as Y-m-d - the posting date where it's empty.
+   *
+   * It can be earlier than the posting date - see
+   * FinanceConstants::CONTRIBUTION_DATE_EXCHANGE_RATE_GATEWAYS.
+   *
+   * @throws \CRM_Core_Exception
+   */
+  private function getExchangeRateDate(array $row, \DateTime $postingDate, string $batchName): string {
+    $value = (string) ($row['EXCH_RATE_DATE'] ?? '');
+    if ($value === '') {
+      return $postingDate->format('Y-m-d');
+    }
+    $date = \DateTime::createFromFormat('m/d/Y', $value) ?: \DateTime::createFromFormat('n/j/Y', $value);
+    if (!$date) {
+      throw new \CRM_Core_Exception('Bad EXCH_RATE_DATE format: ' . $value . ' for batch ' . $batchName);
+    }
+    return $date->format('Y-m-d');
   }
 
   /**
@@ -431,6 +451,8 @@ class PushJournal extends AbstractAction {
       $this->batches[$batchName]['url'] = $data['ia::result'][0]['webURL'];
       $this->log('url for the journal is ' . $this->batches[$batchName]['url'], $batchName);
       $details = $this->getRemoteJournalDetails($id);
+      // The first line's rate. Lines on different EXCH_RATE_DATEs (non-USD
+      // CC&K) have different rates - the USD totals below sum each line's own.
       $this->batches[$batchName]['exchange_rate'] = $details['lines'][0]['currency']['exchangeRate'];
       $currency = $details['lines'][0]['currency']['txnCurrency'];
       $this->batches[$batchName]['txn_number'] = $this->getRemoteJournalDetails($id)['txnNumber'];
