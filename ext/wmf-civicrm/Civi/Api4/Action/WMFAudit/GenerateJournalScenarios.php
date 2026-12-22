@@ -143,7 +143,7 @@ class GenerateJournalScenarios extends AbstractAction {
     }
     $scenarios = $this->getScenarios($donations, $corrections);
     $files = [
-      'scenarios.json' => json_encode($scenarios, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n",
+      'scenarios.json' => self::encodeJson($scenarios) . "\n",
       'journal-scenarios.md' => $this->renderMarkdown($scenarios, $corrections),
       'intacct_journals.html' => $this->renderHtml($scenarios),
     ];
@@ -456,9 +456,19 @@ class GenerateJournalScenarios extends AbstractAction {
     return $md;
   }
 
+  /**
+   * Pretty-printed JSON with each flat object - a journal line, a coding - on
+   * one line, so a changed journal line diffs as one line.
+   */
+  private static function encodeJson(array $data, int $flags = 0): string {
+    $json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR | $flags);
+    return preg_replace_callback('/\{\n\s+([^{}\[\]]*?)\n\s*\}/',
+      fn(array $match): string => '{' . preg_replace('/,\n\s+/', ', ', $match[1]) . '}', $json);
+  }
+
   private function renderHtml(array $scenarios): string {
     return strtr(file_get_contents(E::path('templates/journal-scenarios/explorer.html')), [
-      '/*SCENARIOS*/' => json_encode($scenarios, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG),
+      '/*SCENARIOS*/' => self::encodeJson($scenarios, JSON_HEX_TAG),
       '/*ACCOUNT_NAMES*/' => json_encode(self::ACCOUNT_NAMES, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG),
       '/*SETTLEMENT_DATE*/' => date('m/d/Y', strtotime(self::SETTLEMENT_DATE)),
     ]);
