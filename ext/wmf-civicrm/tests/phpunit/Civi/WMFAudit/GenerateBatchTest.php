@@ -59,6 +59,9 @@ class GenerateBatchTest extends BaseAuditTestCase {
       ->addWhere('name', 'LIKE', 'cckendowment_344%')
       ->execute();
     Batch::delete(FALSE)
+      ->addWhere('name', 'LIKE', 'cck_361%')
+      ->execute();
+    Batch::delete(FALSE)
       ->addWhere('name', 'LIKE', 'adyen_346%')
       ->execute();
     Batch::delete(FALSE)
@@ -817,6 +820,33 @@ class GenerateBatchTest extends BaseAuditTestCase {
     $feeRows = array_values(array_filter($rows, fn($r) => str_ends_with((string) ($r['MEMO'] ?? ''), 'Donation Fees')));
     $this->assertCount(1, $feeRows, 'Expected one Donation Fees row');
     $this->assertSame('60932', (string) $feeRows[0]['ACCT_NO'], 'CCK fees on the endowment gateway account should use GL 60932');
+  }
+
+  /**
+   * Interest lines take Finance's interest memo - '{gateway account} |
+   * {deposit date} | Interest' - rather than the donations one.
+   */
+  public function testInterestTakesTheInterestMemo(): void {
+    $prefix = 'cck_361';
+    $batchName = "{$prefix}_USD";
+    foreach (['GL43461' => 10.00, 'GL' . FinanceConstants::GL_INTEREST => 3.00] as $glCode => $amount) {
+      $contributionID = $this->createQueueContribution([
+        'total_amount' => $amount,
+        'Gift_Data.Channel' => 'Planned Giving',
+        'contribution_settlement.settlement_batch_reference' => $batchName,
+        'contribution_settlement.settled_donation_amount' => $amount,
+        'contribution_settlement.settlement_date' => '2026-02-01',
+      ]);
+      Contribution::update(FALSE)->addWhere('id', '=', $contributionID)->addValue('Gift_Data.gl_code', $glCode)->execute();
+    }
+    $this->createBatch($batchName, 'USD', '2026-02-01', 13.00, 2);
+
+    $memos = [];
+    foreach (WMFAudit::generateBatch(FALSE)->setBatchPrefix($prefix)->setIsDryRun(TRUE)->setIsOutputRows(TRUE)->execute()->first()['csv_rows'] as $row) {
+      $memos[(string) $row['ACCT_NO']] = $row['MEMO'];
+    }
+    $this->assertSame('cck | 02/01/2026 | Interest', $memos['45050']);
+    $this->assertStringEndsWith('Donations', $memos['43461']);
   }
 
   public static function manualBatchGatewayProvider(): array {

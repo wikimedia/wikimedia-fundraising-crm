@@ -67,7 +67,7 @@ class JournalGenerator {
     $isEndowmentGateway = $this->isEndowmentGateway();
     $defaults = array_merge(array_fill_keys(FinanceConstants::JOURNAL_HEADERS, ''), [
       'JOURNAL' => 'CREV',
-      'DATE' => date('m/d/Y', strtotime($this->batch['batch_data.settlement_date'])),
+      'DATE' => $this->getBatchDate(),
       'LOCATION_ID' => $isEndowmentGateway ? FinanceConstants::LOCATION_ID_ENDOWMENT : FinanceConstants::LOCATION_ID_WMF,
       'DOCUMENT' => $this->batch['name'],
       'DEBIT' => 0,
@@ -419,12 +419,15 @@ class JournalGenerator {
     $endowmentFinancialType = \CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'financial_type_id', 'Endowment Gift');
     $feeAccountCodeClause = $this->getFeeAccountCode();
     $fundDesignationBasisClause = $this->getFundDesignationBasisClause();
+    // Finance's memo for interest, e.g. 'cck | 06/26/2026 | Interest' - the deposit date.
+    $interestMemo = "CONCAT(SUBSTRING_INDEX(%1, '_', 1), ' | " . $this->getBatchDate() . " | Interest')";
 
     return "SELECT
     CONCAT('Contribution Revenue ', '{$dateDescription}') as DESCRIPTION,
     $accountCodeClause AS ACCT_NO,
     $deptIDClause as DEPT_ID,
-    CONCAT(SUBSTRING_INDEX(%1, '_', 1) , ' | ', s.settlement_currency, ' | $dateDescription | ', COUNT(*), ' | ', ' Donations', IF(c.financial_type_id = $endowmentFinancialType, ' " . FinanceConstants::GL_ENDOWMENT_MEMO_SUFFIX . "', '')) as MEMO,
+    IF(gift.gl_code = 'GL" . FinanceConstants::GL_INTEREST . "', $interestMemo,
+      CONCAT(SUBSTRING_INDEX(%1, '_', 1) , ' | ', s.settlement_currency, ' | $dateDescription | ', COUNT(*), ' | ', ' Donations', IF(c.financial_type_id = $endowmentFinancialType, ' " . FinanceConstants::GL_ENDOWMENT_MEMO_SUFFIX . "', ''))) as MEMO,
     IF(SUM(COALESCE(settled_donation_amount, 0)) >= 0, 0, -SUM(COALESCE(settled_donation_amount, 0)))  as DEBIT,
     IF(SUM(COALESCE(settled_donation_amount, 0)) >= 0, SUM(COALESCE(settled_donation_amount, 0)), 0) as CREDIT,
     s.settlement_currency as CURRENCY,
@@ -655,6 +658,13 @@ GROUP BY s.settlement_batch_reference
       WHEN gift.donor_specified_340 <> '' THEN '" . FinanceConstants::FUND_DESIGNATION_BASIS_DONOR_SPECIFIED . "'
       WHEN c.financial_type_id = $endowmentFinancialType AND gift.gl_code = 'GL" . FinanceConstants::GL_PLANNED_GIFTS . "' THEN '" . FinanceConstants::FUND_DESIGNATION_BASIS_BOARD_DESIGNATED . "'
       ELSE '' END";
+  }
+
+  /**
+   * The batch's settlement date, m/d/Y.
+   */
+  private function getBatchDate(): string {
+    return date('m/d/Y', strtotime($this->batch['batch_data.settlement_date']));
   }
 
   /**

@@ -132,6 +132,11 @@ final class FinanceConstants {
   const int GL_PLANNED_GIFTS = 43461;
 
   /**
+   * Interest Income - e.g. interest paid on a bequest.
+   */
+  const int GL_INTEREST = 45050;
+
+  /**
    * Why a contribution's money is in its fund - its fund_designation_basis.
    *
    * Donor specified: Gift_Data.Donor_Specified is set. Board designated: a
