@@ -1,0 +1,22 @@
+<af-form ctrl="afform">
+  <div ng-controller="WmfCancelCheckCtrl as cancelCheck">
+    <af-entity type="Contribution" name="Contribution1" label="Check" actions="{create: false, update: true}" security="RBAC" url-autofill="1" data="{'contribution_status_id:name': 'Cancelled'}" />
+    <div ng-if="cancelCheck.error" class="alert alert-warning">{{ cancelCheck.error }}</div>
+    <fieldset af-fieldset="Contribution1" class="af-container" ng-show="cancelCheck.loaded && !cancelCheck.error">
+      <p>Cancel this check (eg it bounced). The reversal is journalled to the batch reversal reference.</p>
+      <!-- Tab order: the reference (required) & reason first, then the fields that are usually left as defaulted -->
+      <div class="af-container af-layout-cols">
+        <af-field name="contribution_settlement.settlement_batch_reversal_reference" defn="{label: 'Settlement Batch Reference for Reversal', required: true}" />
+        <!-- Reasons from the bank's returned-check notices (from past cancellations) -->
+        <af-field name="cancel_reason" defn="{label: 'Cancel Reason', input_type: 'Select', options: [{id: 'Insufficient Funds', label: 'Insufficient Funds'}, {id: 'Payment Stopped', label: 'Payment Stopped'}, {id: 'Account Closed', label: 'Account Closed'}, {id: 'Unable to Locate Account', label: 'Unable to Locate Account'}, {id: 'Frozen/Blocked Account', label: 'Frozen/Blocked Account'}, {id: 'Uncollected', label: 'Uncollected'}, {id: 'Refer to Maker', label: 'Refer to Maker'}, {id: 'Unable to Process - Mutilated', label: 'Unable to Process - Mutilated'}]}" />
+      </div>
+      <div class="af-container af-layout-cols">
+        <af-field name="cancel_date" defn="{required: true, input_attrs: {time: true}}" />
+        <af-field name="contribution_settlement.settled_reversal_amount" defn="{label: 'Settled Reversal Amount'}" />
+      </div>
+    </fieldset>
+    <div class="af-container text-right" ng-if="cancelCheck.loaded && !cancelCheck.error">
+      <button class="af-button btn btn-primary" crm-icon="fa-ban" ng-click="afform.submit()" ng-if="afform.showSubmitButton">Cancel Check</button>
+    </div>
+  </div>
+</af-form>
