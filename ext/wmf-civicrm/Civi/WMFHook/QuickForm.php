@@ -4,11 +4,36 @@
 namespace Civi\WMFHook;
 
 use Civi\Api4\Contact;
+use Civi\Api4\Contribution as ContributionApi;
+use Civi\Api4\GatewayAccount;
+use Civi\WMFHelper\Contribution as ContributionHelper;
 use Civi\WMFHelper\ContributionRecur;
 use CRM_Activity_Form_Activity;
 use CRM_Core_Form;
+use CRM_Wmf_ExtensionUtil as E;
 
 class QuickForm {
+
+  /**
+   * View-only custom fields finance can enter on a new contribution.
+   *
+   * These are normally set by code (eg the audit), so core renders them
+   * frozen and drops them on save - we unfreeze them and save them in
+   * postProcess().
+   */
+  private const ENTERABLE_FIELDS = [
+    'contribution_settlement' => [
+      'settlement_batch_reference',
+      'settlement_date',
+      'settlement_currency',
+      'settled_donation_amount',
+      'settled_fee_amount',
+    ],
+    'contribution_extra' => [
+      'gateway_account',
+      'gateway_txn_id',
+    ],
+  ];
 
   /**
    * @param string $formName
@@ -24,6 +49,7 @@ class QuickForm {
 
       case 'CRM_Custom_Form_CustomDataByType':
         self::buildFormCustomData($form);
+        self::buildFormEnterableFields($form);
         break;
 
       case 'CRM_Activity_Form_Activity':
@@ -119,6 +145,110 @@ class QuickForm {
     }
   }
 
+  /**
+   * Save the enterable fields entered on a new contribution.
+   */
+  public static function postProcess(string $formName, CRM_Core_Form $form): void {
+    if (!$form instanceof \CRM_Contribute_Form_Contribution || !self::isFinanceEntryForm($form) || !$form->getContributionID()) {
+      return;
+    }
+    $values = [];
+    foreach (self::getEnterableElements($form) as $name => $elementName) {
+      $value = $form->getSubmittedValue($elementName);
+      if ($value !== NULL && $value !== '') {
+        $values[$name] = $value;
+      }
+    }
+    if (isset($values['contribution_extra.gateway_account'])) {
+      $gateway = self::getGatewayAccounts()[$values['contribution_extra.gateway_account']]['gateway'] ?? NULL;
+      if ($gateway) {
+        $values['contribution_extra.gateway'] = $gateway;
+      }
+    }
+    if ($values) {
+      ContributionApi::update(FALSE)
+        ->addWhere('id', '=', $form->getContributionID())
+        ->setValues($values)
+        ->execute();
+    }
+  }
+
+  /**
+   * Validate the enterable fields entered on a new contribution.
+   *
+   * @return array
+   *   Errors keyed by element name.
+   */
+  public static function validateEnterableFields(array $fields, CRM_Core_Form $form): array {
+    if (!self::isFinanceEntryForm($form)) {
+      return [];
+    }
+    $elements = self::getEnterableElementNames();
+    $settlementValues = $extraValues = [];
+    foreach ($elements as $name => $elementName) {
+      $value = trim((string) ($fields[$elementName] ?? ''));
+      if ($value === '') {
+        continue;
+      }
+      if (str_starts_with($name, 'contribution_settlement.')) {
+        $settlementValues[$name] = $value;
+      }
+      else {
+        $extraValues[$name] = $value;
+      }
+    }
+    return self::validateSettlementValues($settlementValues, $elements) + self::validateExtraValues($extraValues, $elements);
+  }
+
+  /**
+   * Settlement details need a batch reference, date, currency & amount.
+   */
+  private static function validateSettlementValues(array $values, array $elements): array {
+    if (!$values) {
+      return [];
+    }
+    $errors = [];
+    if (!isset($values['contribution_settlement.settlement_batch_reference'])) {
+      $errors[$elements['contribution_settlement.settlement_batch_reference']] = E::ts('Enter the settlement batch reference for these settlement details.');
+      return $errors;
+    }
+    foreach (['settlement_date', 'settlement_currency', 'settled_donation_amount'] as $required) {
+      $name = 'contribution_settlement.' . $required;
+      if (isset($elements[$name]) && !isset($values[$name])) {
+        $errors[$elements[$name]] = E::ts('This is required when a settlement batch reference is entered.');
+      }
+    }
+    if (isset($values['contribution_settlement.settlement_currency']) && !ContributionHelper::isValidCurrency($values['contribution_settlement.settlement_currency'])) {
+      $errors[$elements['contribution_settlement.settlement_currency']] = E::ts('Please set a supported currency code.');
+    }
+    return $errors;
+  }
+
+  /**
+   * The gateway account must be a known one.
+   */
+  private static function validateExtraValues(array $values, array $elements): array {
+    $errors = [];
+    if (isset($values['contribution_extra.gateway_account']) && !isset(self::getGatewayAccounts()[$values['contribution_extra.gateway_account']])) {
+      $errors[$elements['contribution_extra.gateway_account']] = E::ts('Please select a known gateway account.');
+    }
+    return $errors;
+  }
+
+  /**
+   * @return array
+   *   Gateway accounts keyed by name.
+   */
+  private static function getGatewayAccounts(): array {
+    if (!isset(\Civi::$statics[__CLASS__]['gateway_accounts'])) {
+      \Civi::$statics[__CLASS__]['gateway_accounts'] = (array) GatewayAccount::get(FALSE)
+        ->addSelect('name', 'label', 'gateway')
+        ->addOrderBy('label')
+        ->execute()->indexBy('name');
+    }
+    return \Civi::$statics[__CLASS__]['gateway_accounts'];
+  }
+
   public static function preProcess(string $formName, CRM_Core_Form $form): void {
     switch ($formName) {
       case 'CRM_Activity_Form_Activity':
@@ -174,6 +304,84 @@ class QuickForm {
    */
   protected static function buildFormContributionForm(CRM_Core_Form $form): void {
     \CRM_Core_Resources::singleton()->addScript(self::getSourceJS());
+    // On submit core registers the custom fields (frozen) so they are in the
+    // submitted values - unfreeze ours so the entered values come through.
+    if (self::isFinanceEntryForm($form)) {
+      foreach (self::getEnterableElements($form) as $elementName) {
+        $form->getElement($elementName)->unfreeze();
+      }
+    }
+  }
+
+  /**
+   * Is this a new contribution being entered by someone who may set the enterable fields?
+   */
+  private static function isFinanceEntryForm(CRM_Core_Form $form): bool {
+    $isNewContribution = $form instanceof \CRM_Custom_Form_CustomDataByType
+      ? \CRM_Utils_Request::retrieve('type', 'String') === 'Contribution' && !\CRM_Utils_Request::retrieve('entityID', 'Positive')
+      : (bool) ($form->getAction() & \CRM_Core_Action::ADD);
+    return $isNewContribution && \CRM_Core_Permission::check('edit settlement information');
+  }
+
+  /**
+   * Get the enterable elements on the form.
+   *
+   * @return array
+   *   Element names keyed by APIv4 field name (eg contribution_extra.gateway_account).
+   */
+  private static function getEnterableElements(CRM_Core_Form $form): array {
+    $elements = [];
+    foreach (self::getEnterableElementNames() as $name => $elementName) {
+      if ($form->elementExists($elementName)) {
+        $elements[$name] = $elementName;
+      }
+    }
+    return $elements;
+  }
+
+  /**
+   * Get the element names the enterable fields have on a new-contribution form.
+   *
+   * Core only adds the custom fields that were posted when the form is
+   * submitted, so use these (rather than the form's elements) for errors.
+   *
+   * @return array
+   *   Element names keyed by APIv4 field name.
+   */
+  private static function getEnterableElementNames(): array {
+    $elements = [];
+    foreach (self::ENTERABLE_FIELDS as $groupName => $fieldNames) {
+      foreach (\CRM_Core_BAO_CustomGroup::getGroup(['name' => $groupName])['fields'] as $field) {
+        if (in_array($field['name'], $fieldNames, TRUE)) {
+          $elements[$groupName . '.' . $field['name']] = "custom_{$field['id']}_-1";
+        }
+      }
+    }
+    return $elements;
+  }
+
+  /**
+   * Make the enterable fields editable, with defaults filled by js.
+   */
+  protected static function buildFormEnterableFields(CRM_Core_Form $form): void {
+    if (!self::isFinanceEntryForm($form)) {
+      return;
+    }
+    $elements = self::getEnterableElements($form);
+    foreach ($elements as $elementName) {
+      $form->getElement($elementName)->unfreeze();
+    }
+    if (isset($elements['contribution_extra.gateway_account'])) {
+      $elementName = $elements['contribution_extra.gateway_account'];
+      $label = $form->getElement($elementName)->getLabel();
+      $form->removeElement($elementName);
+      $form->add('select', $elementName, $label, ['' => E::ts('- select -')] + array_column(self::getGatewayAccounts(), 'label', 'name'), FALSE, ['class' => 'crm-select2']);
+    }
+    if ($elements) {
+      $resources = \CRM_Core_Resources::singleton();
+      $resources->addScript(file_get_contents(__DIR__ . '/js/settlementDefaults.js'));
+      $resources->addScript('CRM.$(function() { CRM.wmfSettlementDefaults(' . json_encode($elements) . '); });');
+    }
   }
 
   /**

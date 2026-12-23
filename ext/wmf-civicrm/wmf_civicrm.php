@@ -419,6 +419,18 @@ function wmf_civicrm_civicrm_preProcess(string $formName, $form) {
 }
 
 /**
+ * Implements hook_civicrm_postProcess
+ *
+ * @param string $formName
+ * @param CRM_Core_Form $form
+ *
+ * @noinspection PhpUnused
+ */
+function wmf_civicrm_civicrm_postProcess(string $formName, $form) {
+  QuickForm::postProcess($formName, $form);
+}
+
+/**
  * Implementation of hook_civicrm_pre
  *
  * @param string $op
@@ -587,7 +599,7 @@ function wmf_civicrm_civicrm_validateForm($formName, &$fields, &$files, &$form, 
   }
   if ($formName === 'CRM_Contribute_Form_Contribution') {
     /* @var CRM_Contribute_Form_Contribution $form */
-    $errors = array_merge(Contribution::validateForm($fields, $form));
+    $errors = array_merge($errors, Contribution::validateForm($fields, $form), QuickForm::validateEnterableFields($fields, $form));
   }
   if ($formName === 'CRM_Contribute_Import_Form_MapField') {
     // T368998 this is a quick & dirty fix to get import form validation to accept
