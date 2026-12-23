@@ -1657,6 +1657,7 @@ abstract class BaseAuditProcessor {
     $this->echoFileSummaryRow($file, 'refund');
     $this->echoFileSummaryRow($file, 'cancel');
     $this->echoFileSummaryRow($file, 'chargeback');
+    $this->echoFileSummaryRow($file, 'reversal');
 
     return $this->statistics[$file]['total_missing'];
   }
