@@ -324,14 +324,17 @@ class JournalGenerator {
   /**
    * Compare the current detail rows with the exported details csv.
    *
+   * @param bool $isDraft
+   *   Compare with the draft details csv - what a Hung batch sent.
+   *
    * @return array
    *   Keyed by contribution_id, each with its 'exported' & 'current' rows.
    *
    * @throws \League\Csv\Exception
    * @throws \Civi\Core\Exception\DBQueryException
    */
-  public function getChangesSinceExport(): array {
-    $file = $this->getFilePath('details');
+  public function getChangesSinceExport(bool $isDraft = FALSE): array {
+    $file = $this->getFilePath('details', $isDraft);
     if (!file_exists($file)) {
       return [];
     }

@@ -1259,16 +1259,42 @@ class GenerateBatchTest extends BaseAuditTestCase {
   }
 
   /**
-   * Drafts Intacct already holds are kept for recovery, not regenerated.
+   * A batch Intacct already holds whose contributions are unchanged is
+   * recovered - its journal confirmed, not re-posted.
    */
-  public function testHungBatchKeepsItsDrafts(): void {
+  public function testHungBatchIsRecovered(): void {
     $batchName = $this->leaveDrafts('adyen_3537');
+    // The state check & then the push each find the journal already in Intacct.
     $this->addExistingJournalWebResponses('10.00');
+    $this->webResponses = array_merge($this->webResponses, $this->webResponses);
     $result = $this->generateWithGuzzle('adyen_3537');
 
     $this->assertEquals(BatchState::HUNG, $result[0]['state']);
+    $this->assertEquals('Exported', $this->getBatchStatus($batchName));
+    $this->assertFileDoesNotExist($this->getDraftJournalPath($batchName));
+    $this->assertFileExists(substr($this->getDraftJournalPath($batchName), 0, -strlen('.draft.csv')) . '.csv');
+    $this->assertCount(1, BatchFinancialBreakdown::get(FALSE)->addWhere('batch_id', '=', $this->ids['Batch'][$batchName])->execute());
+    $this->assertCount(6, $this->container, 'The existing journal should be confirmed, not re-posted');
+  }
+
+  /**
+   * A batch Intacct already holds whose contributions changed since its drafts
+   * is left for attention, with its drafts kept.
+   */
+  public function testHungBatchWithChangedContributionsNeedsAttention(): void {
+    $batchName = $this->leaveDrafts('adyen_3560');
+    $contributionID = Contribution::get(FALSE)
+      ->addWhere('contribution_settlement.settlement_batch_reference', '=', $batchName)
+      ->execute()->single()['id'];
+    Contribution::update(FALSE)->addWhere('id', '=', $contributionID)->addValue('financial_type_id:name', 'Endowment Gift')->execute();
+    $this->addExistingJournalWebResponses('10.00');
+    $result = $this->generateWithGuzzle('adyen_3560');
+
+    $this->assertEquals(BatchState::HUNG, $result[0]['state']);
+    $this->assertEquals([$contributionID], array_keys($result[0]['changes_since_export']));
+    $this->assertEquals('needs_attention', $this->getBatchStatus($batchName));
     $this->assertFileExists($this->getDraftJournalPath($batchName));
-    $this->assertCount(0, BatchFinancialBreakdown::get(FALSE)->addWhere('batch_id', '=', $this->ids['Batch'][$batchName])->execute());
+    $this->assertCount(3, $this->container, 'Only the state check should reach Intacct');
   }
 
   /**
