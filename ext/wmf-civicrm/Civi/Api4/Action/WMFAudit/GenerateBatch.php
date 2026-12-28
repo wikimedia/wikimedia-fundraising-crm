@@ -214,15 +214,45 @@ class GenerateBatch extends AbstractAction {
         return;
 
       case BatchState::HUNG:
-        if (!$this->isDryRun) {
-          $this->alert($this->batch['name'] . ' is in Intacct but its files were never finalised', 'The batch needs recovering - its draft files are being kept.');
-        }
+        $this->recoverHungBatch($batchedData, $record);
         return;
 
       default:
         // Initial, Drafted or an orphaned remote identifier.
         $this->generateAndPush($batchedData, $record);
     }
+  }
+
+  /**
+   * Finish off a batch Intacct has the journals for but whose files were never
+   * finalised - e.g. Intacct saved the journal but the push got an error back.
+   *
+   * BatchState only calls a batch Hung if Intacct's journals match its drafts.
+   * If its contributions still match the drafts too, regenerating gives the
+   * same journals & pushing them confirms the ones in Intacct rather than
+   * posting them again. If not, the batch needs attention - the changes would
+   * need adjusting from what Intacct holds.
+   *
+   * @throws \CRM_Core_Exception
+   * @throws \League\Csv\Exception
+   */
+  private function recoverHungBatch(array $batchedData, array &$record): void {
+    $changes = $this->getJournalGenerator()->getChangesSinceExport(TRUE);
+    if ($changes) {
+      $record['changes_since_export'] = $changes;
+      $this->log($this->batch['name'] . ' is in Intacct but contributions changed since it was sent: ' . implode(', ', array_keys($changes)));
+      if (!$this->isDryRun) {
+        $this->alert($this->batch['name'] . ' is in Intacct but contributions changed since it was sent', 'Its draft files are being kept. Contributions changed: ' . implode(', ', array_keys($changes)));
+        $this->setNeedsAttention();
+      }
+      return;
+    }
+    if ($this->isDryRun) {
+      $this->log($this->batch['name'] . ' is in Intacct but its files were never finalised - it will be recovered on a live run');
+      return;
+    }
+    $this->log($this->batch['name'] . ' is in Intacct but its files were never finalised - its contributions are unchanged, so recovering it');
+    $this->generateAndPush($batchedData, $record);
   }
 
   /**

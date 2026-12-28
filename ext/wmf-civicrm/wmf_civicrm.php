@@ -9,6 +9,7 @@ require_once 'wmf_civicrm.civix.php';
 // phpcs:disable
 use Civi\WMFHook\Activity;
 use Civi\WMFHook\CalculatedData;
+use Civi\WMFHook\CancelCheckForm;
 use Civi\WMFHook\Contribution;
 use Civi\WMFHook\ContactModifiedTrigger;
 use Civi\WMFHook\DonorHistoryTrigger;
@@ -216,6 +217,15 @@ function wmf_civicrm_civicrm_searchKitTasks(array &$tasks, bool $checkPermission
       'icon' => 'fa-money',
       'module' => 'wmfSearchTasks',
       'uiDialog' => ['templateUrl' => '~/wmfSearchTasks/crmSearchTaskEditSettlementFields.html'],
+      // Single record only
+      'number' => '=== 1',
+    ];
+    $tasks['Contribution']['cancel_check'] = [
+      'title' => E::ts('Cancel check'),
+      'icon' => 'fa-ban',
+      'crmPopup' => [
+        'path' => "'civicrm/wmf/cancel-check#?Contribution1=' + ids[0]",
+      ],
       // Single record only
       'number' => '=== 1',
     ];
@@ -879,6 +889,18 @@ function wmf_civicrm_civicrm_links($op, $objectName, $objectId, &$links, &$mask,
 
   if ($objectName === 'Activity') {
     Activity::links($objectId, $links);
+  }
+  // 'Cancel check' on the contribution tab - opens the same afform as the
+  // SearchKit task. No 'qs' so the url (with its #? args) is used as is.
+  if ($objectName === 'Contribution' && $op === 'contribution.selector.row' && CancelCheckForm::isCancellable((int) $objectId)) {
+    $links[] = [
+      'name' => E::ts('Cancel check'),
+      'title' => E::ts('Cancel check'),
+      'url' => CRM_Utils_System::url(CancelCheckForm::getUrl((int) $objectId)),
+      'class' => 'crm-popup wmf-cancel-check',
+      'weight' => 120,
+    ];
+    CancelCheckForm::addRefreshScript();
   }
 }
 

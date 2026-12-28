@@ -287,6 +287,9 @@ class QuickForm {
           }
         }
         $form->assign('payments', $payments);
+        if ($form instanceof \CRM_Contribute_Form_ContributionView) {
+          CancelCheckForm::addViewButton($form);
+        }
     }
   }
 
