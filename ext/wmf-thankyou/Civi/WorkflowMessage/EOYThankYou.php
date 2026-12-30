@@ -84,6 +84,24 @@ class EOYThankYou extends GenericWorkflowMessage {
    */
   public bool $isShowStartAndEndDates = FALSE;
 
+  /**
+   * The donor's currencies, comma separated - e.g. USD,CAD.
+   *
+   * Output in the en template's hidden TI_BEGIN comment, which Donor Relations
+   * may use to filter responses.
+   *
+   * @var string
+   * @scope tplParams
+   */
+  public string $currency = '';
+
+  /**
+   * @throws \CRM_Core_Exception
+   */
+  public function getCurrency(): string {
+    return implode(',', array_keys($this->getTotals()));
+  }
+
   public function getIsShowStartAndEndDates(): bool {
     if ($this->isShowStartAndEndDates) {
       return TRUE;
